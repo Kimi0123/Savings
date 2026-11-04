@@ -1,0 +1,207 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:broke_travelers/app/theme/app_colors.dart';
+
+/// Test-only WCAG 2.1 relative luminance calculation.
+double _relativeLuminance(Color color) {
+  double channel(int component) {
+    final v = component / 255.0;
+    return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  final argb = color.toARGB32();
+  final r = channel((argb >> 16) & 0xFF);
+  final g = channel((argb >> 8) & 0xFF);
+  final b = channel(argb & 0xFF);
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/// Computes the contrast ratio between two colors according to WCAG 2.1.
+double _contrastRatio(Color c1, Color c2) {
+  final l1 = _relativeLuminance(c1);
+  final l2 = _relativeLuminance(c2);
+  final lighter = max(l1, l2);
+  final darker = min(l1, l2);
+
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+void main() {
+  group('WCAG 2.1 Contrast Ratio Verification (>= 4.5:1 threshold)', () {
+    test('Light theme primary & secondary text contrast', () {
+      // Primary text on light surfaces
+      expect(
+        _contrastRatio(AppColors.lightTextPrimary, AppColors.lightBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightTextPrimary, AppColors.lightSurface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(
+          AppColors.lightTextPrimary,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Secondary text on light surfaces
+      expect(
+        _contrastRatio(AppColors.lightTextSecondary, AppColors.lightBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightTextSecondary, AppColors.lightSurface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(
+          AppColors.lightTextSecondary,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('Dark theme primary & secondary text contrast', () {
+      // Primary text on dark surfaces
+      expect(
+        _contrastRatio(AppColors.darkTextPrimary, AppColors.darkBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkTextPrimary, AppColors.darkSurface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(
+          AppColors.darkTextPrimary,
+          AppColors.darkSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Secondary text on dark surfaces
+      expect(
+        _contrastRatio(AppColors.darkTextSecondary, AppColors.darkBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkTextSecondary, AppColors.darkSurface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(
+          AppColors.darkTextSecondary,
+          AppColors.darkSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('Primary onPrimary and TextButton text contrast', () {
+      // Filled button onPrimary on primary
+      expect(
+        _contrastRatio(AppColors.onPrimary, AppColors.primary),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Light TextButton foreground on light surfaces
+      expect(
+        _contrastRatio(AppColors.lightPrimaryText, AppColors.lightBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightPrimaryText, AppColors.lightSurface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(
+          AppColors.lightPrimaryText,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('Light semantic on-color / base and text / container contrast', () {
+      // On-color on base
+      expect(
+        _contrastRatio(AppColors.lightOnSuccess, AppColors.lightSuccess),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightOnWarning, AppColors.lightWarning),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightOnError, AppColors.lightError),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightOnInfo, AppColors.lightInfo),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Semantic text on semantic container
+      expect(
+        _contrastRatio(AppColors.lightSuccess, AppColors.lightSuccessContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightWarning, AppColors.lightWarningContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightError, AppColors.lightErrorContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightInfo, AppColors.lightInfoContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('Dark semantic on-color / base and text / container contrast', () {
+      // On-color on base
+      expect(
+        _contrastRatio(AppColors.darkOnSuccess, AppColors.darkSuccess),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkOnWarning, AppColors.darkWarning),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkOnError, AppColors.darkError),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkOnInfo, AppColors.darkInfo),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Semantic text on semantic container
+      expect(
+        _contrastRatio(AppColors.darkSuccess, AppColors.darkSuccessContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkWarning, AppColors.darkWarningContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkError, AppColors.darkErrorContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkInfo, AppColors.darkInfoContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+  });
+}

@@ -115,6 +115,12 @@ class FoundationPreviewScreen extends ConsumerWidget {
                         icon: const Icon(LucideIcons.sparkles, size: 18),
                         label: const Text('Secondary Outlined Button'),
                       ),
+                      const SizedBox(height: AppSpacing.s8),
+                      TextButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(LucideIcons.arrowRight, size: 18),
+                        label: const Text('Text Button (Link Style)'),
+                      ),
                     ],
                   ),
                 ),
