@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.nirvan.broke_travelers" "\0"
-            VALUE "FileDescription", "broke_travelers" "\0"
+            VALUE "CompanyName", "Broke Travelers" "\0"
+            VALUE "FileDescription", "Broke Travelers" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "broke_travelers" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.nirvan.broke_travelers. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Broke Travelers. All rights reserved." "\0"
             VALUE "OriginalFilename", "broke_travelers.exe" "\0"
-            VALUE "ProductName", "broke_travelers" "\0"
+            VALUE "ProductName", "Broke Travelers" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

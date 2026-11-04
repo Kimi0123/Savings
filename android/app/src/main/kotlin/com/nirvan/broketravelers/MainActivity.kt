@@ -1,4 +1,4 @@
-package com.nirvan.broke_travelers.broke_travelers
+package com.nirvan.broketravelers
 
 import io.flutter.embedding.android.FlutterActivity
 
