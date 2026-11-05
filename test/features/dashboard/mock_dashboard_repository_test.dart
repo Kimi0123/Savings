@@ -63,6 +63,103 @@ void main() {
           summary.verifiedBalance,
           isNot(equals(summary.verifiedBalance + summary.pendingAmount)),
         );
+
+        // 9. Recent activity: 5 newest entries, descending order, pending included
+        expect(summary.recentActivity.length, equals(5));
+        expect(summary.recentActivity[0].title, equals("Hari's contribution"));
+        expect(
+          summary.recentActivity[0].occurredAt,
+          equals(DateTime(2026, 11, 4)),
+        );
+        expect(
+          summary.recentActivity[0].status,
+          equals(PaymentStatus.pendingVerification),
+        );
+        expect(summary.recentActivity[0].amount, equals(Money.rupees(700)));
+        expect(
+          summary.recentActivity[0].signedAmount,
+          equals(Money.rupees(700)),
+        );
+
+        expect(summary.recentActivity[1].title, equals("Ram's contribution"));
+        expect(
+          summary.recentActivity[1].occurredAt,
+          equals(DateTime(2026, 11, 3)),
+        );
+        expect(
+          summary.recentActivity[1].status,
+          equals(PaymentStatus.verified),
+        );
+
+        expect(summary.recentActivity[2].title, equals("Sita's contribution"));
+        expect(
+          summary.recentActivity[2].occurredAt,
+          equals(DateTime(2026, 11, 2)),
+        );
+        expect(
+          summary.recentActivity[2].status,
+          equals(PaymentStatus.verified),
+        );
+
+        expect(
+          summary.recentActivity[3].title,
+          equals("Nirvan's contribution"),
+        );
+        expect(
+          summary.recentActivity[3].occurredAt,
+          equals(DateTime(2026, 11, 1)),
+        );
+        expect(
+          summary.recentActivity[3].status,
+          equals(PaymentStatus.verified),
+        );
+
+        expect(summary.recentActivity[4].title, equals('Group dinner'));
+        expect(
+          summary.recentActivity[4].occurredAt,
+          equals(DateTime(2026, 10, 30)),
+        );
+        expect(
+          summary.recentActivity[4].status,
+          equals(PaymentStatus.verified),
+        );
+        expect(summary.recentActivity[4].amount, equals(Money.rupees(500)));
+        expect(
+          summary.recentActivity[4].signedAmount,
+          equals(Money.rupees(-500)),
+        );
+
+        // Verify the first pending item is strictly excluded from verifiedBalance
+        expect(
+          summary.verifiedBalance,
+          isNot(
+            equals(
+              summary.verifiedBalance + summary.recentActivity.first.amount,
+            ),
+          ),
+        );
+
+        // 10. Upcoming deadlines: 2 items, dates and outstanding counts
+        expect(summary.upcomingDeadlines.length, equals(2));
+        expect(
+          summary.upcomingDeadlines[0].title,
+          equals('November contributions'),
+        );
+        expect(
+          summary.upcomingDeadlines[0].dueDate,
+          equals(DateTime(2026, 11, 5)),
+        );
+        expect(summary.upcomingDeadlines[0].outstandingMemberCount, equals(1));
+
+        expect(
+          summary.upcomingDeadlines[1].title,
+          equals('December contributions'),
+        );
+        expect(
+          summary.upcomingDeadlines[1].dueDate,
+          equals(DateTime(2026, 12, 5)),
+        );
+        expect(summary.upcomingDeadlines[1].outstandingMemberCount, equals(4));
       },
     );
 

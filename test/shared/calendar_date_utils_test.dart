@@ -59,4 +59,28 @@ void main() {
       expect(CalendarDateUtils.daysBetween(earlyMorning, lateNight), equals(0));
     });
   });
+
+  group('CalendarDateUtils.relativeDueLabel', () {
+    test('0 days yields "Due today"', () {
+      expect(CalendarDateUtils.relativeDueLabel(0), equals('Due today'));
+    });
+
+    test('1 day yields "Due in 1 day" (singular)', () {
+      expect(CalendarDateUtils.relativeDueLabel(1), equals('Due in 1 day'));
+    });
+
+    test('multiple days future yields "Due in N days" (plural)', () {
+      expect(CalendarDateUtils.relativeDueLabel(3), equals('Due in 3 days'));
+      expect(CalendarDateUtils.relativeDueLabel(10), equals('Due in 10 days'));
+    });
+
+    test('-1 day yields "1 day overdue" (singular)', () {
+      expect(CalendarDateUtils.relativeDueLabel(-1), equals('1 day overdue'));
+    });
+
+    test('multiple days past yields "N days overdue" (plural)', () {
+      expect(CalendarDateUtils.relativeDueLabel(-2), equals('2 days overdue'));
+      expect(CalendarDateUtils.relativeDueLabel(-5), equals('5 days overdue'));
+    });
+  });
 }

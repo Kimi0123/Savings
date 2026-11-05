@@ -23,17 +23,7 @@ class ContributionProgressCard extends ConsumerWidget {
     final semantic = AppSemanticColors.of(context);
     final now = ref.watch(clockProvider)();
     final daysUntilDue = CalendarDateUtils.daysBetween(now, summary.dueDate);
-
-    final String relativeDue;
-    if (daysUntilDue == 0) {
-      relativeDue = 'Due today';
-    } else if (daysUntilDue > 0) {
-      relativeDue =
-          'Due in $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}';
-    } else {
-      final overdueDays = -daysUntilDue;
-      relativeDue = '$overdueDays ${overdueDays == 1 ? 'day' : 'days'} overdue';
-    }
+    final relativeDue = CalendarDateUtils.relativeDueLabel(daysUntilDue);
 
     final double progress = summary.monthlyTarget.paisa > 0
         ? (summary.verifiedThisPeriod.paisa / summary.monthlyTarget.paisa)

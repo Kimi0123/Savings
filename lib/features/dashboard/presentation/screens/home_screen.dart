@@ -8,6 +8,8 @@ import '../widgets/balance_card.dart';
 import '../widgets/contribution_progress_card.dart';
 import '../widgets/dashboard_skeleton.dart';
 import '../widgets/member_payment_status_list.dart';
+import '../widgets/recent_activity_card.dart';
+import '../widgets/upcoming_deadlines_card.dart';
 
 /// Primary dashboard screen representing the Home tab.
 class HomeScreen extends ConsumerWidget {
@@ -70,6 +72,10 @@ class HomeScreen extends ConsumerWidget {
               ContributionProgressCard(summary: summary),
               const SizedBox(height: AppSpacing.s16),
               MemberPaymentStatusList(members: summary.members),
+              const SizedBox(height: AppSpacing.s16),
+              UpcomingDeadlinesCard(deadlines: summary.upcomingDeadlines),
+              const SizedBox(height: AppSpacing.s16),
+              RecentActivityCard(items: summary.recentActivity),
             ],
           ),
         ),

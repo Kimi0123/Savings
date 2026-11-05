@@ -106,6 +106,41 @@ void main() {
       });
     });
 
+    group('formattedSigned with explicit sign prefix', () {
+      test('formats zero with no sign: NPR 0', () {
+        expect(const Money.zero().formattedSigned, equals('NPR 0'));
+        expect(const Money.paisa(0).formattedSigned, equals('NPR 0'));
+        expect(Money.rupees(0).formattedSigned, equals('NPR 0'));
+      });
+
+      test('formats positive whole rupees: +NPR 700', () {
+        expect(Money.rupees(700).formattedSigned, equals('+NPR 700'));
+      });
+
+      test('formats negative whole rupees: -NPR 500', () {
+        expect(Money.rupees(-500).formattedSigned, equals('-NPR 500'));
+      });
+
+      test('formats positive with sub-rupee paisa: +NPR 12.50', () {
+        expect(const Money.paisa(1250).formattedSigned, equals('+NPR 12.50'));
+      });
+
+      test('formats negative with sub-rupee paisa: -NPR 12.50', () {
+        expect(const Money.paisa(-1250).formattedSigned, equals('-NPR 12.50'));
+      });
+
+      test('formats positive lakh scale: +NPR 1,23,456', () {
+        expect(Money.rupees(123456).formattedSigned, equals('+NPR 1,23,456'));
+      });
+
+      test('formats positive with single paisa digit: +NPR 7,300.05', () {
+        expect(
+          const Money.paisa(730005).formattedSigned,
+          equals('+NPR 7,300.05'),
+        );
+      });
+    });
+
     test('toString provides clear debug output', () {
       expect(const Money.paisa(730000).toString(), equals('NPR(730000 paisa)'));
     });

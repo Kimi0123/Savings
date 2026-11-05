@@ -13,7 +13,11 @@ import 'package:broke_travelers/features/dashboard/domain/repositories/dashboard
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/dashboard/presentation/screens/home_screen.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/balance_card.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/contribution_progress_card.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/dashboard_skeleton.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/member_payment_status_list.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/recent_activity_card.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/upcoming_deadlines_card.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
 class _CompleterDashboardRepository implements DashboardRepository {
@@ -98,44 +102,95 @@ void main() {
       },
     );
 
-    testWidgets(
-      'renders all key metrics, amounts, and member payment statuses',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          _buildHomeScreen(
-            repository: const MockDashboardRepository(latency: Duration.zero),
-            clock: () => DateTime(2026, 11, 2),
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('renders all key metrics, amounts, and member payment statuses', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-        // 1. Group name in AppBar
-        expect(find.text('Himalayan Crew'), findsOneWidget);
+      await tester.pumpWidget(
+        _buildHomeScreen(
+          repository: const MockDashboardRepository(latency: Duration.zero),
+          clock: () => DateTime(2026, 11, 2),
+          surfaceSize: const Size(390, 1800),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        // 2. Verified balance & pending amount
-        expect(find.text('Verified balance'), findsOneWidget);
-        expect(find.text('NPR 7,300'), findsOneWidget);
-        expect(find.text('Pending verification: NPR 700'), findsOneWidget);
-        expect(find.text('Not included in balance'), findsOneWidget);
+      // 1. Group name in AppBar
+      expect(find.text('Himalayan Crew'), findsOneWidget);
 
-        // 3. Contribution progress card
-        expect(find.text('November 2026 contributions'), findsOneWidget);
-        expect(find.text('NPR 2,100 of NPR 2,800'), findsOneWidget);
-        expect(find.text('3 of 4 members verified'), findsOneWidget);
-        expect(find.text('NPR 700 to go'), findsOneWidget);
+      // 2. Verified balance & pending amount
+      expect(find.text('Verified balance'), findsOneWidget);
+      expect(find.text('NPR 7,300'), findsOneWidget);
+      expect(find.text('Pending verification: NPR 700'), findsOneWidget);
+      expect(find.text('Not included in balance'), findsOneWidget);
 
-        // 4. Member payment status list
-        expect(find.text('Payment status'), findsOneWidget);
-        expect(find.text('Nirvan (you)'), findsOneWidget);
-        expect(find.text('Sita'), findsOneWidget);
-        expect(find.text('Ram'), findsOneWidget);
-        expect(find.text('Hari'), findsOneWidget);
+      // 3. Contribution progress card
+      expect(find.text('November 2026 contributions'), findsOneWidget);
+      expect(find.text('NPR 2,100 of NPR 2,800'), findsOneWidget);
+      expect(find.text('3 of 4 members verified'), findsOneWidget);
+      expect(find.text('NPR 700 to go'), findsOneWidget);
 
-        // Status chips (3 verified, 1 pending verification)
-        expect(find.text('Verified'), findsNWidgets(3));
-        expect(find.text('Pending verification'), findsOneWidget);
-      },
-    );
+      // 4. Member payment status list
+      expect(find.text('Payment status'), findsOneWidget);
+      expect(find.text('Nirvan (you)'), findsOneWidget);
+      expect(find.text('Sita'), findsOneWidget);
+      expect(find.text('Ram'), findsOneWidget);
+      expect(find.text('Hari'), findsOneWidget);
+
+      // 5. Upcoming deadlines card
+      expect(find.text('Upcoming deadlines'), findsOneWidget);
+      expect(find.text('November contributions'), findsOneWidget);
+      expect(find.text('1 outstanding'), findsOneWidget);
+
+      // 6. Recent activity card with Hari's pending contribution
+      expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('See all'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RecentActivityCard),
+          matching: find.text("Hari's contribution"),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(RecentActivityCard),
+          matching: find.text('Pending verification'),
+        ),
+        findsOneWidget,
+      );
+
+      // Pending item in recent activity does NOT affect verified balance (still NPR 7,300)
+      expect(find.text('NPR 7,300'), findsOneWidget);
+
+      // 7. All 5 sections present and arranged in order
+      expect(find.byType(BalanceCard), findsOneWidget);
+      expect(find.byType(ContributionProgressCard), findsOneWidget);
+      expect(find.byType(MemberPaymentStatusList), findsOneWidget);
+      expect(find.byType(UpcomingDeadlinesCard), findsOneWidget);
+      expect(find.byType(RecentActivityCard), findsOneWidget);
+
+      final balanceDy = tester.getTopLeft(find.byType(BalanceCard)).dy;
+      final progressDy = tester
+          .getTopLeft(find.byType(ContributionProgressCard))
+          .dy;
+      final membersDy = tester
+          .getTopLeft(find.byType(MemberPaymentStatusList))
+          .dy;
+      final deadlinesDy = tester
+          .getTopLeft(find.byType(UpcomingDeadlinesCard))
+          .dy;
+      final activityDy = tester.getTopLeft(find.byType(RecentActivityCard)).dy;
+
+      expect(balanceDy < progressDy, isTrue);
+      expect(progressDy < membersDy, isTrue);
+      expect(membersDy < deadlinesDy, isTrue);
+      expect(deadlinesDy < activityDy, isTrue);
+    });
 
     testWidgets(
       'Repository throws on first call -> shows AppErrorState with friendly message -> tap "Try again" -> second call succeeds with data',

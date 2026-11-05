@@ -89,6 +89,16 @@ class Money implements Comparable<Money> {
     }
   }
 
+  /// Formatted monetary representation with an explicit sign prefix.
+  ///
+  /// - Positive: `"+NPR 700"`, `"+NPR 1,23,456"`, `"+NPR 12.50"`
+  /// - Negative: `"-NPR 500"`, `"-NPR 12.50"` (same as [formatted])
+  /// - Zero:     `"NPR 0"` (no sign prefix)
+  String get formattedSigned {
+    if (paisa > 0) return '+$formatted';
+    return formatted;
+  }
+
   @override
   String toString() => '$currencyCode($paisa paisa)';
 }

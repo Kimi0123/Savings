@@ -1,7 +1,9 @@
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import 'activity_item.dart';
+import 'upcoming_deadline.dart';
 
-/// Represents a member's payment status for a specific contribution period.
+/// Represents a member''s payment status for a specific contribution period.
 class MemberPaymentStatus {
   /// Unique identifier of the group member.
   final String memberId;
@@ -12,7 +14,7 @@ class MemberPaymentStatus {
   /// The contribution amount expected from this member for the period.
   final Money expectedAmount;
 
-  /// The current state of the member's payment submission.
+  /// The current state of the member''s payment submission.
   final PaymentStatus status;
 
   /// Creates a const [MemberPaymentStatus].
@@ -50,7 +52,13 @@ class DashboardSummary {
   /// Member statuses for the active period.
   final List<MemberPaymentStatus> members;
 
-  /// Creates a const [DashboardSummary].
+  /// The five most recent activity entries, newest first (pending included).
+  final List<ActivityItem> recentActivity;
+
+  /// Upcoming contribution deadlines ordered by due date ascending.
+  final List<UpcomingDeadline> upcomingDeadlines;
+
+  /// Creates a [DashboardSummary].
   const DashboardSummary({
     required this.groupName,
     required this.periodStart,
@@ -60,6 +68,8 @@ class DashboardSummary {
     required this.monthlyTarget,
     required this.verifiedThisPeriod,
     required this.members,
+    required this.recentActivity,
+    required this.upcomingDeadlines,
   });
 
   /// Count of members whose contribution has been verified for this period.

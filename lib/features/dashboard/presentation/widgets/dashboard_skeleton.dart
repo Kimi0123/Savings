@@ -104,6 +104,92 @@ class DashboardSkeleton extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: AppSpacing.s16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(width: 140, height: 16),
+                const SizedBox(height: AppSpacing.s16),
+                for (int i = 0; i < 2; i++) ...[
+                  if (i > 0) const Divider(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: placeholderColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            bar(width: 120, height: 14),
+                            const SizedBox(height: AppSpacing.s4),
+                            bar(width: 80, height: 12),
+                          ],
+                        ),
+                      ),
+                      bar(width: 60, height: 14),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    bar(width: 120, height: 16),
+                    bar(width: 50, height: 16),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                for (int i = 0; i < 3; i++) ...[
+                  if (i > 0) const Divider(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: placeholderColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            bar(width: 130, height: 14),
+                            const SizedBox(height: AppSpacing.s4),
+                            bar(width: 60, height: 12),
+                          ],
+                        ),
+                      ),
+                      bar(width: 70, height: 16),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
