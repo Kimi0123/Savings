@@ -226,9 +226,7 @@ class _SummaryCard extends StatelessWidget {
             Text(
               pendingNote,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: hasPending
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.onSurfaceVariant,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.s12),

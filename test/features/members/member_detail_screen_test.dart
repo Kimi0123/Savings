@@ -123,9 +123,46 @@ void main() {
           find.text('NPR 700'),
           findsNWidgets(4),
         ); // summary pendingTotal + 3 history rows
-        expect(find.text('Not included in verified total'), findsOneWidget);
+        final noteFinder = find.text('Not included in verified total');
+        expect(noteFinder, findsOneWidget);
+        final textWidget = tester.widget<Text>(noteFinder);
+        expect(
+          textWidget.style?.color,
+          equals(AppTheme.light.colorScheme.onSurfaceVariant),
+        );
       },
     );
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      final themeData = themeMode == ThemeMode.light
+          ? AppTheme.light
+          : AppTheme.dark;
+      final themeName = themeMode == ThemeMode.light ? 'Light' : 'Dark';
+
+      testWidgets(
+        'pending note text color equals onSurfaceVariant in $themeName theme',
+        (WidgetTester tester) async {
+          const repo = MockMembersRepository(latency: Duration.zero);
+
+          await tester.pumpWidget(
+            _buildDetailScreen(
+              memberId: 'm4',
+              repository: repo,
+              theme: themeData,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final noteFinder = find.text('Not included in verified total');
+          expect(noteFinder, findsOneWidget);
+          final textWidget = tester.widget<Text>(noteFinder);
+          expect(
+            textWidget.style?.color,
+            equals(themeData.colorScheme.onSurfaceVariant),
+          );
+        },
+      );
+    }
 
     testWidgets('shows AppEmptyState when member is not found', (
       WidgetTester tester,

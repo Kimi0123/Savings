@@ -24,6 +24,31 @@ class MockMembersRepository implements MembersRepository {
     this.entries,
   });
 
+  static PaymentStatus _deriveCurrentPeriodStatus(
+    List<MockLedgerEntry> ledger,
+    String memberId,
+  ) {
+    final periodEntries = ledger
+        .where(
+          (e) =>
+              e.memberId == memberId &&
+              e.kind == ActivityKind.contribution &&
+              !e.occurredAt.isBefore(kMockPeriodStart),
+        )
+        .toList();
+    periodEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+
+    return periodEntries.isEmpty
+        ? PaymentStatus.notSubmitted
+        : periodEntries.first.status;
+  }
+
+  static DateTime _nextMonth(DateTime date) {
+    return date.month == 12
+        ? DateTime(date.year + 1, 1)
+        : DateTime(date.year, date.month + 1);
+  }
+
   @override
   Future<List<GroupMember>> getMembers() async {
     if (latency > Duration.zero) {
@@ -33,19 +58,7 @@ class MockMembersRepository implements MembersRepository {
     final ledger = entries ?? kMockDefaultEntries;
 
     return kMockRoster.map((r) {
-      final periodEntries = ledger
-          .where(
-            (e) =>
-                e.memberId == r.id &&
-                e.kind == ActivityKind.contribution &&
-                !e.occurredAt.isBefore(kMockPeriodStart),
-          )
-          .toList();
-      periodEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-
-      final currentStatus = periodEntries.isEmpty
-          ? PaymentStatus.notSubmitted
-          : periodEntries.first.status;
+      final currentStatus = _deriveCurrentPeriodStatus(ledger, r.id);
 
       return GroupMember(
         id: r.id,
@@ -71,18 +84,7 @@ class MockMembersRepository implements MembersRepository {
     final ledger = entries ?? kMockDefaultEntries;
 
     // 1. Current period status
-    final periodEntries = ledger
-        .where(
-          (e) =>
-              e.memberId == memberId &&
-              e.kind == ActivityKind.contribution &&
-              !e.occurredAt.isBefore(kMockPeriodStart),
-        )
-        .toList();
-    periodEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-    final currentStatus = periodEntries.isEmpty
-        ? PaymentStatus.notSubmitted
-        : periodEntries.first.status;
+    final currentStatus = _deriveCurrentPeriodStatus(ledger, memberId);
 
     final groupMember = GroupMember(
       id: rosterMember.id,
@@ -112,10 +114,7 @@ class MockMembersRepository implements MembersRepository {
     var cursor = startMonth;
     while (!cursor.isAfter(currentMonth)) {
       months.add(cursor);
-      final next = cursor.month == 12
-          ? DateTime(cursor.year + 1, 1)
-          : DateTime(cursor.year, cursor.month + 1);
-      cursor = next;
+      cursor = _nextMonth(cursor);
     }
 
     // 3. Member contribution history (newest month first)
@@ -127,9 +126,7 @@ class MockMembersRepository implements MembersRepository {
 
     final history = <MemberContributionRecord>[];
     for (final month in months.reversed) {
-      final nextMonth = month.month == 12
-          ? DateTime(month.year + 1, 1)
-          : DateTime(month.year, month.month + 1);
+      final nextMonth = _nextMonth(month);
 
       final monthEntries = memberContributions
           .where(
