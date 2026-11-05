@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_semantic_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
@@ -193,5 +194,10 @@ ThemeData buildThemeFromPalette(AppThemePalette palette) {
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       },
     ),
+    extensions: [
+      palette.brightness == Brightness.dark
+          ? AppSemanticColors.dark
+          : AppSemanticColors.light,
+    ],
   );
 }

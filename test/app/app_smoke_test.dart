@@ -4,6 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/app.dart';
 
+import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
+import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -15,7 +18,16 @@ void main() {
   testWidgets(
     'BrokeTravelersApp mounts and renders bottom navigation destinations',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardRepositoryProvider.overrideWithValue(
+              const MockDashboardRepository(latency: Duration.zero),
+            ),
+          ],
+          child: const BrokeTravelersApp(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Home'), findsWidgets);

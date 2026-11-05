@@ -1,0 +1,77 @@
+import '../../../../shared/enums/payment_status.dart';
+import '../../../../shared/models/money.dart';
+
+/// Represents a member's payment status for a specific contribution period.
+class MemberPaymentStatus {
+  /// Unique identifier of the group member.
+  final String memberId;
+
+  /// Display name of the group member.
+  final String displayName;
+
+  /// The contribution amount expected from this member for the period.
+  final Money expectedAmount;
+
+  /// The current state of the member's payment submission.
+  final PaymentStatus status;
+
+  /// Creates a const [MemberPaymentStatus].
+  const MemberPaymentStatus({
+    required this.memberId,
+    required this.displayName,
+    required this.expectedAmount,
+    required this.status,
+  });
+}
+
+/// Comprehensive summary snapshot of group dashboard financial metrics.
+class DashboardSummary {
+  /// Name of the savings group.
+  final String groupName;
+
+  /// Starting date of the active contribution period (first day of the month).
+  final DateTime periodStart;
+
+  /// Due date for member contributions for the active period.
+  final DateTime dueDate;
+
+  /// The verified group balance recorded in ledger entries.
+  final Money verifiedBalance;
+
+  /// Sum of payments pending admin verification (excluded from verified balance).
+  final Money pendingAmount;
+
+  /// Group savings target for the active period.
+  final Money monthlyTarget;
+
+  /// Verified contributions accumulated in the active period.
+  final Money verifiedThisPeriod;
+
+  /// Member statuses for the active period.
+  final List<MemberPaymentStatus> members;
+
+  /// Creates a const [DashboardSummary].
+  const DashboardSummary({
+    required this.groupName,
+    required this.periodStart,
+    required this.dueDate,
+    required this.verifiedBalance,
+    required this.pendingAmount,
+    required this.monthlyTarget,
+    required this.verifiedThisPeriod,
+    required this.members,
+  });
+
+  /// Count of members whose contribution has been verified for this period.
+  int get verifiedMemberCount =>
+      members.where((m) => m.status == PaymentStatus.verified).length;
+
+  /// Total number of members contributing in this group.
+  int get totalMemberCount => members.length;
+
+  /// Remaining amount needed to meet the monthly group target (never below zero).
+  Money get remainingToTarget {
+    final diff = monthlyTarget - verifiedThisPeriod;
+    return diff.isNegative ? const Money.zero() : diff;
+  }
+}

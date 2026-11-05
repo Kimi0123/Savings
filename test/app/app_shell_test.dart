@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/app.dart';
+import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
+import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +17,16 @@ void main() {
   testWidgets('AppShell renders all 5 tabs and handles tab navigation', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardRepositoryProvider.overrideWithValue(
+            const MockDashboardRepository(latency: Duration.zero),
+          ),
+        ],
+        child: const BrokeTravelersApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     Finder navDestination(String label) => find.descendant(
@@ -30,12 +41,12 @@ void main() {
     expect(navDestination('Updates'), findsOneWidget);
     expect(navDestination('Profile'), findsOneWidget);
 
-    // 2. Verify Home is initially selected and its empty state message is shown
+    // 2. Verify Home is initially selected and dashboard is shown
     NavigationBar navBar = tester.widget<NavigationBar>(
       find.byType(NavigationBar),
     );
     expect(navBar.selectedIndex, 0);
-    expect(find.text('Your group overview will appear here.'), findsOneWidget);
+    expect(find.text('Verified balance'), findsOneWidget);
 
     // 3. Tap Members tab
     await tester.tap(navDestination('Members'));
@@ -84,7 +95,16 @@ void main() {
   testWidgets(
     'AppShell Android back button returns to Home when on non-home tab',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardRepositoryProvider.overrideWithValue(
+              const MockDashboardRepository(latency: Duration.zero),
+            ),
+          ],
+          child: const BrokeTravelersApp(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       Finder navDestination(String label) => find.descendant(
@@ -107,10 +127,7 @@ void main() {
       expect(handled, isTrue);
       navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(navBar.selectedIndex, 0);
-      expect(
-        find.text('Your group overview will appear here.'),
-        findsOneWidget,
-      );
+      expect(find.text('Verified balance'), findsOneWidget);
     },
   );
 }

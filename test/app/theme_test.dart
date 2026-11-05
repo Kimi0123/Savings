@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/theme/app_colors.dart';
+import 'package:broke_travelers/app/theme/app_semantic_colors.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
 
 void main() {
@@ -25,6 +26,7 @@ void main() {
       expect(theme.colorScheme.surface, equals(const Color(0xFFFFFFFF)));
       expect(theme.colorScheme.onPrimary, equals(AppColors.onPrimary));
       expect(theme.colorScheme.onPrimary, equals(const Color(0xFF06130D)));
+      expect(theme.extension<AppSemanticColors>(), isNotNull);
     });
 
     test('Dark theme adheres to design requirements', () {
@@ -39,6 +41,7 @@ void main() {
       expect(theme.colorScheme.surface, equals(const Color(0xFF19241E)));
       expect(theme.colorScheme.onPrimary, equals(AppColors.onPrimary));
       expect(theme.colorScheme.onPrimary, equals(const Color(0xFF06130D)));
+      expect(theme.extension<AppSemanticColors>(), isNotNull);
     });
   });
 }
