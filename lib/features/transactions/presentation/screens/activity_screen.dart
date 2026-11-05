@@ -18,6 +18,10 @@ import '../../domain/entities/transaction_record.dart';
 import '../../domain/transaction_queries.dart';
 import '../providers/transactions_providers.dart';
 
+const double _kDividerHeight = 1.0;
+const int _kSkeletonChipCount = 4;
+const int _kSkeletonRowCount = 4;
+
 /// Screen presenting the full transaction activity ledger with filtering capabilities.
 class ActivityScreen extends ConsumerWidget {
   /// Creates a const [ActivityScreen].
@@ -124,7 +128,7 @@ class ActivityScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           for (int i = 0; i < group.items.length; i++) ...[
-                            if (i > 0) const Divider(height: 1),
+                            if (i > 0) const Divider(height: _kDividerHeight),
                             _TransactionRow(item: group.items[i]),
                           ],
                         ],
@@ -504,7 +508,7 @@ class _ActivitySkeleton extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           child: Row(
             children: [
-              for (int i = 0; i < 4; i++) ...[
+              for (int i = 0; i < _kSkeletonChipCount; i++) ...[
                 if (i > 0) const SizedBox(width: AppSpacing.s8),
                 Container(
                   width: AppSpacing.skeletonChipWidth,
@@ -535,7 +539,7 @@ class _ActivitySkeleton extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.s16),
             child: Column(
               children: [
-                for (int i = 0; i < 4; i++) ...[
+                for (int i = 0; i < _kSkeletonRowCount; i++) ...[
                   if (i > 0) const SizedBox(height: AppSpacing.s16),
                   Row(
                     children: [

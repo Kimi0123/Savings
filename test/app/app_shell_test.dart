@@ -320,4 +320,98 @@ void main() {
       expect(find.text('Effect on balance'), findsNothing);
     },
   );
+
+  testWidgets(
+    'Switching to another tab while transaction detail is open then pressing back navigates to Home, leaving detail preserved',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // 1. Navigate to Activity tab and open transaction detail
+      await tester.tap(navDestination('Activity'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Hari's contribution").first);
+      await tester.pumpAndSettle();
+      expect(find.text('Effect on balance'), findsOneWidget);
+
+      // 2. Switch to Members tab (index 1)
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+      var navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 1);
+      expect(find.text('4 members'), findsOneWidget);
+
+      // 3. System back pressed while on Members tab -> returns to Home tab (does NOT pop transaction detail)
+      var handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 0);
+      expect(find.text('Verified balance'), findsOneWidget);
+
+      // 4. Return to Activity tab -> detail is still intact
+      await tester.tap(navDestination('Activity'));
+      await tester.pumpAndSettle();
+      expect(find.text('Effect on balance'), findsOneWidget);
+
+      // 5. Back from detail pops to Activity list
+      handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expect(find.text('14 transactions'), findsOneWidget);
+      expect(find.text('Effect on balance'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Switching to another tab while member detail is open then pressing back navigates to Home, leaving detail preserved',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // 1. Open Members tab and member detail
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nirvan (you)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified contributions'), findsOneWidget);
+
+      // 2. Switch to Activity tab (index 2)
+      await tester.tap(navDestination('Activity'));
+      await tester.pumpAndSettle();
+      var navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 2);
+      expect(find.text('14 transactions'), findsOneWidget);
+
+      // 3. System back pressed while on Activity tab -> returns to Home tab (does NOT pop member detail)
+      var handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 0);
+      expect(find.text('Verified balance'), findsOneWidget);
+
+      // 4. Return to Members tab -> detail is still intact
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified contributions'), findsOneWidget);
+
+      // 5. Back from detail pops to Members list
+      handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expect(find.text('4 members'), findsOneWidget);
+      expect(find.text('Verified contributions'), findsNothing);
+    },
+  );
 }
