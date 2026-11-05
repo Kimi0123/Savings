@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_semantic_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
 import '../../domain/entities/dashboard_summary.dart';
@@ -26,9 +28,7 @@ class MemberPaymentStatusList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final avatarTextColor =
-        theme.textButtonTheme.style?.foregroundColor?.resolve(const {}) ??
-        theme.colorScheme.primary;
+    final semantic = AppSemanticColors.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,7 +41,9 @@ class MemberPaymentStatusList extends StatelessWidget {
               for (int i = 0; i < members.length; i++) ...[
                 if (i > 0) const Divider(height: 1),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints: const BoxConstraints(
+                    minHeight: AppSpacing.minTapTarget,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.s16,
@@ -52,14 +54,13 @@ class MemberPaymentStatusList extends StatelessWidget {
                         CircleAvatar(
                           radius: 16,
                           backgroundColor: theme.colorScheme.primary.withValues(
-                            alpha: 0.12,
+                            alpha: AppColors.avatarTintAlpha,
                           ),
                           child: Text(
                             _getInitials(members[i].displayName),
-                            style: TextStyle(
-                              fontSize: 12,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: semantic.brandText,
                               fontWeight: FontWeight.w600,
-                              color: avatarTextColor,
                             ),
                           ),
                         ),

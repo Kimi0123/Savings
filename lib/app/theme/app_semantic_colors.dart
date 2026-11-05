@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Semantic colors theme extension providing success, warning, error,
+/// Semantic colors theme extension providing brand text, success, warning, error,
 /// and info color tokens across light and dark modes.
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
+  /// Accessible green brand color specifically tuned for text and icons on surfaces.
+  final Color brandText;
+
   final Color success;
   final Color onSuccess;
   final Color successContainer;
@@ -23,6 +26,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   /// Creates a const [AppSemanticColors] palette.
   const AppSemanticColors({
+    required this.brandText,
     required this.success,
     required this.onSuccess,
     required this.successContainer,
@@ -39,6 +43,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   /// Canonical semantic tokens for Light mode.
   static const light = AppSemanticColors(
+    brandText: AppColors.lightPrimaryText,
     success: AppColors.lightSuccess,
     onSuccess: AppColors.lightOnSuccess,
     successContainer: AppColors.lightSuccessContainer,
@@ -55,6 +60,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   /// Canonical semantic tokens for Dark mode.
   static const dark = AppSemanticColors(
+    brandText: AppColors.primary,
     success: AppColors.darkSuccess,
     onSuccess: AppColors.darkOnSuccess,
     successContainer: AppColors.darkSuccessContainer,
@@ -79,6 +85,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   @override
   ThemeExtension<AppSemanticColors> copyWith({
+    Color? brandText,
     Color? success,
     Color? onSuccess,
     Color? successContainer,
@@ -93,6 +100,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? infoContainer,
   }) {
     return AppSemanticColors(
+      brandText: brandText ?? this.brandText,
       success: success ?? this.success,
       onSuccess: onSuccess ?? this.onSuccess,
       successContainer: successContainer ?? this.successContainer,
@@ -116,6 +124,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     if (other is! AppSemanticColors) return this;
 
     return AppSemanticColors(
+      brandText: Color.lerp(brandText, other.brandText, t) ?? brandText,
       success: Color.lerp(success, other.success, t) ?? success,
       onSuccess: Color.lerp(onSuccess, other.onSuccess, t) ?? onSuccess,
       successContainer:

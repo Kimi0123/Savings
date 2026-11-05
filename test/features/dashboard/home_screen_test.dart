@@ -137,72 +137,48 @@ void main() {
       },
     );
 
-    testWidgets('shows AppErrorState on failure', (WidgetTester tester) async {
-      // Test the error display directly — bypassing autoDispose timing issues
-      // by wrapping AppErrorState in a plain Scaffold.
-      bool retried = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            body: AppErrorState(
-              message: 'Exception: Network connection timed out',
-              onRetry: () => retried = true,
-            ),
+    testWidgets(
+      'Repository throws on first call -> shows AppErrorState with friendly message -> tap "Try again" -> second call succeeds with data',
+      (WidgetTester tester) async {
+        final flakyRepo = _FlakyDashboardRepository();
+
+        // Uses REAL dashboardSummaryProvider with overridden dashboardRepositoryProvider
+        await tester.pumpWidget(
+          _buildHomeScreen(
+            repository: flakyRepo,
+            clock: () => DateTime(2026, 11, 2),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(AppErrorState), findsOneWidget);
-      expect(find.text('Something went wrong'), findsOneWidget);
-      expect(
-        find.textContaining('Network connection timed out'),
-        findsOneWidget,
-      );
-      expect(find.text('Try again'), findsOneWidget);
+        // 1. Error state displayed
+        expect(find.byType(AppErrorState), findsOneWidget);
+        expect(find.text('Something went wrong'), findsOneWidget);
+        // Friendly message is shown
+        expect(
+          find.text(
+            "We couldn't load your group's data. Check your connection and try again.",
+          ),
+          findsOneWidget,
+        );
+        // Raw exception text is NOT shown
+        expect(
+          find.textContaining('Network connection timed out'),
+          findsNothing,
+        );
+        expect(find.textContaining('Exception'), findsNothing);
+        expect(find.text('Try again'), findsOneWidget);
 
-      await tester.tap(find.text('Try again'));
-      await tester.pump();
-      expect(retried, isTrue);
-    });
-
-    testWidgets('AppErrorState "Try again" invalidates provider and reloads', (
-      WidgetTester tester,
-    ) async {
-      final flakyRepo = _FlakyDashboardRepository();
-
-      // Override summary provider with a custom provider that calls the repo
-      // but is NOT autoDispose so it stays alive across frames.
-      final testSummaryProvider = FutureProvider<DashboardSummary>((ref) {
-        final repo = ref.watch(dashboardRepositoryProvider);
-        return repo.getDashboardSummary();
-      });
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            dashboardRepositoryProvider.overrideWithValue(flakyRepo),
-            dashboardSummaryProvider.overrideWith(
-              (ref) => ref.watch(testSummaryProvider.future),
-            ),
-          ],
-          child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // After first (failed) call, we should see either error or loading
-      // regardless, invalidating and re-fetching should eventually show data
-      // because flakyRepo.callCount >= 2 returns success.
-      if (find.text('Try again').evaluate().isNotEmpty) {
+        // 2. Tap "Try again" to retry
         await tester.tap(find.text('Try again'));
         await tester.pumpAndSettle();
+
+        // 3. Second call succeeds, error state gone, dashboard data displayed
+        expect(find.byType(AppErrorState), findsNothing);
         expect(find.text('Verified balance'), findsOneWidget);
-      }
-      // Ensure no crash regardless of state
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('NPR 7,300'), findsOneWidget);
+      },
+    );
 
     group('Relative due date formatting', () {
       testWidgets('formats "Due in 3 days" for 2026-11-02', (
@@ -248,31 +224,57 @@ void main() {
       });
     });
 
-    testWidgets(
-      'renders without layout overflow on narrow screen (360x640) with 1.3 font scale',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(360, 640);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+    group('Scale Safety', () {
+      testWidgets(
+        'renders without layout overflow on narrow screen (360x640) with 1.3 font scale',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
 
-        await tester.pumpWidget(
-          _buildHomeScreen(
-            repository: const MockDashboardRepository(latency: Duration.zero),
-            clock: () => DateTime(2026, 11, 2),
-            textScaleFactor: 1.3,
-            surfaceSize: const Size(360, 640),
-          ),
-        );
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            _buildHomeScreen(
+              repository: const MockDashboardRepository(latency: Duration.zero),
+              clock: () => DateTime(2026, 11, 2),
+              textScaleFactor: 1.3,
+              surfaceSize: const Size(360, 640),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(find.text('Verified balance'), findsOneWidget);
-        expect(find.text('NPR 7,300'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+          expect(find.text('Verified balance'), findsOneWidget);
+          expect(find.text('NPR 7,300'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
 
-    testWidgets('pull to refresh triggers data reload', (
+      testWidgets(
+        'renders without layout overflow on narrow screen (360x640) with 2.0 font scale',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(
+            _buildHomeScreen(
+              repository: const MockDashboardRepository(latency: Duration.zero),
+              clock: () => DateTime(2026, 11, 2),
+              textScaleFactor: 2.0,
+              surfaceSize: const Size(360, 640),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Verified balance'), findsOneWidget);
+          expect(find.text('NPR 7,300'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    });
+
+    testWidgets('pull to refresh triggers data reload after data is shown', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_semantic_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/providers/clock_provider.dart';
+import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../domain/entities/dashboard_summary.dart';
 
 /// Card showing monthly contribution progress, member verification ratio,
@@ -18,14 +20,9 @@ class ContributionProgressCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final semantic = AppSemanticColors.of(context);
     final now = ref.watch(clockProvider)();
-    final today = DateTime(now.year, now.month, now.day);
-    final due = DateTime(
-      summary.dueDate.year,
-      summary.dueDate.month,
-      summary.dueDate.day,
-    );
-    final daysUntilDue = due.difference(today).inDays;
+    final daysUntilDue = CalendarDateUtils.daysBetween(now, summary.dueDate);
 
     final String relativeDue;
     if (daysUntilDue == 0) {
@@ -68,7 +65,7 @@ class ContributionProgressCard extends ConsumerWidget {
                   Text(
                     '${summary.remainingToTarget.formatted} to go',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: semantic.brandText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -84,7 +81,10 @@ class ContributionProgressCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.s8),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              child: LinearProgressIndicator(value: progress, minHeight: 8),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: AppSpacing.progressBarHeight,
+              ),
             ),
             const SizedBox(height: AppSpacing.s12),
             Text(

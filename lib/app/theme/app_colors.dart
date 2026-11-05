@@ -8,6 +8,9 @@ abstract final class AppColors {
     0xFF06130D,
   ); // Near-black green (7.41:1 contrast on #22B879)
 
+  /// Background tint opacity for avatars and circular icon badges.
+  static const double avatarTintAlpha = 0.12;
+
   // Dark Theme Palette
   static const Color darkBackground = Color(0xFF101713);
   static const Color darkSurface = Color(0xFF19241E);

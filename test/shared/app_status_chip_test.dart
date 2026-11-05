@@ -50,5 +50,51 @@ void main() {
         }
       });
     }
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      final themeData = themeMode == ThemeMode.light
+          ? AppTheme.light
+          : AppTheme.dark;
+      final themeName = themeMode == ThemeMode.light ? 'Light' : 'Dark';
+
+      testWidgets(
+        'renders all PaymentStatus chips at textScaler 2.0 in 360-wide surface ($themeName) with no overflow',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(360, 800);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: themeData,
+              home: MediaQuery(
+                data: const MediaQueryData(
+                  size: Size(360, 800),
+                  textScaler: TextScaler.linear(2.0),
+                ),
+                child: Scaffold(
+                  body: ListView(
+                    children: [
+                      for (final status in PaymentStatus.values)
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: AppStatusChip(status: status),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 }

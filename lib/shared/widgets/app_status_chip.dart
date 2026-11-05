@@ -56,8 +56,11 @@ class AppStatusChip extends StatelessWidget {
       excludeSemantics: true,
       container: true,
       child: Container(
-        height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+        constraints: const BoxConstraints(minHeight: AppSpacing.chipMinHeight),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s8,
+          vertical: AppSpacing.s4,
+        ),
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
@@ -66,14 +69,15 @@ class AppStatusChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: foreground),
+            Icon(icon, size: AppSpacing.iconSmall, color: foreground),
             const SizedBox(width: AppSpacing.s4),
-            Text(
-              status.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: foreground,
+            Flexible(
+              child: Text(
+                status.label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

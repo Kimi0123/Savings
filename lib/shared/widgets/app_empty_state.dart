@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_semantic_colors.dart';
 import '../../app/theme/app_spacing.dart';
 
 /// Reusable empty-state display showing a themed icon, title, and message.
@@ -24,9 +26,7 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final iconColor =
-        theme.textButtonTheme.style?.foregroundColor?.resolve(const {}) ??
-        theme.colorScheme.primary;
+    final semantic = AppSemanticColors.of(context);
 
     return Center(
       child: Padding(
@@ -39,10 +39,16 @@ class AppEmptyState extends StatelessWidget {
               width: AppSpacing.s64,
               height: AppSpacing.s64,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                color: theme.colorScheme.primary.withValues(
+                  alpha: AppColors.avatarTintAlpha,
+                ),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: AppSpacing.s32, color: iconColor),
+              child: Icon(
+                icon,
+                size: AppSpacing.s32,
+                color: semantic.brandText,
+              ),
             ),
             const SizedBox(height: AppSpacing.s16),
             Text(

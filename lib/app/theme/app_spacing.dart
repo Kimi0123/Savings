@@ -24,4 +24,10 @@ abstract final class AppSpacing {
     horizontal: s16,
     vertical: s16,
   );
+
+  // Control Dimensions & Tap Targets
+  static const double minTapTarget = 48.0;
+  static const double chipMinHeight = 28.0;
+  static const double iconSmall = 14.0;
+  static const double progressBarHeight = 8.0;
 }

@@ -46,9 +46,13 @@ class MockDashboardRepository implements DashboardRepository {
     ),
   ];
 
-  /// Creates a [MockDashboardRepository] with configurable [latency].
+  /// Optional member status list for testing varied distribution scenarios.
+  final List<MemberPaymentStatus>? members;
+
+  /// Creates a [MockDashboardRepository] with configurable [latency] and optional [members].
   const MockDashboardRepository({
     this.latency = const Duration(milliseconds: 400),
+    this.members,
   });
 
   @override
@@ -57,8 +61,10 @@ class MockDashboardRepository implements DashboardRepository {
       await Future<void>.delayed(latency);
     }
 
+    final activeMembers = members ?? _mockMembers;
+
     // Compute verified contributions in the active period
-    final verifiedThisPeriodPaisa = _mockMembers
+    final verifiedThisPeriodPaisa = activeMembers
         .where((m) => m.status == PaymentStatus.verified)
         .fold<int>(0, (acc, m) => acc + m.expectedAmount.paisa);
 
@@ -71,11 +77,11 @@ class MockDashboardRepository implements DashboardRepository {
         verifiedThisPeriodPaisa;
 
     // Derive pending amount: strictly excluded from verified balance
-    final pendingPaisa = _mockMembers
+    final pendingPaisa = activeMembers
         .where((m) => m.status == PaymentStatus.pendingVerification)
         .fold<int>(0, (acc, m) => acc + m.expectedAmount.paisa);
 
-    final monthlyTargetPaisa = _mockMembers.fold<int>(
+    final monthlyTargetPaisa = activeMembers.fold<int>(
       0,
       (acc, m) => acc + m.expectedAmount.paisa,
     );
@@ -88,7 +94,7 @@ class MockDashboardRepository implements DashboardRepository {
       pendingAmount: Money.paisa(pendingPaisa),
       monthlyTarget: Money.paisa(monthlyTargetPaisa),
       verifiedThisPeriod: Money.paisa(verifiedThisPeriodPaisa),
-      members: _mockMembers,
+      members: activeMembers,
     );
   }
 }

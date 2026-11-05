@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/app/theme/app_colors.dart';
+import 'package:broke_travelers/app/theme/app_semantic_colors.dart';
 
 /// Test-only WCAG 2.1 relative luminance calculation.
 double _relativeLuminance(Color color) {
@@ -27,6 +28,26 @@ double _contrastRatio(Color c1, Color c2) {
   final darker = min(l1, l2);
 
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// Computes the alpha composite of a translucent foreground over an opaque background.
+Color _composite(Color foreground, double alpha, Color background) {
+  final fgArgb = foreground.toARGB32();
+  final bgArgb = background.toARGB32();
+
+  final fgR = (fgArgb >> 16) & 0xFF;
+  final fgG = (fgArgb >> 8) & 0xFF;
+  final fgB = fgArgb & 0xFF;
+
+  final bgR = (bgArgb >> 16) & 0xFF;
+  final bgG = (bgArgb >> 8) & 0xFF;
+  final bgB = bgArgb & 0xFF;
+
+  final r = ((1 - alpha) * bgR + alpha * fgR).round();
+  final g = ((1 - alpha) * bgG + alpha * fgG).round();
+  final b = ((1 - alpha) * bgB + alpha * fgB).round();
+
+  return Color.fromARGB(255, r, g, b);
 }
 
 void main() {
@@ -203,5 +224,63 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
     });
+
+    test(
+      'brandText contrast on surfaces and avatar tint composite in both themes (>= 4.5:1)',
+      () {
+        final lightBrandText = AppSemanticColors.light.brandText;
+        final darkBrandText = AppSemanticColors.dark.brandText;
+
+        // 1. Light theme brandText on background, surface, surfaceContainer
+        expect(
+          _contrastRatio(lightBrandText, AppColors.lightBackground),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(lightBrandText, AppColors.lightSurface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(lightBrandText, AppColors.lightSurfaceContainer),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // 2. Dark theme brandText on background, surface, surfaceContainer
+        expect(
+          _contrastRatio(darkBrandText, AppColors.darkBackground),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(darkBrandText, AppColors.darkSurface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(darkBrandText, AppColors.darkSurfaceContainer),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // 3. Avatar tint composite in Light theme
+        final lightAvatarComposite = _composite(
+          AppColors.primary,
+          AppColors.avatarTintAlpha,
+          AppColors.lightSurface,
+        );
+        expect(
+          _contrastRatio(lightBrandText, lightAvatarComposite),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        // 4. Avatar tint composite in Dark theme
+        final darkAvatarComposite = _composite(
+          AppColors.primary,
+          AppColors.avatarTintAlpha,
+          AppColors.darkSurface,
+        );
+        expect(
+          _contrastRatio(darkBrandText, darkAvatarComposite),
+          greaterThanOrEqualTo(4.5),
+        );
+      },
+    );
   });
 }

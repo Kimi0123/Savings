@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
+import 'package:broke_travelers/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 
@@ -47,15 +48,66 @@ void main() {
         expect(summary.totalMemberCount, equals(4));
 
         // 8. Pending isolation check:
-        // Verify that if pendingAmount was zero or removed, verified balance remains exactly 7,300.
+        // Verify that verified balance is strictly 7,300 and does NOT include pending 700.
         final verifiedFromMembersOnly = summary.members
             .where((m) => m.status == PaymentStatus.verified)
             .fold<int>(0, (acc, m) => acc + m.expectedAmount.paisa);
         expect(verifiedFromMembersOnly, equals(210000));
+
+        expect(summary.verifiedBalance, equals(Money.rupees(7300)));
         expect(
-          summary.verifiedBalance.paisa,
-          isNot(contains(summary.pendingAmount.paisa)),
+          summary.verifiedBalance + summary.pendingAmount,
+          equals(Money.rupees(8000)),
         );
+        expect(
+          summary.verifiedBalance,
+          isNot(equals(summary.verifiedBalance + summary.pendingAmount)),
+        );
+      },
+    );
+
+    test(
+      'constructing summary with all members pending yields verifiedThisPeriod as zero',
+      () async {
+        final allPendingMembers = [
+          const MemberPaymentStatus(
+            memberId: 'm1',
+            displayName: 'Nirvan (you)',
+            expectedAmount: Money.paisa(70000),
+            status: PaymentStatus.pendingVerification,
+          ),
+          const MemberPaymentStatus(
+            memberId: 'm2',
+            displayName: 'Sita',
+            expectedAmount: Money.paisa(70000),
+            status: PaymentStatus.pendingVerification,
+          ),
+          const MemberPaymentStatus(
+            memberId: 'm3',
+            displayName: 'Ram',
+            expectedAmount: Money.paisa(70000),
+            status: PaymentStatus.pendingVerification,
+          ),
+          const MemberPaymentStatus(
+            memberId: 'm4',
+            displayName: 'Hari',
+            expectedAmount: Money.paisa(70000),
+            status: PaymentStatus.pendingVerification,
+          ),
+        ];
+
+        final allPendingRepo = MockDashboardRepository(
+          latency: Duration.zero,
+          members: allPendingMembers,
+        );
+
+        final summary = await allPendingRepo.getDashboardSummary();
+
+        expect(summary.verifiedThisPeriod, equals(const Money.zero()));
+        expect(summary.verifiedThisPeriod.paisa, equals(0));
+        expect(summary.verifiedMemberCount, equals(0));
+        expect(summary.pendingAmount, equals(Money.rupees(2800)));
+        expect(summary.remainingToTarget, equals(Money.rupees(2800)));
       },
     );
   });

@@ -10,9 +10,12 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
 });
 
 /// Auto-disposing FutureProvider fetching the latest [DashboardSummary].
+///
+/// Automatic retry is disabled so failures immediately show error states
+/// without scheduling background retry timers.
 final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>((
   ref,
 ) async {
   final repository = ref.watch(dashboardRepositoryProvider);
   return repository.getDashboardSummary();
-});
+}, retry: (retryCount, error) => null);

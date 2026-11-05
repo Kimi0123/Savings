@@ -26,7 +26,9 @@ void main() {
       expect(theme.colorScheme.surface, equals(const Color(0xFFFFFFFF)));
       expect(theme.colorScheme.onPrimary, equals(AppColors.onPrimary));
       expect(theme.colorScheme.onPrimary, equals(const Color(0xFF06130D)));
-      expect(theme.extension<AppSemanticColors>(), isNotNull);
+      final semantic = theme.extension<AppSemanticColors>();
+      expect(semantic, isNotNull);
+      expect(semantic?.brandText, equals(AppColors.lightPrimaryText));
     });
 
     test('Dark theme adheres to design requirements', () {
@@ -41,7 +43,9 @@ void main() {
       expect(theme.colorScheme.surface, equals(const Color(0xFF19241E)));
       expect(theme.colorScheme.onPrimary, equals(AppColors.onPrimary));
       expect(theme.colorScheme.onPrimary, equals(const Color(0xFF06130D)));
-      expect(theme.extension<AppSemanticColors>(), isNotNull);
+      final semantic = theme.extension<AppSemanticColors>();
+      expect(semantic, isNotNull);
+      expect(semantic?.brandText, equals(AppColors.primary));
     });
   });
 }

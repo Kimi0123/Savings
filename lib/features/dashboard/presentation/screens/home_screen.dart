@@ -49,7 +49,8 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   child: Center(
                     child: AppErrorState(
-                      message: error.toString(),
+                      message:
+                          "We couldn't load your group's data. Check your connection and try again.",
                       onRetry: () => ref.invalidate(dashboardSummaryProvider),
                     ),
                   ),

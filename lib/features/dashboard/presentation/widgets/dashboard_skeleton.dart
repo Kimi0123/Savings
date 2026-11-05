@@ -60,7 +60,10 @@ class DashboardSkeleton extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s16),
-                bar(width: double.infinity, height: 8),
+                bar(
+                  width: double.infinity,
+                  height: AppSpacing.progressBarHeight,
+                ),
                 const SizedBox(height: AppSpacing.s12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
