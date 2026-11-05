@@ -26,6 +26,7 @@ class DashboardSkeleton extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Balance card skeleton
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
@@ -46,6 +47,54 @@ class DashboardSkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
+        // Savings growth chart skeleton
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(width: 140, height: 16),
+                const SizedBox(height: AppSpacing.s16),
+                SizedBox(
+                  height: AppSpacing.chartHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (int i = 0; i < 3; i++)
+                        Container(
+                          width: AppSpacing.chartBarWidth,
+                          height:
+                              AppSpacing.chartHeight *
+                              (i == 0
+                                  ? 0.55
+                                  : i == 1
+                                  ? 0.75
+                                  : 0.95),
+                          decoration: BoxDecoration(
+                            color: placeholderColor,
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(
+                                AppSpacing.chartBarRadius,
+                              ),
+                              topRight: Radius.circular(
+                                AppSpacing.chartBarRadius,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                bar(width: 220, height: 12),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s16),
+        // Contribution progress card skeleton
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
@@ -77,6 +126,7 @@ class DashboardSkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
+        // Member payment status skeleton
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
@@ -87,8 +137,8 @@ class DashboardSkeleton extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: AppSpacing.iconAvatarDiameter,
+                        height: AppSpacing.iconAvatarDiameter,
                         decoration: BoxDecoration(
                           color: placeholderColor,
                           shape: BoxShape.circle,
@@ -105,6 +155,7 @@ class DashboardSkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
+        // Upcoming deadlines skeleton
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
@@ -118,8 +169,8 @@ class DashboardSkeleton extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: AppSpacing.iconAvatarDiameter,
+                        height: AppSpacing.iconAvatarDiameter,
                         decoration: BoxDecoration(
                           color: placeholderColor,
                           shape: BoxShape.circle,
@@ -145,6 +196,7 @@ class DashboardSkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
+        // Recent activity skeleton
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
@@ -164,8 +216,8 @@ class DashboardSkeleton extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: AppSpacing.iconAvatarDiameter,
+                        height: AppSpacing.iconAvatarDiameter,
                         decoration: BoxDecoration(
                           color: placeholderColor,
                           shape: BoxShape.circle,

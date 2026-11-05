@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/app/theme/app_colors.dart';
 import 'package:broke_travelers/app/theme/app_semantic_colors.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/savings_growth_chart.dart';
 
 /// Test-only WCAG 2.1 relative luminance calculation.
 double _relativeLuminance(Color color) {
@@ -280,6 +281,51 @@ void main() {
           _contrastRatio(darkBrandText, darkAvatarComposite),
           greaterThanOrEqualTo(4.5),
         );
+      },
+    );
+
+    test(
+      'Savings growth chart bar colors contrast against card surface (>= 3.0:1)',
+      () {
+        final lightBrandText = AppSemanticColors.light.brandText;
+        final darkBrandText = AppSemanticColors.dark.brandText;
+
+        // 1. Full-emphasis bar color vs surface in both themes (>= 3.0:1)
+        final lightFullRatio = _contrastRatio(
+          lightBrandText,
+          AppColors.lightSurface,
+        );
+        final darkFullRatio = _contrastRatio(
+          darkBrandText,
+          AppColors.darkSurface,
+        );
+
+        expect(lightFullRatio, greaterThanOrEqualTo(3.0));
+        expect(darkFullRatio, greaterThanOrEqualTo(3.0));
+
+        // 2. Reduced-emphasis bar color composite vs surface in both themes (>= 3.0:1)
+        final lightComposite = _composite(
+          lightBrandText,
+          SavingsGrowthChart.currentMonthBarAlpha,
+          AppColors.lightSurface,
+        );
+        final darkComposite = _composite(
+          darkBrandText,
+          SavingsGrowthChart.currentMonthBarAlpha,
+          AppColors.darkSurface,
+        );
+
+        final lightReducedRatio = _contrastRatio(
+          lightComposite,
+          AppColors.lightSurface,
+        );
+        final darkReducedRatio = _contrastRatio(
+          darkComposite,
+          AppColors.darkSurface,
+        );
+
+        expect(lightReducedRatio, greaterThanOrEqualTo(3.0));
+        expect(darkReducedRatio, greaterThanOrEqualTo(3.0));
       },
     );
   });

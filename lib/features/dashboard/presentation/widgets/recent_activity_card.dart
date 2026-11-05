@@ -117,11 +117,11 @@ class _ActivityRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               CircleAvatar(
-                radius: 16,
+                radius: AppSpacing.iconAvatarRadius,
                 backgroundColor: theme.colorScheme.surfaceContainer,
                 child: Icon(
                   icon,
-                  size: 16,
+                  size: AppSpacing.iconAvatarRadius,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -149,7 +149,9 @@ class _ActivityRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s8),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
+                constraints: const BoxConstraints(
+                  maxWidth: AppSpacing.activityAmountMaxWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
@@ -158,7 +160,7 @@ class _ActivityRow extends StatelessWidget {
                       item.signedAmount.formattedSigned,
                       style: AppTypography.amount(
                         color: theme.colorScheme.onSurface,
-                        fontSize: 14,
+                        fontSize: AppTypography.amountSmallSize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

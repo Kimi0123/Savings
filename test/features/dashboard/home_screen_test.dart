@@ -17,7 +17,9 @@ import 'package:broke_travelers/features/dashboard/presentation/widgets/contribu
 import 'package:broke_travelers/features/dashboard/presentation/widgets/dashboard_skeleton.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/member_payment_status_list.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/recent_activity_card.dart';
+import 'package:broke_travelers/features/dashboard/presentation/widgets/savings_growth_chart.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/upcoming_deadlines_card.dart';
+import 'package:broke_travelers/shared/models/money.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
 class _CompleterDashboardRepository implements DashboardRepository {
@@ -105,7 +107,7 @@ void main() {
     testWidgets('renders all key metrics, amounts, and member payment statuses', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(390, 1800);
+      tester.view.physicalSize = const Size(390, 2200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -114,7 +116,7 @@ void main() {
         _buildHomeScreen(
           repository: const MockDashboardRepository(latency: Duration.zero),
           clock: () => DateTime(2026, 11, 2),
-          surfaceSize: const Size(390, 1800),
+          surfaceSize: const Size(390, 2200),
         ),
       );
       await tester.pumpAndSettle();
@@ -165,16 +167,34 @@ void main() {
       );
 
       // Pending item in recent activity does NOT affect verified balance (still NPR 7,300)
-      expect(find.text('NPR 7,300'), findsOneWidget);
+      expect(find.text('NPR 7,300'), findsAtLeastNWidgets(1));
 
-      // 7. All 5 sections present and arranged in order
+      // 7. Savings growth chart
+      expect(find.text('Savings growth'), findsOneWidget);
+      expect(find.byType(SavingsGrowthChart), findsOneWidget);
+      final chartWidget = tester.widget<SavingsGrowthChart>(
+        find.byType(SavingsGrowthChart),
+      );
+      // The chart's last point equals the verified balance (NPR 7,300)
+      expect(
+        chartWidget.points.last.verifiedBalanceAtMonthEnd,
+        equals(Money.rupees(7300)),
+      );
+      expect(
+        chartWidget.points.last.verifiedBalanceAtMonthEnd.formatted,
+        equals('NPR 7,300'),
+      );
+
+      // 8. All 6 sections present and arranged in order
       expect(find.byType(BalanceCard), findsOneWidget);
+      expect(find.byType(SavingsGrowthChart), findsOneWidget);
       expect(find.byType(ContributionProgressCard), findsOneWidget);
       expect(find.byType(MemberPaymentStatusList), findsOneWidget);
       expect(find.byType(UpcomingDeadlinesCard), findsOneWidget);
       expect(find.byType(RecentActivityCard), findsOneWidget);
 
       final balanceDy = tester.getTopLeft(find.byType(BalanceCard)).dy;
+      final chartDy = tester.getTopLeft(find.byType(SavingsGrowthChart)).dy;
       final progressDy = tester
           .getTopLeft(find.byType(ContributionProgressCard))
           .dy;
@@ -186,7 +206,8 @@ void main() {
           .dy;
       final activityDy = tester.getTopLeft(find.byType(RecentActivityCard)).dy;
 
-      expect(balanceDy < progressDy, isTrue);
+      expect(balanceDy < chartDy, isTrue);
+      expect(chartDy < progressDy, isTrue);
       expect(progressDy < membersDy, isTrue);
       expect(membersDy < deadlinesDy, isTrue);
       expect(deadlinesDy < activityDy, isTrue);

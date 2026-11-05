@@ -9,6 +9,7 @@ import '../widgets/contribution_progress_card.dart';
 import '../widgets/dashboard_skeleton.dart';
 import '../widgets/member_payment_status_list.dart';
 import '../widgets/recent_activity_card.dart';
+import '../widgets/savings_growth_chart.dart';
 import '../widgets/upcoming_deadlines_card.dart';
 
 /// Primary dashboard screen representing the Home tab.
@@ -68,6 +69,8 @@ class HomeScreen extends ConsumerWidget {
                 verifiedBalance: summary.verifiedBalance,
                 pendingAmount: summary.pendingAmount,
               ),
+              const SizedBox(height: AppSpacing.s16),
+              SavingsGrowthChart(points: summary.balanceHistory),
               const SizedBox(height: AppSpacing.s16),
               ContributionProgressCard(summary: summary),
               const SizedBox(height: AppSpacing.s16),

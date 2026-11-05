@@ -30,4 +30,27 @@ abstract final class AppSpacing {
   static const double chipMinHeight = 28.0;
   static const double iconSmall = 14.0;
   static const double progressBarHeight = 8.0;
+
+  // Activity / deadline row icon avatars
+  /// Radius of the [CircleAvatar] used as an icon badge in list rows.
+  static const double iconAvatarRadius = 16.0;
+
+  /// Diameter of the [CircleAvatar] icon badge (= [iconAvatarRadius] × 2).
+  static const double iconAvatarDiameter = 32.0;
+
+  /// Maximum width of the trailing amount column in the recent-activity list.
+  static const double activityAmountMaxWidth = 160.0;
+
+  // Savings Growth Chart
+  /// Fixed height of the bar-chart drawing area inside [SavingsGrowthChart].
+  static const double chartHeight = 180.0;
+
+  /// Width of a single bar in [SavingsGrowthChart].
+  static const double chartBarWidth = 24.0;
+
+  /// Top-corner radius of chart bars in [SavingsGrowthChart].
+  static const double chartBarRadius = 6.0;
+
+  /// Text scale factor threshold at which row trailing elements wrap vertically.
+  static const double textScaleAdaptiveThreshold = 1.3;
 }

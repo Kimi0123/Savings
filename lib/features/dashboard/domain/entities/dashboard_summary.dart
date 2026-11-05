@@ -1,6 +1,7 @@
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
 import 'activity_item.dart';
+import 'balance_history_point.dart';
 import 'upcoming_deadline.dart';
 
 /// Represents a member''s payment status for a specific contribution period.
@@ -58,6 +59,13 @@ class DashboardSummary {
   /// Upcoming contribution deadlines ordered by due date ascending.
   final List<UpcomingDeadline> upcomingDeadlines;
 
+  /// Month-end verified balance history, oldest month first.
+  ///
+  /// Used to render the savings growth chart. Only verified entries contribute;
+  /// pending entries are excluded. The last point may be a current-month
+  /// "to date" value when [isCurrentMonth] is true.
+  final List<BalanceHistoryPoint> balanceHistory;
+
   /// Creates a [DashboardSummary].
   const DashboardSummary({
     required this.groupName,
@@ -70,6 +78,7 @@ class DashboardSummary {
     required this.members,
     required this.recentActivity,
     required this.upcomingDeadlines,
+    required this.balanceHistory,
   });
 
   /// Count of members whose contribution has been verified for this period.

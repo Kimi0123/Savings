@@ -85,7 +85,7 @@ class _DeadlineRow extends StatelessWidget {
     final dateFormatted = DateFormat('d MMM y').format(deadline.dueDate);
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final stackTrailing = textScale >= 1.3;
+    final stackTrailing = textScale >= AppSpacing.textScaleAdaptiveThreshold;
 
     final outstandingWidget = Text(
       outstandingText,
@@ -105,11 +105,11 @@ class _DeadlineRow extends StatelessWidget {
               : CrossAxisAlignment.center,
           children: [
             CircleAvatar(
-              radius: 16,
+              radius: AppSpacing.iconAvatarRadius,
               backgroundColor: theme.colorScheme.surfaceContainer,
               child: Icon(
                 LucideIcons.calendar,
-                size: 16,
+                size: AppSpacing.iconAvatarRadius,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),

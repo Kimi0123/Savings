@@ -143,4 +143,7 @@ abstract final class AppTypography {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
+
+  /// Font size used for compact amount text in list rows (e.g. recent-activity trailing column).
+  static const double amountSmallSize = 14.0;
 }
