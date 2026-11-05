@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
+import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,9 @@ void main() {
         overrides: [
           dashboardRepositoryProvider.overrideWithValue(
             const MockDashboardRepository(latency: Duration.zero),
+          ),
+          membersRepositoryProvider.overrideWithValue(
+            const MockMembersRepository(latency: Duration.zero),
           ),
         ],
         child: const BrokeTravelersApp(),
@@ -53,10 +58,8 @@ void main() {
     await tester.pumpAndSettle();
     navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBar.selectedIndex, 1);
-    expect(
-      find.text('Group members and roles will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('4 members'), findsOneWidget);
+    expect(find.text('Nirvan (you)'), findsOneWidget);
 
     // 4. Tap Activity tab
     await tester.tap(navDestination('Activity'));
@@ -101,6 +104,9 @@ void main() {
             dashboardRepositoryProvider.overrideWithValue(
               const MockDashboardRepository(latency: Duration.zero),
             ),
+            membersRepositoryProvider.overrideWithValue(
+              const MockMembersRepository(latency: Duration.zero),
+            ),
           ],
           child: const BrokeTravelersApp(),
         ),
@@ -128,6 +134,155 @@ void main() {
       navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(navBar.selectedIndex, 0);
       expect(find.text('Verified balance'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'AppShell back navigation pops nested route first, then goes to Home, then exits',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardRepositoryProvider.overrideWithValue(
+              const MockDashboardRepository(latency: Duration.zero),
+            ),
+            membersRepositoryProvider.overrideWithValue(
+              const MockMembersRepository(latency: Duration.zero),
+            ),
+          ],
+          child: const BrokeTravelersApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // 1. Open Members tab
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+      var navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 1);
+      expect(find.text('4 members'), findsOneWidget);
+
+      // 2. Open a member detail (Nirvan)
+      await tester.tap(find.text('Nirvan (you)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified contributions'), findsOneWidget);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 1);
+
+      // 3. System back from detail returns to the members list (Members tab still selected)
+      var handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 1);
+      expect(find.text('4 members'), findsOneWidget);
+      expect(find.text('Verified contributions'), findsNothing);
+
+      // 4. Back again goes to Home tab
+      handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 0);
+      expect(find.text('Verified balance'), findsOneWidget);
+
+      // 5. Back again exits (handlePopRoute returns false)
+      handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Re-tapping active Members tab while on detail screen returns to members list root',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardRepositoryProvider.overrideWithValue(
+              const MockDashboardRepository(latency: Duration.zero),
+            ),
+            membersRepositoryProvider.overrideWithValue(
+              const MockMembersRepository(latency: Duration.zero),
+            ),
+          ],
+          child: const BrokeTravelersApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // Open Members tab
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+
+      // Open member detail
+      await tester.tap(find.text('Nirvan (you)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified contributions'), findsOneWidget);
+
+      // Re-tap active Members tab
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+
+      // Returns to list root
+      expect(find.text('4 members'), findsOneWidget);
+      expect(find.text('Verified contributions'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Switching tabs and returning preserves open member detail screen (indexedStack behavior)',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardRepositoryProvider.overrideWithValue(
+              const MockDashboardRepository(latency: Duration.zero),
+            ),
+            membersRepositoryProvider.overrideWithValue(
+              const MockMembersRepository(latency: Duration.zero),
+            ),
+          ],
+          child: const BrokeTravelersApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // Open Members tab
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+
+      // Open member detail
+      await tester.tap(find.text('Nirvan (you)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified contributions'), findsOneWidget);
+
+      // Switch to Home tab
+      await tester.tap(navDestination('Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified balance'), findsOneWidget);
+
+      // Switch back to Members tab
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+
+      // Open detail is preserved
+      expect(find.text('Verified contributions'), findsOneWidget);
     },
   );
 }

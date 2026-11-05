@@ -20,11 +20,18 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final router = GoRouter.of(context);
+    final canPopNested = router.canPop();
+
     return PopScope(
-      canPop: navigationShell.currentIndex == 0,
+      canPop: !canPopNested && navigationShell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        navigationShell.goBranch(0);
+        if (router.canPop()) {
+          router.pop();
+        } else if (navigationShell.currentIndex != 0) {
+          navigationShell.goBranch(0);
+        }
       },
       child: Scaffold(
         body: navigationShell,

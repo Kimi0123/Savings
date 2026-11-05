@@ -41,6 +41,23 @@ abstract final class AppSpacing {
   /// Maximum width of the trailing amount column in the recent-activity list.
   static const double activityAmountMaxWidth = 160.0;
 
+  // Member avatars
+  /// Radius for regular member avatars (e.g. in member list items).
+  static const double memberAvatarRadiusRegular = 20.0;
+
+  /// Radius for large member avatars (e.g. in member detail profile card).
+  static const double memberAvatarRadiusLarge = 36.0;
+
+  // Placeholder and skeleton widths
+  /// Width for short text placeholder bars in skeleton views.
+  static const double skeletonTextWidthShort = 64.0;
+
+  /// Width for medium text placeholder bars in skeleton views.
+  static const double skeletonTextWidthMedium = 120.0;
+
+  /// Width for chip placeholder bars in skeleton views.
+  static const double skeletonChipWidth = 72.0;
+
   // Savings Growth Chart
   /// Fixed height of the bar-chart drawing area inside [SavingsGrowthChart].
   static const double chartHeight = 180.0;

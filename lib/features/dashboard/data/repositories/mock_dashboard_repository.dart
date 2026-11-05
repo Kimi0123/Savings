@@ -1,222 +1,14 @@
+import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../shared/enums/activity_kind.dart';
+import '../../../../shared/enums/payment_status.dart';
+import '../../../../shared/models/money.dart';
 import '../../domain/entities/activity_item.dart';
 import '../../domain/entities/balance_history_point.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../../domain/entities/upcoming_deadline.dart';
 import '../../domain/repositories/dashboard_repository.dart';
-import '../../../../shared/enums/payment_status.dart';
-import '../../../../shared/models/money.dart';
 
-// ---------------------------------------------------------------------------
-// Public ledger entry type — used by tests to inject custom entry lists.
-// ---------------------------------------------------------------------------
-
-/// A single raw ledger entry in the mock data store.
-///
-/// [magnitudePaisa] is always positive; sign is determined by [ActivityKind.isOutflow].
-/// [memberId] links contribution entries to a member in the roster.
-class MockLedgerEntry {
-  /// Unique identifier for this entry.
-  final String id;
-
-  /// Category of financial activity.
-  final ActivityKind kind;
-
-  /// Human-readable description.
-  final String title;
-
-  /// Calendar date and time when this activity occurred.
-  final DateTime occurredAt;
-
-  /// Magnitude of the transaction in paisa — always positive.
-  final int magnitudePaisa;
-
-  /// Verification status of this entry.
-  final PaymentStatus status;
-
-  /// Member id linking this entry to a roster member (null for non-contributions).
-  final String? memberId;
-
-  /// Creates a [MockLedgerEntry].
-  const MockLedgerEntry({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.occurredAt,
-    required this.magnitudePaisa,
-    required this.status,
-    this.memberId,
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Private member roster — const, never changes.
-// ---------------------------------------------------------------------------
-
-class _RosterMember {
-  final String id;
-  final String displayName;
-  final int expectedPaisa;
-
-  const _RosterMember({
-    required this.id,
-    required this.displayName,
-    required this.expectedPaisa,
-  });
-}
-
-const List<_RosterMember> _roster = [
-  _RosterMember(id: 'm1', displayName: 'Nirvan (you)', expectedPaisa: 70000),
-  _RosterMember(id: 'm2', displayName: 'Sita', expectedPaisa: 70000),
-  _RosterMember(id: 'm3', displayName: 'Ram', expectedPaisa: 70000),
-  _RosterMember(id: 'm4', displayName: 'Hari', expectedPaisa: 70000),
-];
-
-// ---------------------------------------------------------------------------
-// Period constants — derived from task specification.
-// ---------------------------------------------------------------------------
-
-final _periodStart = DateTime(2026, 11, 1);
-final _dueDate = DateTime(2026, 11, 5);
-
-// ---------------------------------------------------------------------------
-// Default ledger entries — 14 entries, single source of truth.
-// ---------------------------------------------------------------------------
-
-final List<MockLedgerEntry> _defaultEntries = [
-  // September 2026 — 4 contributions, all verified
-  MockLedgerEntry(
-    id: 'e01',
-    kind: ActivityKind.contribution,
-    title: "Nirvan's contribution",
-    occurredAt: DateTime(2026, 9, 1),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm1',
-  ),
-  MockLedgerEntry(
-    id: 'e02',
-    kind: ActivityKind.contribution,
-    title: "Sita's contribution",
-    occurredAt: DateTime(2026, 9, 2),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm2',
-  ),
-  MockLedgerEntry(
-    id: 'e03',
-    kind: ActivityKind.contribution,
-    title: "Ram's contribution",
-    occurredAt: DateTime(2026, 9, 3),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm3',
-  ),
-  MockLedgerEntry(
-    id: 'e04',
-    kind: ActivityKind.contribution,
-    title: "Hari's contribution",
-    occurredAt: DateTime(2026, 9, 4),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm4',
-  ),
-  // October 2026 — 4 contributions, verified
-  MockLedgerEntry(
-    id: 'e05',
-    kind: ActivityKind.contribution,
-    title: "Nirvan's contribution",
-    occurredAt: DateTime(2026, 10, 1),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm1',
-  ),
-  MockLedgerEntry(
-    id: 'e06',
-    kind: ActivityKind.contribution,
-    title: "Sita's contribution",
-    occurredAt: DateTime(2026, 10, 2),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm2',
-  ),
-  MockLedgerEntry(
-    id: 'e07',
-    kind: ActivityKind.contribution,
-    title: "Ram's contribution",
-    occurredAt: DateTime(2026, 10, 3),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm3',
-  ),
-  MockLedgerEntry(
-    id: 'e08',
-    kind: ActivityKind.contribution,
-    title: "Hari's contribution",
-    occurredAt: DateTime(2026, 10, 4),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm4',
-  ),
-  // October 2026 — bank interest, verified
-  MockLedgerEntry(
-    id: 'e09',
-    kind: ActivityKind.interest,
-    title: 'Bank interest',
-    occurredAt: DateTime(2026, 10, 28),
-    magnitudePaisa: 100 * 100,
-    status: PaymentStatus.verified,
-  ),
-  // October 2026 — group expense, verified
-  MockLedgerEntry(
-    id: 'e10',
-    kind: ActivityKind.expense,
-    title: 'Group dinner',
-    occurredAt: DateTime(2026, 10, 30),
-    magnitudePaisa: 500 * 100,
-    status: PaymentStatus.verified,
-  ),
-  // November 2026 — 3 verified, 1 pending
-  MockLedgerEntry(
-    id: 'e11',
-    kind: ActivityKind.contribution,
-    title: "Nirvan's contribution",
-    occurredAt: DateTime(2026, 11, 1),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm1',
-  ),
-  MockLedgerEntry(
-    id: 'e12',
-    kind: ActivityKind.contribution,
-    title: "Sita's contribution",
-    occurredAt: DateTime(2026, 11, 2),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm2',
-  ),
-  MockLedgerEntry(
-    id: 'e13',
-    kind: ActivityKind.contribution,
-    title: "Ram's contribution",
-    occurredAt: DateTime(2026, 11, 3),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.verified,
-    memberId: 'm3',
-  ),
-  MockLedgerEntry(
-    id: 'e14',
-    kind: ActivityKind.contribution,
-    title: "Hari's contribution",
-    occurredAt: DateTime(2026, 11, 4),
-    magnitudePaisa: 700 * 100,
-    status: PaymentStatus.pendingVerification,
-    memberId: 'm4',
-  ),
-];
-
-// ---------------------------------------------------------------------------
-// Repository
-// ---------------------------------------------------------------------------
+export '../../../../core/mock/mock_ledger_data.dart' show MockLedgerEntry;
 
 /// Mock data; replaced by an API-backed repository later.
 class MockDashboardRepository implements DashboardRepository {
@@ -225,7 +17,7 @@ class MockDashboardRepository implements DashboardRepository {
 
   /// Optional ledger entry list override for testing.
   ///
-  /// When omitted, [_defaultEntries] are used. All derived values — balance,
+  /// When omitted, [kMockDefaultEntries] are used. All derived values — balance,
   /// member statuses, history — flow through the same single code path
   /// regardless of which entry list is active.
   final List<MockLedgerEntry>? entries;
@@ -242,29 +34,30 @@ class MockDashboardRepository implements DashboardRepository {
       await Future<void>.delayed(latency);
     }
 
-    final ledger = entries ?? _defaultEntries;
+    final ledger = entries ?? kMockDefaultEntries;
 
     // -----------------------------------------------------------------------
     // 1. Member statuses for the current period — single derivation path.
     //    For each roster member, find their most recent contribution entry
-    //    dated within the period. No entry → notSubmitted.
+    //    dated within the period. No entry -> notSubmitted.
     // -----------------------------------------------------------------------
-    final activeMembers = _roster.map((r) {
+    final activeMembers = kMockRoster.map((r) {
       final periodEntry = ledger
           .where(
             (e) =>
                 e.memberId == r.id &&
                 e.kind == ActivityKind.contribution &&
-                !e.occurredAt.isBefore(_periodStart),
+                !e.occurredAt.isBefore(kMockPeriodStart),
           )
           .toList();
       periodEntry.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
       final status = periodEntry.isEmpty
           ? PaymentStatus.notSubmitted
           : periodEntry.first.status;
+      final displayName = r.isCurrentUser ? '${r.name} (you)' : r.name;
       return MemberPaymentStatus(
         memberId: r.id,
-        displayName: r.displayName,
+        displayName: displayName,
         expectedAmount: Money.paisa(r.expectedPaisa),
         status: status,
       );
@@ -298,13 +91,13 @@ class MockDashboardRepository implements DashboardRepository {
     for (final e in ledger) {
       if (e.status == PaymentStatus.verified &&
           e.kind == ActivityKind.contribution &&
-          !e.occurredAt.isBefore(_periodStart)) {
+          !e.occurredAt.isBefore(kMockPeriodStart)) {
         verifiedThisPeriodPaisa += e.magnitudePaisa;
       }
     }
 
     // monthlyTarget: sum of all roster expected amounts.
-    final monthlyTargetPaisa = _roster.fold<int>(
+    final monthlyTargetPaisa = kMockRoster.fold<int>(
       0,
       (acc, r) => acc + r.expectedPaisa,
     );
@@ -343,7 +136,7 @@ class MockDashboardRepository implements DashboardRepository {
       UpcomingDeadline(
         title: 'December contributions',
         dueDate: DateTime(2026, 12, 5),
-        outstandingMemberCount: _roster.length,
+        outstandingMemberCount: kMockRoster.length,
       ),
     ];
 
@@ -355,8 +148,8 @@ class MockDashboardRepository implements DashboardRepository {
 
     return DashboardSummary(
       groupName: 'Himalayan Crew',
-      periodStart: _periodStart,
-      dueDate: _dueDate,
+      periodStart: kMockPeriodStart,
+      dueDate: kMockDueDate,
       verifiedBalance: Money.paisa(totalVerifiedPaisa),
       pendingAmount: Money.paisa(pendingPaisa),
       monthlyTarget: Money.paisa(monthlyTargetPaisa),
@@ -370,7 +163,7 @@ class MockDashboardRepository implements DashboardRepository {
 
   /// Builds month-end cumulative balance history from [ledger].
   ///
-  /// Scans from the earliest entry month through [_periodStart]'s month,
+  /// Scans from the earliest entry month through [kMockPeriodStart]'s month,
   /// accumulating only verified entries. Returns one [BalanceHistoryPoint]
   /// per calendar month in ascending order.
   static List<BalanceHistoryPoint> _buildBalanceHistory(
@@ -384,7 +177,7 @@ class MockDashboardRepository implements DashboardRepository {
       if (e.occurredAt.isBefore(earliest)) earliest = e.occurredAt;
     }
     final startMonth = DateTime(earliest.year, earliest.month);
-    final endMonth = DateTime(_periodStart.year, _periodStart.month);
+    final endMonth = DateTime(kMockPeriodStart.year, kMockPeriodStart.month);
 
     // Build a sorted list of months from startMonth to endMonth (inclusive).
     final months = <DateTime>[];
@@ -429,8 +222,8 @@ class MockDashboardRepository implements DashboardRepository {
           month: month,
           verifiedBalanceAtMonthEnd: Money.paisa(cumulativePaisa),
           isCurrentMonth:
-              month.year == _periodStart.year &&
-              month.month == _periodStart.month,
+              month.year == kMockPeriodStart.year &&
+              month.month == kMockPeriodStart.month,
         ),
       );
     }

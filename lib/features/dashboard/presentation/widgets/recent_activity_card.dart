@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
 import '../../domain/entities/activity_item.dart';

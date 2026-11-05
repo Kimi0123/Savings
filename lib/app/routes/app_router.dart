@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -34,6 +35,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 name: RouteNames.members,
                 path: RouteNames.membersPath,
                 builder: (context, state) => const MembersScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.memberDetail,
+                    path: ':memberId',
+                    builder: (context, state) {
+                      final memberId = state.pathParameters['memberId'] ?? '';
+                      return MemberDetailScreen(memberId: memberId);
+                    },
+                  ),
+                ],
               ),
             ],
           ),

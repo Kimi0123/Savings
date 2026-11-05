@@ -1,0 +1,250 @@
+/// Mock data shared by mock repositories; deleted when the API-backed repositories land.
+library;
+
+import '../../shared/enums/activity_kind.dart';
+import '../../shared/enums/group_role.dart';
+import '../../shared/enums/payment_status.dart';
+
+/// A single raw ledger entry in the mock data store.
+///
+/// [magnitudePaisa] is always positive; sign is determined by [ActivityKind.isOutflow].
+/// [memberId] links contribution entries to a member in the roster.
+class MockLedgerEntry {
+  /// Unique identifier for this entry.
+  final String id;
+
+  /// Category of financial activity.
+  final ActivityKind kind;
+
+  /// Human-readable description.
+  final String title;
+
+  /// Calendar date and time when this activity occurred.
+  final DateTime occurredAt;
+
+  /// Magnitude of the transaction in paisa — always positive.
+  final int magnitudePaisa;
+
+  /// Verification status of this entry.
+  final PaymentStatus status;
+
+  /// Member id linking this entry to a roster member (null for non-contributions).
+  final String? memberId;
+
+  /// Creates a [MockLedgerEntry].
+  const MockLedgerEntry({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.occurredAt,
+    required this.magnitudePaisa,
+    required this.status,
+    this.memberId,
+  });
+}
+
+/// A member of the savings group in the mock data store.
+class MockRosterMember {
+  /// Unique identifier of the member.
+  final String id;
+
+  /// Plain name of the member (without suffixes like "(you)").
+  final String name;
+
+  /// Set of roles assigned to this member in the group.
+  final Set<GroupRole> roles;
+
+  /// Calendar date when the member joined the group.
+  final DateTime joinedAt;
+
+  /// Whether this member corresponds to the logged-in user.
+  final bool isCurrentUser;
+
+  /// Expected periodic contribution in paisa.
+  final int expectedPaisa;
+
+  /// Creates a [MockRosterMember].
+  const MockRosterMember({
+    required this.id,
+    required this.name,
+    required this.roles,
+    required this.joinedAt,
+    required this.isCurrentUser,
+    required this.expectedPaisa,
+  });
+}
+
+/// Active period start date (first day of November 2026).
+final DateTime kMockPeriodStart = DateTime(2026, 11, 1);
+
+/// Active period contribution due date (5th of November 2026).
+final DateTime kMockDueDate = DateTime(2026, 11, 5);
+
+/// Canonical mock member roster for Himalayan Crew.
+final List<MockRosterMember> kMockRoster = [
+  MockRosterMember(
+    id: 'm1',
+    name: 'Nirvan',
+    roles: const {GroupRole.owner, GroupRole.treasurer},
+    joinedAt: DateTime(2026, 9, 1),
+    isCurrentUser: true,
+    expectedPaisa: 700 * 100,
+  ),
+  MockRosterMember(
+    id: 'm2',
+    name: 'Sita',
+    roles: const {GroupRole.member},
+    joinedAt: DateTime(2026, 9, 1),
+    isCurrentUser: false,
+    expectedPaisa: 700 * 100,
+  ),
+  MockRosterMember(
+    id: 'm3',
+    name: 'Ram',
+    roles: const {GroupRole.member},
+    joinedAt: DateTime(2026, 9, 1),
+    isCurrentUser: false,
+    expectedPaisa: 700 * 100,
+  ),
+  MockRosterMember(
+    id: 'm4',
+    name: 'Hari',
+    roles: const {GroupRole.member},
+    joinedAt: DateTime(2026, 9, 1),
+    isCurrentUser: false,
+    expectedPaisa: 700 * 100,
+  ),
+];
+
+/// Canonical mock ledger entries representing historical activity.
+final List<MockLedgerEntry> kMockDefaultEntries = [
+  // September 2026 — 4 contributions, all verified
+  MockLedgerEntry(
+    id: 'e01',
+    kind: ActivityKind.contribution,
+    title: "Nirvan's contribution",
+    occurredAt: DateTime(2026, 9, 1),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm1',
+  ),
+  MockLedgerEntry(
+    id: 'e02',
+    kind: ActivityKind.contribution,
+    title: "Sita's contribution",
+    occurredAt: DateTime(2026, 9, 2),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm2',
+  ),
+  MockLedgerEntry(
+    id: 'e03',
+    kind: ActivityKind.contribution,
+    title: "Ram's contribution",
+    occurredAt: DateTime(2026, 9, 3),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm3',
+  ),
+  MockLedgerEntry(
+    id: 'e04',
+    kind: ActivityKind.contribution,
+    title: "Hari's contribution",
+    occurredAt: DateTime(2026, 9, 4),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm4',
+  ),
+  // October 2026 — 4 contributions, verified
+  MockLedgerEntry(
+    id: 'e05',
+    kind: ActivityKind.contribution,
+    title: "Nirvan's contribution",
+    occurredAt: DateTime(2026, 10, 1),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm1',
+  ),
+  MockLedgerEntry(
+    id: 'e06',
+    kind: ActivityKind.contribution,
+    title: "Sita's contribution",
+    occurredAt: DateTime(2026, 10, 2),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm2',
+  ),
+  MockLedgerEntry(
+    id: 'e07',
+    kind: ActivityKind.contribution,
+    title: "Ram's contribution",
+    occurredAt: DateTime(2026, 10, 3),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm3',
+  ),
+  MockLedgerEntry(
+    id: 'e08',
+    kind: ActivityKind.contribution,
+    title: "Hari's contribution",
+    occurredAt: DateTime(2026, 10, 4),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm4',
+  ),
+  // October 2026 — bank interest, verified
+  MockLedgerEntry(
+    id: 'e09',
+    kind: ActivityKind.interest,
+    title: 'Bank interest',
+    occurredAt: DateTime(2026, 10, 28),
+    magnitudePaisa: 100 * 100,
+    status: PaymentStatus.verified,
+  ),
+  // October 2026 — group expense, verified
+  MockLedgerEntry(
+    id: 'e10',
+    kind: ActivityKind.expense,
+    title: 'Group dinner',
+    occurredAt: DateTime(2026, 10, 30),
+    magnitudePaisa: 500 * 100,
+    status: PaymentStatus.verified,
+  ),
+  // November 2026 — 3 verified, 1 pending
+  MockLedgerEntry(
+    id: 'e11',
+    kind: ActivityKind.contribution,
+    title: "Nirvan's contribution",
+    occurredAt: DateTime(2026, 11, 1),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm1',
+  ),
+  MockLedgerEntry(
+    id: 'e12',
+    kind: ActivityKind.contribution,
+    title: "Sita's contribution",
+    occurredAt: DateTime(2026, 11, 2),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm2',
+  ),
+  MockLedgerEntry(
+    id: 'e13',
+    kind: ActivityKind.contribution,
+    title: "Ram's contribution",
+    occurredAt: DateTime(2026, 11, 3),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.verified,
+    memberId: 'm3',
+  ),
+  MockLedgerEntry(
+    id: 'e14',
+    kind: ActivityKind.contribution,
+    title: "Hari's contribution",
+    occurredAt: DateTime(2026, 11, 4),
+    magnitudePaisa: 700 * 100,
+    status: PaymentStatus.pendingVerification,
+    memberId: 'm4',
+  ),
+];

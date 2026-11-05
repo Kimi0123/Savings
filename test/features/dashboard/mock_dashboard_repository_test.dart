@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
-import 'package:broke_travelers/features/dashboard/domain/entities/activity_item.dart';
+import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 

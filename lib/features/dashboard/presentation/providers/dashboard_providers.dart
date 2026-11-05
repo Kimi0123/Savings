@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_dashboard_repository.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../../domain/repositories/dashboard_repository.dart';
@@ -18,4 +19,4 @@ final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>((
 ) async {
   final repository = ref.watch(dashboardRepositoryProvider);
   return repository.getDashboardSummary();
-}, retry: (retryCount, error) => null);
+}, retry: noAutoRetry);

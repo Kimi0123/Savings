@@ -6,6 +6,12 @@ abstract final class RouteNames {
   static const String members = 'members';
   static const String membersPath = '/members';
 
+  static const String memberDetail = 'member-detail';
+  static const String memberDetailPathPattern = '/members/:memberId';
+
+  /// Builds the concrete route path for a specific member detail.
+  static String memberDetailPath(String memberId) => '/members/$memberId';
+
   static const String activity = 'activity';
   static const String activityPath = '/activity';
 

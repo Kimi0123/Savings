@@ -6,6 +6,8 @@ import 'package:broke_travelers/app/app.dart';
 
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
+import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +25,9 @@ void main() {
           overrides: [
             dashboardRepositoryProvider.overrideWithValue(
               const MockDashboardRepository(latency: Duration.zero),
+            ),
+            membersRepositoryProvider.overrideWithValue(
+              const MockMembersRepository(latency: Duration.zero),
             ),
           ],
           child: const BrokeTravelersApp(),

@@ -7,6 +7,7 @@ import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
 import 'package:broke_travelers/features/dashboard/domain/entities/activity_item.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/recent_activity_card.dart';
+import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 import 'package:broke_travelers/shared/widgets/app_status_chip.dart';
