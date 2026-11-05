@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/app_spacing.dart';
+
+/// Reusable empty-state display showing a themed icon, title, and message.
+class AppEmptyState extends StatelessWidget {
+  /// The icon displayed inside the circular badge.
+  final IconData icon;
+
+  /// Primary headline for the empty state.
+  final String title;
+
+  /// Descriptive subtitle explaining what will appear when data is available.
+  final String message;
+
+  /// Creates a const [AppEmptyState].
+  const AppEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final iconColor =
+        theme.textButtonTheme.style?.foregroundColor?.resolve(const {}) ??
+        theme.colorScheme.primary;
+
+    return Center(
+      child: Padding(
+        padding: AppSpacing.screenPadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: AppSpacing.s64,
+              height: AppSpacing.s64,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: AppSpacing.s32, color: iconColor),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            Text(
+              title,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text(
+                message,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

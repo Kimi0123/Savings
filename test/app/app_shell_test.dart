@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:broke_travelers/app/app.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('AppShell renders all 5 tabs and handles tab navigation', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+    await tester.pumpAndSettle();
+
+    Finder navDestination(String label) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(label),
+    );
+
+    // 1. Verify five tab labels are present in the navigation bar
+    expect(navDestination('Home'), findsOneWidget);
+    expect(navDestination('Members'), findsOneWidget);
+    expect(navDestination('Activity'), findsOneWidget);
+    expect(navDestination('Updates'), findsOneWidget);
+    expect(navDestination('Profile'), findsOneWidget);
+
+    // 2. Verify Home is initially selected and its empty state message is shown
+    NavigationBar navBar = tester.widget<NavigationBar>(
+      find.byType(NavigationBar),
+    );
+    expect(navBar.selectedIndex, 0);
+    expect(find.text('Your group overview will appear here.'), findsOneWidget);
+
+    // 3. Tap Members tab
+    await tester.tap(navDestination('Members'));
+    await tester.pumpAndSettle();
+    navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 1);
+    expect(
+      find.text('Group members and roles will appear here.'),
+      findsOneWidget,
+    );
+
+    // 4. Tap Activity tab
+    await tester.tap(navDestination('Activity'));
+    await tester.pumpAndSettle();
+    navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 2);
+    expect(
+      find.text('Contributions and transactions will appear here.'),
+      findsOneWidget,
+    );
+
+    // 5. Tap Updates tab
+    await tester.tap(navDestination('Updates'));
+    await tester.pumpAndSettle();
+    navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 3);
+    expect(
+      find.text('Announcements and reminders will appear here.'),
+      findsOneWidget,
+    );
+
+    // 6. Tap Profile tab
+    await tester.tap(navDestination('Profile'));
+    await tester.pumpAndSettle();
+    navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 4);
+    expect(find.text('Appearance'), findsOneWidget);
+
+    // 7. Re-tapping active Profile tab should not crash
+    await tester.tap(navDestination('Profile'));
+    await tester.pumpAndSettle();
+    navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 4);
+  });
+
+  testWidgets(
+    'AppShell Android back button returns to Home when on non-home tab',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+      await tester.pumpAndSettle();
+
+      Finder navDestination(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+
+      // Navigate to Members tab (index 1)
+      await tester.tap(navDestination('Members'));
+      await tester.pumpAndSettle();
+
+      var navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 1);
+
+      // Simulate system pop route via binding
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      // The pop was consumed by PopScope and navigated to Home
+      expect(handled, isTrue);
+      navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 0);
+      expect(
+        find.text('Your group overview will appear here.'),
+        findsOneWidget,
+      );
+    },
+  );
+}

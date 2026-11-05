@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/app.dart';
-import 'package:broke_travelers/core/constants/app_constants.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,13 +12,17 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('BrokeTravelersApp mounts and displays app name and tagline', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'BrokeTravelersApp mounts and renders bottom navigation destinations',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const ProviderScope(child: BrokeTravelersApp()));
+      await tester.pumpAndSettle();
 
-    expect(find.text(AppConstants.appName), findsAtLeastNWidgets(1));
-    expect(find.text(AppConstants.appTagline), findsOneWidget);
-  });
+      expect(find.text('Home'), findsWidgets);
+      expect(find.text('Members'), findsOneWidget);
+      expect(find.text('Activity'), findsOneWidget);
+      expect(find.text('Updates'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+    },
+  );
 }
