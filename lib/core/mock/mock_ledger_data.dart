@@ -3,6 +3,7 @@ library;
 
 import '../../shared/enums/activity_kind.dart';
 import '../../shared/enums/group_role.dart';
+import '../../shared/enums/payment_method.dart';
 import '../../shared/enums/payment_status.dart';
 
 /// A single raw ledger entry in the mock data store.
@@ -31,6 +32,12 @@ class MockLedgerEntry {
   /// Member id linking this entry to a roster member (null for non-contributions).
   final String? memberId;
 
+  /// Payment channel used for this entry (null for non-payment activities like interest).
+  final PaymentMethod? paymentMethod;
+
+  /// Optional descriptive memo or note attached to this entry.
+  final String? note;
+
   /// Creates a [MockLedgerEntry].
   const MockLedgerEntry({
     required this.id,
@@ -40,6 +47,8 @@ class MockLedgerEntry {
     required this.magnitudePaisa,
     required this.status,
     this.memberId,
+    this.paymentMethod,
+    this.note,
   });
 }
 
@@ -127,6 +136,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm1',
+    paymentMethod: PaymentMethod.esewa,
   ),
   MockLedgerEntry(
     id: 'e02',
@@ -136,6 +146,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm2',
+    paymentMethod: PaymentMethod.khalti,
   ),
   MockLedgerEntry(
     id: 'e03',
@@ -145,6 +156,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm3',
+    paymentMethod: PaymentMethod.bankTransfer,
   ),
   MockLedgerEntry(
     id: 'e04',
@@ -154,6 +166,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm4',
+    paymentMethod: PaymentMethod.cash,
   ),
   // October 2026 — 4 contributions, verified
   MockLedgerEntry(
@@ -164,6 +177,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm1',
+    paymentMethod: PaymentMethod.esewa,
   ),
   MockLedgerEntry(
     id: 'e06',
@@ -173,6 +187,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm2',
+    paymentMethod: PaymentMethod.khalti,
   ),
   MockLedgerEntry(
     id: 'e07',
@@ -182,6 +197,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm3',
+    paymentMethod: PaymentMethod.bankTransfer,
   ),
   MockLedgerEntry(
     id: 'e08',
@@ -191,6 +207,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm4',
+    paymentMethod: PaymentMethod.cash,
   ),
   // October 2026 — bank interest, verified
   MockLedgerEntry(
@@ -200,6 +217,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     occurredAt: DateTime(2026, 10, 28),
     magnitudePaisa: 100 * 100,
     status: PaymentStatus.verified,
+    note: 'Savings account interest',
   ),
   // October 2026 — group expense, verified
   MockLedgerEntry(
@@ -209,6 +227,8 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     occurredAt: DateTime(2026, 10, 30),
     magnitudePaisa: 500 * 100,
     status: PaymentStatus.verified,
+    paymentMethod: PaymentMethod.cash,
+    note: 'Monthly group dinner',
   ),
   // November 2026 — 3 verified, 1 pending
   MockLedgerEntry(
@@ -219,6 +239,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm1',
+    paymentMethod: PaymentMethod.esewa,
   ),
   MockLedgerEntry(
     id: 'e12',
@@ -228,6 +249,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm2',
+    paymentMethod: PaymentMethod.khalti,
   ),
   MockLedgerEntry(
     id: 'e13',
@@ -237,6 +259,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.verified,
     memberId: 'm3',
+    paymentMethod: PaymentMethod.bankTransfer,
   ),
   MockLedgerEntry(
     id: 'e14',
@@ -246,5 +269,6 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     magnitudePaisa: 700 * 100,
     status: PaymentStatus.pendingVerification,
     memberId: 'm4',
+    paymentMethod: PaymentMethod.cash,
   ),
 ];

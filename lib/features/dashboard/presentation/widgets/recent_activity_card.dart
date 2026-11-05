@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
+import '../../../../shared/widgets/activity_kind_icon.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
 import '../../domain/entities/activity_item.dart';
 
@@ -72,19 +71,6 @@ class _ActivityRow extends StatelessWidget {
 
   const _ActivityRow({required this.item});
 
-  static IconData _iconForKind(ActivityKind kind) {
-    switch (kind) {
-      case ActivityKind.contribution:
-        return LucideIcons.arrowDownLeft;
-      case ActivityKind.interest:
-        return LucideIcons.landmark;
-      case ActivityKind.expense:
-        return LucideIcons.receipt;
-      case ActivityKind.withdrawal:
-        return LucideIcons.arrowUpRight;
-    }
-  }
-
   static String _semanticsLabel(ActivityItem item) {
     final dateStr = DateFormat('d MMMM').format(item.occurredAt);
     final String amountStr;
@@ -104,7 +90,7 @@ class _ActivityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final icon = _iconForKind(item.kind);
+    final icon = activityKindIcon(item.kind);
 
     return Semantics(
       label: _semanticsLabel(item),

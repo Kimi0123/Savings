@@ -7,6 +7,7 @@ import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
+import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../shell/app_shell.dart';
 import 'route_names.dart';
 
@@ -54,6 +55,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 name: RouteNames.activity,
                 path: RouteNames.activityPath,
                 builder: (context, state) => const ActivityScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.activityDetail,
+                    path: ':transactionId',
+                    builder: (context, state) {
+                      final transactionId =
+                          state.pathParameters['transactionId'] ?? '';
+                      return TransactionDetailScreen(
+                        transactionId: transactionId,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),

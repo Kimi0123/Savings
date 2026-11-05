@@ -15,12 +15,16 @@ class AppEmptyState extends StatelessWidget {
   /// Descriptive subtitle explaining what will appear when data is available.
   final String message;
 
+  /// Optional action button or widget rendered below the message.
+  final Widget? action;
+
   /// Creates a const [AppEmptyState].
   const AppEmptyState({
     super.key,
     required this.icon,
     required this.title,
     required this.message,
+    this.action,
   });
 
   @override
@@ -67,6 +71,10 @@ class AppEmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
+            if (action != null) ...[
+              const SizedBox(height: AppSpacing.s16),
+              action!,
+            ],
           ],
         ),
       ),
