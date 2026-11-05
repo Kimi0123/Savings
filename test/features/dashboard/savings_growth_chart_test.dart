@@ -105,6 +105,29 @@ void main() {
       // 1000 rupees = 100000 paisa. 15% is 15000 -> 115000 -> 1150.0.
       expect(computeMaxY(singlePoint), equals(1150.0));
     });
+
+    test(
+      'balanceTooltipText formats Sep, Oct, Nov correctly with (to date) suffix',
+      () {
+        // Sep: regular past month
+        expect(
+          balanceTooltipText(_defaultPoints[0]),
+          equals('September 2026\nNPR 2,800'),
+        );
+
+        // Oct: regular past month
+        expect(
+          balanceTooltipText(_defaultPoints[1]),
+          equals('October 2026\nNPR 5,200'),
+        );
+
+        // Nov: active period month with "(to date)" suffix
+        expect(
+          balanceTooltipText(_defaultPoints[2]),
+          equals('November 2026\nNPR 7,300 (to date)'),
+        );
+      },
+    );
   });
 
   group('SavingsGrowthChart widget tests', () {

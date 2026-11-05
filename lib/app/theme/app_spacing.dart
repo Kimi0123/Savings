@@ -51,6 +51,12 @@ abstract final class AppSpacing {
   /// Top-corner radius of chart bars in [SavingsGrowthChart].
   static const double chartBarRadius = 6.0;
 
+  /// Reserved height for the x-axis month labels in [SavingsGrowthChart].
+  static const double chartBottomReservedSize = 28.0;
+
+  /// Stroke width for chart grid lines in [SavingsGrowthChart].
+  static const double chartGridLineWidth = 1.0;
+
   /// Text scale factor threshold at which row trailing elements wrap vertically.
   static const double textScaleAdaptiveThreshold = 1.3;
 }

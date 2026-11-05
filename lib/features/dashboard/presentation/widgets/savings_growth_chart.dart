@@ -20,7 +20,7 @@ const Duration _kChartAnimationDuration = Duration(milliseconds: 500);
 const double _kHeadroomFraction = 0.15;
 
 // ---------------------------------------------------------------------------
-// Pure mapper — the ONLY place a double derived from Money is allowed.
+// Pure mapper & helper functions
 // ---------------------------------------------------------------------------
 
 /// Converts [BalanceHistoryPoint] list to [BarChartGroupData] list for fl_chart.
@@ -30,16 +30,14 @@ const double _kHeadroomFraction = 0.15;
 List<BarChartGroupData> balanceHistoryToBarGroups(
   List<BalanceHistoryPoint> points,
   Color barColor,
-  Color currentMonthColor, {
-  int? touchedGroupIndex,
-}) {
+  Color currentMonthColor,
+) {
   return List.generate(points.length, (i) {
     final p = points[i];
     // The only permitted money-to-double conversion: display-only plotting.
     final toY = p.verifiedBalanceAtMonthEnd.paisa / 100.0;
     return BarChartGroupData(
       x: i,
-      showingTooltipIndicators: touchedGroupIndex == i ? [0] : const [],
       barRods: [
         BarChartRodData(
           toY: toY,
@@ -53,6 +51,17 @@ List<BarChartGroupData> balanceHistoryToBarGroups(
       ],
     );
   });
+}
+
+/// Formats the tooltip text for a single [BalanceHistoryPoint].
+///
+/// Produces: `"MMMM y\nMoney.formatted"` with `" (to date)"` appended when
+/// [point.isCurrentMonth] is true.
+String balanceTooltipText(BalanceHistoryPoint point) {
+  final monthLabel = DateFormat('MMMM y').format(point.month);
+  final amountLabel = point.verifiedBalanceAtMonthEnd.formatted;
+  final suffix = point.isCurrentMonth ? ' (to date)' : '';
+  return '$monthLabel\n$amountLabel$suffix';
 }
 
 /// Computes the y-axis maximum with ~15% headroom using integer math.
@@ -80,7 +89,7 @@ double computeMaxY(List<BalanceHistoryPoint> points) {
 /// Uses fl_chart [BarChart]. The chart derives its values from
 /// [BalanceHistoryPoint.verifiedBalanceAtMonthEnd]; pending entries never
 /// contribute (guaranteed by the repository layer).
-class SavingsGrowthChart extends StatefulWidget {
+class SavingsGrowthChart extends StatelessWidget {
   /// Alpha opacity factor used for the current-month bar at reduced emphasis.
   ///
   /// Set to 0.75 to guarantee >= 3.0:1 non-text contrast against the card
@@ -92,13 +101,6 @@ class SavingsGrowthChart extends StatefulWidget {
 
   /// Creates a const [SavingsGrowthChart].
   const SavingsGrowthChart({super.key, required this.points});
-
-  @override
-  State<SavingsGrowthChart> createState() => _SavingsGrowthChartState();
-}
-
-class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
-  int? _touchedGroupIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +115,7 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
     // plus a distinguishing mark on the x-axis label ("Nov*").
     final barColor = semantic.brandText;
     final currentMonthBarColor = semantic.brandText.withAlpha(
-      (255 * SavingsGrowthChart.currentMonthBarAlpha).round(),
+      (255 * currentMonthBarAlpha).round(),
     );
 
     final gridColor = theme.colorScheme.outlineVariant;
@@ -121,15 +123,13 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
       color: theme.colorScheme.onSurfaceVariant,
     );
 
-    final maxY = computeMaxY(widget.points);
+    final maxY = computeMaxY(points);
 
     // Build semantics label from points.
-    final semanticsLabel = _buildSemanticsLabel(widget.points);
+    final semanticsLabel = _buildSemanticsLabel(points);
 
     // Caption: "Month-end verified balance · <Mon> to date"
-    final currentPoint = widget.points
-        .where((p) => p.isCurrentMonth)
-        .firstOrNull;
+    final currentPoint = points.where((p) => p.isCurrentMonth).firstOrNull;
     final currentMonthName = currentPoint != null
         ? DateFormat('MMM').format(currentPoint.month)
         : '';
@@ -152,7 +152,7 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
           children: [
             Text('Savings growth', style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.s16),
-            if (widget.points.isEmpty)
+            if (points.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.s24),
                 child: Center(
@@ -175,16 +175,17 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
                       maxY: maxY,
                       minY: 0,
                       barGroups: balanceHistoryToBarGroups(
-                        widget.points,
+                        points,
                         barColor,
                         currentMonthBarColor,
-                        touchedGroupIndex: _touchedGroupIndex,
                       ),
                       alignment: BarChartAlignment.spaceEvenly,
                       gridData: FlGridData(
                         drawVerticalLine: false,
-                        getDrawingHorizontalLine: (value) =>
-                            FlLine(color: gridColor, strokeWidth: 1),
+                        getDrawingHorizontalLine: (value) => FlLine(
+                          color: gridColor,
+                          strokeWidth: AppSpacing.chartGridLineWidth,
+                        ),
                       ),
                       borderData: FlBorderData(show: false),
                       titlesData: FlTitlesData(
@@ -194,13 +195,13 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: 28,
+                            reservedSize: AppSpacing.chartBottomReservedSize,
                             getTitlesWidget: (value, meta) {
                               final idx = value.toInt();
-                              if (idx < 0 || idx >= widget.points.length) {
+                              if (idx < 0 || idx >= points.length) {
                                 return const SizedBox.shrink();
                               }
-                              final p = widget.points[idx];
+                              final p = points[idx];
                               final label =
                                   DateFormat('MMM').format(p.month) +
                                   (p.isCurrentMonth ? '*' : '');
@@ -219,24 +220,6 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
                         ),
                       ),
                       barTouchData: BarTouchData(
-                        handleBuiltInTouches: false,
-                        touchCallback: (event, response) {
-                          if (event is FlTapUpEvent ||
-                              event is FlLongPressEnd ||
-                              (event.isInterestedForInteractions &&
-                                  response?.spot != null)) {
-                            final spot = response?.spot;
-                            if (spot != null) {
-                              setState(() {
-                                final touched = spot.touchedBarGroupIndex;
-                                _touchedGroupIndex =
-                                    (_touchedGroupIndex == touched)
-                                    ? null
-                                    : touched;
-                              });
-                            }
-                          }
-                        },
                         touchTooltipData: BarTouchTooltipData(
                           getTooltipColor: (_) =>
                               theme.colorScheme.inverseSurface,
@@ -244,23 +227,19 @@ class _SavingsGrowthChartState extends State<SavingsGrowthChart> {
                           fitInsideVertically: true,
                           getTooltipItem: (group, groupIndex, rod, rodIndex) {
                             final idx = group.x;
-                            if (idx < 0 || idx >= widget.points.length) {
+                            if (idx < 0 || idx >= points.length) {
                               return null;
                             }
-                            final p = widget.points[idx];
-                            final monthLabel = DateFormat(
-                              'MMMM y',
-                            ).format(p.month);
-                            final amountLabel =
-                                p.verifiedBalanceAtMonthEnd.formatted;
-                            final suffix = p.isCurrentMonth ? ' (to date)' : '';
                             return BarTooltipItem(
-                              '$monthLabel\n$amountLabel$suffix',
-                              TextStyle(
-                                color: theme.colorScheme.onInverseSurface,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
+                              balanceTooltipText(points[idx]),
+                              theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.onInverseSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ) ??
+                                  TextStyle(
+                                    color: theme.colorScheme.onInverseSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             );
                           },
                         ),
