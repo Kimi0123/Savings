@@ -8,12 +8,14 @@ import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashbo
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
 import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
+import 'package:broke_travelers/features/group/presentation/screens/group_details_screen.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
+import 'package:broke_travelers/features/profile/presentation/screens/profile_screen.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 
@@ -63,7 +65,8 @@ void main() {
     expect(find.text('Group details'), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.byType(GroupDetailsScreen), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,
