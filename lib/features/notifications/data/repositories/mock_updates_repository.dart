@@ -1,9 +1,12 @@
 /// Mock data; replaced by an API-backed repository later.
 library;
 
+import 'package:intl/intl.dart';
+
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import '../../../../shared/utils/day_ordinal.dart';
 import '../../domain/entities/update_item.dart';
 import '../../domain/repositories/updates_repository.dart';
 
@@ -13,7 +16,7 @@ class MockUpdatesRepository implements UpdatesRepository {
   /// Simulated latency before completing queries.
   final Duration latency;
 
-  /// Optional custom update items for testing; falls back to [_defaultUpdates].
+  /// Optional custom update items for testing; falls back to [_buildDefaultUpdates].
   final List<UpdateItem>? updates;
 
   /// Creates a [MockUpdatesRepository].
@@ -31,6 +34,7 @@ class MockUpdatesRepository implements UpdatesRepository {
     final pendingMember = kMockRoster.firstWhere(
       (m) => m.id == pendingEntry.memberId,
     );
+    final pendingMonth = DateFormat('MMMM').format(pendingEntry.occurredAt);
 
     // Derive expense entry (e10 — group dinner).
     final expenseEntry = kMockDefaultEntries.firstWhere((e) => e.id == 'e10');
@@ -40,12 +44,14 @@ class MockUpdatesRepository implements UpdatesRepository {
     final interestEntry = kMockDefaultEntries.firstWhere((e) => e.id == 'e09');
     final interestAmount = Money.paisa(interestEntry.magnitudePaisa).formatted;
 
-    // Derive monthly contribution from current user.
+    // Derive monthly contribution from current user and due date from kMockDueDate.
     final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
     final monthlyContribution = Money.paisa(
       currentUser.expectedPaisa,
     ).formatted;
     final dueDay = kMockDueDate.day;
+    final dueDayMonth = DateFormat('d MMM').format(kMockDueDate);
+    final dueMonthLong = DateFormat('MMMM').format(kMockDueDate);
 
     return [
       UpdateItem(
@@ -53,7 +59,7 @@ class MockUpdatesRepository implements UpdatesRepository {
         kind: UpdateKind.paymentVerification,
         title: 'Payment awaiting verification',
         body:
-            "${pendingMember.name}'s November contribution is pending. It is not "
+            "${pendingMember.name}'s $pendingMonth contribution is pending. It is not "
             'included in the verified balance.',
         createdAt: DateTime(2026, 11, 4),
         isRead: false,
@@ -61,8 +67,8 @@ class MockUpdatesRepository implements UpdatesRepository {
       UpdateItem(
         id: 'u2',
         kind: UpdateKind.reminder,
-        title: 'Contributions due 5 Nov',
-        body: 'November contributions are due on 5 Nov.',
+        title: 'Contributions due $dueDayMonth',
+        body: '$dueMonthLong contributions are due on $dueDayMonth.',
         createdAt: DateTime(2026, 11, 3),
         isRead: false,
       ),
@@ -89,7 +95,7 @@ class MockUpdatesRepository implements UpdatesRepository {
         kind: UpdateKind.announcement,
         title: 'Welcome to Himalayan Crew',
         body:
-            'Monthly contribution is $monthlyContribution, due on the ${dueDay}th of each month.',
+            'Monthly contribution is $monthlyContribution, due on the ${formatDayOrdinal(dueDay)} of each month.',
         createdAt: DateTime(2026, 9, 1),
         isRead: true,
       ),

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:broke_travelers/features/profile/presentation/widgets/profile_ordinal_formatter.dart';
+import 'package:broke_travelers/shared/utils/day_ordinal.dart';
 
 void main() {
   group('formatDayOrdinal', () {

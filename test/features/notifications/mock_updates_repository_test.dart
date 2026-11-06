@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/domain/entities/update_item.dart';
+import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
+import 'package:broke_travelers/shared/utils/day_ordinal.dart';
 
 void main() {
   group('MockUpdatesRepository', () {
@@ -56,13 +59,64 @@ void main() {
     });
 
     test(
-      'u1 is paymentVerification kind mentioning pending member name',
+      'u1 is paymentVerification kind mentioning pending member name and derived month',
       () async {
         final items = await repo.getUpdates();
         final u1 = items.firstWhere((e) => e.id == 'u1');
         expect(u1.kind, equals(UpdateKind.paymentVerification));
-        // The pending member (Hari) name must appear in the body.
+
+        // Derivation cross-check:
+        final pendingEntry = kMockDefaultEntries.firstWhere(
+          (e) => e.status == PaymentStatus.pendingVerification,
+        );
+        final pendingMember = kMockRoster.firstWhere(
+          (m) => m.id == pendingEntry.memberId,
+        );
+        final derivedMonth = DateFormat('MMMM').format(pendingEntry.occurredAt);
+
+        // Assert derived strings match expected literals
+        expect(pendingMember.name, equals('Hari'));
+        expect(derivedMonth, equals('November'));
+
+        // Assert u1 body equals derived expectation and contains the literals
+        expect(
+          u1.body,
+          equals(
+            "${pendingMember.name}'s $derivedMonth contribution is pending. It is not "
+            'included in the verified balance.',
+          ),
+        );
         expect(u1.body, contains('Hari'));
+        expect(u1.body, contains('November'));
+      },
+    );
+
+    test(
+      'u2 derives title and body from kMockDueDate via DateFormat',
+      () async {
+        final items = await repo.getUpdates();
+        final u2 = items.firstWhere((e) => e.id == 'u2');
+        expect(u2.kind, equals(UpdateKind.reminder));
+
+        // Derivation cross-check from shared constant kMockDueDate:
+        final expectedDayMonth = DateFormat('d MMM').format(kMockDueDate);
+        final expectedMonthLong = DateFormat('MMMM').format(kMockDueDate);
+
+        // Assert derived strings match expected literals once
+        expect(expectedDayMonth, equals('5 Nov'));
+        expect(expectedMonthLong, equals('November'));
+
+        // Assert u2 title and body equal DateFormat-based expectations
+        expect(u2.title, equals('Contributions due $expectedDayMonth'));
+        expect(u2.title, equals('Contributions due 5 Nov'));
+
+        expect(
+          u2.body,
+          equals(
+            '$expectedMonthLong contributions are due on $expectedDayMonth.',
+          ),
+        );
+        expect(u2.body, equals('November contributions are due on 5 Nov.'));
       },
     );
 
@@ -86,15 +140,29 @@ void main() {
       expect(u4.body, contains(expectedAmount));
     });
 
-    test('u5 body derives from current user expectedPaisa (NPR 700)', () async {
-      final items = await repo.getUpdates();
-      final u5 = items.firstWhere((e) => e.id == 'u5');
-      // Cross-check: derived amount from current user roster must equal "NPR 700".
-      final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
-      final expectedAmount = Money.paisa(currentUser.expectedPaisa).formatted;
-      expect(expectedAmount, equals('NPR 700'));
-      expect(u5.body, contains(expectedAmount));
-    });
+    test(
+      'u5 body derives from current user expectedPaisa (NPR 700) and formatDayOrdinal(dueDay)',
+      () async {
+        final items = await repo.getUpdates();
+        final u5 = items.firstWhere((e) => e.id == 'u5');
+
+        // Cross-check: derived amount from current user roster must equal "NPR 700".
+        final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
+        final expectedAmount = Money.paisa(currentUser.expectedPaisa).formatted;
+        final expectedOrdinal = formatDayOrdinal(kMockDueDate.day);
+
+        expect(expectedAmount, equals('NPR 700'));
+        expect(expectedOrdinal, equals('5th'));
+
+        expect(
+          u5.body,
+          equals(
+            'Monthly contribution is $expectedAmount, due on the $expectedOrdinal of each month.',
+          ),
+        );
+        expect(u5.body, contains('5th'));
+      },
+    );
 
     test('injected custom list overrides defaults', () async {
       final custom = [

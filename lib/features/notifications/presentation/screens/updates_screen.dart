@@ -11,12 +11,6 @@ import '../../domain/entities/update_item.dart';
 import '../providers/updates_providers.dart';
 import '../widgets/update_kind_icon.dart';
 
-/// Named constant for the unread indicator dot diameter.
-const double _kUnreadDotSize = 8.0;
-
-/// Number of skeleton rows to display while loading.
-const int _kSkeletonRowCount = 4;
-
 /// Screen presenting the list of group updates and announcements.
 class UpdatesScreen extends ConsumerWidget {
   /// Creates a const [UpdatesScreen].
@@ -95,7 +89,7 @@ class UpdatesScreen extends ConsumerWidget {
             return ListView.separated(
               itemCount: items.length,
               separatorBuilder: (context, index) =>
-                  const Divider(height: _kDividerHeight),
+                  const Divider(height: AppSpacing.dividerHeight),
               itemBuilder: (context, index) {
                 final item = items[index];
                 final isEffectivelyRead =
@@ -120,8 +114,6 @@ class UpdatesScreen extends ConsumerWidget {
     );
   }
 }
-
-const double _kDividerHeight = 1.0;
 
 /// A single update row in the updates list.
 class _UpdateRow extends StatelessWidget {
@@ -171,14 +163,14 @@ class _UpdateRow extends StatelessWidget {
               children: [
                 // Unread indicator dot
                 SizedBox(
-                  width: _kUnreadDotSize + AppSpacing.s8,
+                  width: AppSpacing.unreadDotSize + AppSpacing.s8,
                   child: isRead
                       ? null
                       : Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.s8),
                           child: Container(
-                            width: _kUnreadDotSize,
-                            height: _kUnreadDotSize,
+                            width: AppSpacing.unreadDotSize,
+                            height: AppSpacing.unreadDotSize,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: theme.colorScheme.primary,
@@ -243,8 +235,9 @@ class _UpdatesSkeleton extends StatelessWidget {
     final baseColor = theme.colorScheme.surfaceContainer;
 
     return ListView.separated(
-      itemCount: _kSkeletonRowCount,
-      separatorBuilder: (ctx, idx) => const Divider(height: _kDividerHeight),
+      itemCount: AppSpacing.skeletonRowCount,
+      separatorBuilder: (ctx, idx) =>
+          const Divider(height: AppSpacing.dividerHeight),
       itemBuilder: (ctx, idx) => Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s16,
@@ -253,7 +246,7 @@ class _UpdatesSkeleton extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(width: _kUnreadDotSize + AppSpacing.s8),
+            const SizedBox(width: AppSpacing.unreadDotSize + AppSpacing.s8),
             CircleAvatar(
               radius: AppSpacing.iconAvatarRadius,
               backgroundColor: baseColor,

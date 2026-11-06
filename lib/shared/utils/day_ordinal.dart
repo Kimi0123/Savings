@@ -1,4 +1,4 @@
-/// Utility for formatting day numbers with their ordinal suffix.
+/// Utility for formatting calendar day numbers with their ordinal suffix.
 library;
 
 /// Returns [day] formatted with its ordinal suffix (e.g. 1 → "1st", 11 → "11th").

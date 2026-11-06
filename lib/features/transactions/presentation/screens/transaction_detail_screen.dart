@@ -12,9 +12,6 @@ import '../../../../shared/widgets/app_status_chip.dart';
 import '../../domain/entities/transaction_record.dart';
 import '../providers/transactions_providers.dart';
 
-const double _kDividerHeight = 1.0;
-const int _kSkeletonRowCount = 4;
-
 /// Screen presenting the full audit detail for an individual transaction record.
 class TransactionDetailScreen extends ConsumerWidget {
   /// Unique identifier of the transaction to display.
@@ -223,7 +220,7 @@ class _DetailsCard extends StatelessWidget {
         child: Column(
           children: [
             for (int i = 0; i < rows.length; i++) ...[
-              if (i > 0) const Divider(height: _kDividerHeight),
+              if (i > 0) const Divider(height: AppSpacing.dividerHeight),
               rows[i],
             ],
           ],
@@ -396,7 +393,7 @@ class _TransactionDetailSkeleton extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.s16),
             child: Column(
               children: [
-                for (int i = 0; i < _kSkeletonRowCount; i++) ...[
+                for (int i = 0; i < AppSpacing.skeletonRowCount; i++) ...[
                   if (i > 0) const SizedBox(height: AppSpacing.s16),
                   Container(
                     width: double.infinity,

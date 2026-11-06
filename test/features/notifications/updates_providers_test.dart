@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/domain/entities/update_item.dart';
+import 'package:broke_travelers/features/notifications/domain/repositories/updates_repository.dart';
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
 
 void main() {
@@ -82,7 +83,7 @@ void main() {
       expect(container.read(unreadCountProvider), equals(1));
 
       // Invalidate the autoDispose updatesProvider (simulates pull-to-refresh).
-      container.invalidate(updatesProvider);
+      container.refresh(updatesProvider);
       await container.read(updatesProvider.future);
 
       // Read IDs must survive the refresh — still 1 unread.
@@ -134,5 +135,73 @@ void main() {
       container.read(readUpdateIdsProvider.notifier).markRead('u2');
       expect(container.read(unreadCountProvider), equals(0));
     });
+
+    test(
+      'unreadCountProvider does not flicker to 0 during refresh/reload',
+      () async {
+        final container = ProviderContainer(
+          overrides: [
+            updatesRepositoryProvider.overrideWithValue(
+              const MockUpdatesRepository(latency: Duration(milliseconds: 50)),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final sub = container.listen(unreadCountProvider, (_, _) {});
+        addTearDown(sub.close);
+
+        await container.read(updatesProvider.future);
+        expect(container.read(unreadCountProvider), equals(2));
+
+        final reloadValues = <int>[];
+        final reloadSub = container.listen(
+          unreadCountProvider,
+          (previous, next) => reloadValues.add(next),
+        );
+        addTearDown(reloadSub.close);
+
+        // Trigger refresh (invalidation)
+        container.invalidate(updatesProvider);
+
+        // While refreshing and waiting for reload:
+        final countWhileReloading = container.read(unreadCountProvider);
+        expect(countWhileReloading, equals(2));
+
+        await container.read(updatesProvider.future);
+        expect(container.read(unreadCountProvider), equals(2));
+
+        // Assert it never dropped to 0 during reload
+        expect(reloadValues, isNot(contains(0)));
+      },
+    );
+
+    test('unreadCountProvider returns 0 on repository error', () async {
+      final container = ProviderContainer(
+        overrides: [
+          updatesRepositoryProvider.overrideWithValue(
+            const _ThrowingUpdatesRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      try {
+        await container.read(updatesProvider.future);
+      } catch (_) {
+        // Expected error
+      }
+
+      expect(container.read(unreadCountProvider), equals(0));
+    });
   });
+}
+
+class _ThrowingUpdatesRepository implements UpdatesRepository {
+  const _ThrowingUpdatesRepository();
+
+  @override
+  Future<List<UpdateItem>> getUpdates() async {
+    throw Exception('Failed to load updates');
+  }
 }

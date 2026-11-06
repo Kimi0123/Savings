@@ -11,7 +11,7 @@ import '../../../members/presentation/widgets/member_avatar.dart';
 import '../../../members/presentation/widgets/role_chip.dart';
 import '../../domain/entities/user_profile.dart';
 import '../providers/profile_providers.dart';
-import '../widgets/profile_ordinal_formatter.dart';
+import '../../../../shared/utils/day_ordinal.dart';
 
 /// Screen representing the user Profile and application settings.
 class ProfileScreen extends ConsumerWidget {
@@ -277,11 +277,11 @@ class _GroupCard extends StatelessWidget {
               label: 'Monthly contribution',
               value: profile.monthlyContribution.formatted,
             ),
-            const Divider(height: _kDividerHeight),
+            const Divider(height: AppSpacing.dividerHeight),
             _GroupRow(label: 'Due date', value: dueDateLabel),
-            const Divider(height: _kDividerHeight),
+            const Divider(height: AppSpacing.dividerHeight),
             _GroupRow(label: 'Members', value: '${profile.memberCount}'),
-            const Divider(height: _kDividerHeight),
+            const Divider(height: AppSpacing.dividerHeight),
             _GroupRow(label: 'Member since', value: memberSinceLabel),
           ],
         ),
@@ -289,8 +289,6 @@ class _GroupCard extends StatelessWidget {
     );
   }
 }
-
-const double _kDividerHeight = 1.0;
 
 class _GroupRow extends StatelessWidget {
   final String label;

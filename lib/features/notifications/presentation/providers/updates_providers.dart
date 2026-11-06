@@ -45,19 +45,35 @@ final readUpdateIdsProvider =
       ReadUpdateIdsNotifier.new,
     );
 
-/// Derived provider computing the count of currently-unread updates.
+/// Manages the computation and caching of the unread updates count.
 ///
-/// Returns 0 during loading or on error so the badge does not show stale data.
-final unreadCountProvider = Provider<int>((ref) {
-  final updatesAsync = ref.watch(updatesProvider);
-  final readIds = ref.watch(readUpdateIdsProvider);
-  return updatesAsync.when(
-    data: (items) {
-      return items
-          .where((item) => !item.isRead && !readIds.contains(item.id))
-          .length;
-    },
-    loading: () => 0,
-    error: (err, stack) => 0,
-  );
-});
+/// Retains the last known unread count across reloads/refreshes so the bottom
+/// navigation badge does not flicker to 0, while resetting to 0 on error.
+class UnreadCountNotifier extends Notifier<int> {
+  int _lastKnownCount = 0;
+
+  @override
+  int build() {
+    final updatesAsync = ref.watch(updatesProvider);
+    final readIds = ref.watch(readUpdateIdsProvider);
+
+    return updatesAsync.when(
+      data: (items) {
+        _lastKnownCount = items
+            .where((item) => !item.isRead && !readIds.contains(item.id))
+            .length;
+        return _lastKnownCount;
+      },
+      loading: () => _lastKnownCount,
+      error: (err, stack) {
+        _lastKnownCount = 0;
+        return 0;
+      },
+    );
+  }
+}
+
+/// Provider exposing the count of currently unread updates.
+final unreadCountProvider = NotifierProvider<UnreadCountNotifier, int>(
+  UnreadCountNotifier.new,
+);

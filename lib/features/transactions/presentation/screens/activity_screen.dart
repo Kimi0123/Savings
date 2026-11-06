@@ -18,10 +18,6 @@ import '../../domain/entities/transaction_record.dart';
 import '../../domain/transaction_queries.dart';
 import '../providers/transactions_providers.dart';
 
-const double _kDividerHeight = 1.0;
-const int _kSkeletonChipCount = 4;
-const int _kSkeletonRowCount = 4;
-
 /// Screen presenting the full transaction activity ledger with filtering capabilities.
 class ActivityScreen extends ConsumerWidget {
   /// Creates a const [ActivityScreen].
@@ -128,7 +124,8 @@ class ActivityScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           for (int i = 0; i < group.items.length; i++) ...[
-                            if (i > 0) const Divider(height: _kDividerHeight),
+                            if (i > 0)
+                              const Divider(height: AppSpacing.dividerHeight),
                             _TransactionRow(item: group.items[i]),
                           ],
                         ],
@@ -508,7 +505,7 @@ class _ActivitySkeleton extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           child: Row(
             children: [
-              for (int i = 0; i < _kSkeletonChipCount; i++) ...[
+              for (int i = 0; i < AppSpacing.skeletonChipCount; i++) ...[
                 if (i > 0) const SizedBox(width: AppSpacing.s8),
                 Container(
                   width: AppSpacing.skeletonChipWidth,
@@ -533,13 +530,13 @@ class _ActivitySkeleton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
           ),
         ),
-        const SizedBox(height: AppSpacing.s16),
+        const SizedBox(height: AppSpacing.s12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s16),
             child: Column(
               children: [
-                for (int i = 0; i < _kSkeletonRowCount; i++) ...[
+                for (int i = 0; i < AppSpacing.skeletonRowCount; i++) ...[
                   if (i > 0) const SizedBox(height: AppSpacing.s16),
                   Row(
                     children: [

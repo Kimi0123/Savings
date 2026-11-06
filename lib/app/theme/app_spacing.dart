@@ -31,6 +31,26 @@ abstract final class AppSpacing {
   static const double iconSmall = 14.0;
   static const double progressBarHeight = 8.0;
 
+  // Dividers & Indicators
+  /// Standard height of a horizontal dividing line separating list items.
+  static const double dividerHeight = 1.0;
+
+  /// Diameter of the unread status indicator dot.
+  static const double unreadDotSize = 8.0;
+
+  /// Standard radius for update kind circle avatars.
+  static const double updateKindAvatarRadius = 20.0;
+
+  /// Standard icon size inside update kind badges.
+  static const double updateKindIconSize = 18.0;
+
+  // Skeleton placeholders
+  /// Standard row count displayed in list skeleton loading states.
+  static const int skeletonRowCount = 4;
+
+  /// Standard chip count displayed in filter skeleton loading states.
+  static const int skeletonChipCount = 4;
+
   // Activity / deadline row icon avatars
   /// Radius of the [CircleAvatar] used as an icon badge in list rows.
   static const double iconAvatarRadius = 16.0;
