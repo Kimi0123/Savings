@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -30,7 +31,10 @@ final transactionDetailProvider = FutureProvider.autoDispose
 /// In-memory notifier managing active activity filters.
 class ActivityFilterNotifier extends Notifier<ActivityFilter> {
   @override
-  ActivityFilter build() => const ActivityFilter.none();
+  ActivityFilter build() {
+    ref.watch(currentUserIdProvider);
+    return const ActivityFilter.none();
+  }
 
   /// Updates the filtered activity kind, or clears it if `null`.
   void setKind(ActivityKind? kind) {

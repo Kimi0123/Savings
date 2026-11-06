@@ -13,6 +13,8 @@ import 'package:broke_travelers/features/notifications/domain/repositories/updat
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
 import 'package:broke_travelers/features/notifications/presentation/screens/updates_screen.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterUpdatesRepository implements UpdatesRepository {
   final completer = Completer<List<UpdateItem>>();
 
@@ -44,6 +46,7 @@ Widget _buildUpdatesScreen({
   final clockFn = pinnedClock != null ? () => pinnedClock : DateTime.now;
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       if (repository != null)
         updatesRepositoryProvider.overrideWithValue(repository),
       clockProvider.overrideWithValue(clockFn),

@@ -14,6 +14,8 @@ import 'package:broke_travelers/features/profile/domain/repositories/profile_rep
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/profile/presentation/screens/profile_screen.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterProfileRepository implements ProfileRepository {
   final completer = Completer<UserProfile>();
 
@@ -58,6 +60,7 @@ Widget _buildProfileScreen({
 
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       if (repository != null)
         profileRepositoryProvider.overrideWithValue(repository),
     ],
@@ -133,6 +136,7 @@ void main() {
     testWidgets('toggles flip and keep state while mounted', (tester) async {
       final container = ProviderContainer(
         overrides: [
+          ...testAuthOverrides(),
           profileRepositoryProvider.overrideWithValue(
             const MockProfileRepository(latency: Duration.zero),
           ),
@@ -195,6 +199,7 @@ void main() {
       (WidgetTester tester) async {
         final container = ProviderContainer(
           overrides: [
+            ...testAuthOverrides(),
             profileRepositoryProvider.overrideWithValue(
               const MockProfileRepository(latency: Duration.zero),
             ),

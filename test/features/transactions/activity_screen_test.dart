@@ -16,6 +16,8 @@ import 'package:broke_travelers/features/transactions/presentation/screens/activ
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterTransactionsRepository implements TransactionsRepository {
   final completer = Completer<List<TransactionRecord>>();
 
@@ -55,6 +57,7 @@ Widget _buildActivityScreen({
 }) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       if (repository != null)
         transactionsRepositoryProvider.overrideWithValue(repository),
     ],
@@ -289,6 +292,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...testAuthOverrides(),
             transactionsRepositoryProvider.overrideWithValue(
               const MockTransactionsRepository(latency: Duration.zero),
             ),

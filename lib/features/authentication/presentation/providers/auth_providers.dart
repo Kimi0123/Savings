@@ -3,9 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../notifications/presentation/providers/updates_providers.dart';
-import '../../../profile/presentation/providers/profile_providers.dart';
-import '../../../transactions/presentation/providers/transactions_providers.dart';
+import '../../../../core/error/group_access_exception.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/entities/auth_state.dart';
@@ -91,16 +89,11 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Terminates the current session and invalidates user-scoped session data.
+  /// Terminates the current session.
   Future<void> signOut() async {
     final repository = ref.read(authRepositoryProvider);
     await repository.signOut();
     state = const Unauthenticated();
-
-    // Invalidate user-scoped in-memory providers (theme mode is NOT reset)
-    ref.invalidate(readUpdateIdsProvider);
-    ref.invalidate(notificationPreferencesProvider);
-    ref.invalidate(activityFilterProvider);
   }
 }
 
@@ -108,3 +101,30 @@ class AuthController extends Notifier<AuthState> {
 final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
+
+/// Provider exposing the authenticated user's ID, or null if unauthenticated.
+final currentUserIdProvider = Provider<String?>((ref) {
+  final authState = ref.watch(authControllerProvider);
+  return switch (authState) {
+    Authenticated(:final user) => user.id,
+    _ => null,
+  };
+});
+
+/// Provider exposing the authenticated user's active group ID, or null if unauthenticated or without group.
+final currentGroupIdProvider = Provider<String?>((ref) {
+  final authState = ref.watch(authControllerProvider);
+  return switch (authState) {
+    Authenticated(:final user) => user.groupId,
+    _ => null,
+  };
+});
+
+/// Returns the non-null group ID for the active session, or throws [GroupAccessException].
+String requireGroupId(Ref ref) {
+  final groupId = ref.watch(currentGroupIdProvider);
+  if (groupId == null || groupId.isEmpty) {
+    throw const GroupAccessException();
+  }
+  return groupId;
+}

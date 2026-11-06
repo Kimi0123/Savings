@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_updates_repository.dart';
 import '../../domain/entities/update_item.dart';
@@ -26,7 +27,10 @@ final updatesProvider = FutureProvider.autoDispose<List<UpdateItem>>((
 /// NOT auto-disposing: read state must survive tab switches and screen rebuilds.
 class ReadUpdateIdsNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    ref.watch(currentUserIdProvider);
+    return {};
+  }
 
   /// Marks a single update item as read.
   void markRead(String id) {

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
@@ -68,7 +69,10 @@ class NotificationPreferences {
 class NotificationPreferencesNotifier
     extends Notifier<NotificationPreferences> {
   @override
-  NotificationPreferences build() => const NotificationPreferences();
+  NotificationPreferences build() {
+    ref.watch(currentUserIdProvider);
+    return const NotificationPreferences();
+  }
 
   /// Sets whether announcements are enabled.
   void setAnnouncements(bool value) {

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/core/mock/mock_auth_data.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
@@ -186,6 +188,108 @@ void main() {
         expect(container.read(activityFilterProvider).isActive, isFalse);
 
         // Theme mode was NOT reset
+        expect(container.read(themeModeProvider), ThemeMode.dark);
+      },
+    );
+
+    test(
+      'sign out then sign in as a different user resets user-scoped state while keeping theme mode',
+      () async {
+        final repo = MockAuthRepository(latency: Duration.zero);
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
+
+        final requireGroupTestProvider = Provider<String>(
+          (ref) => requireGroupId(ref),
+        );
+
+        container.read(authControllerProvider);
+        await Future<void>.delayed(Duration.zero);
+
+        // Sign in as demo user
+        await container
+            .read(authControllerProvider.notifier)
+            .signIn(
+              email: MockAuthData.demoUserEmail,
+              password: MockAuthData.demoUserPassword,
+            );
+
+        expect(container.read(currentUserIdProvider), MockAuthData.demoUserId);
+        expect(
+          container.read(currentGroupIdProvider),
+          MockAuthData.demoUserGroupId,
+        );
+        expect(
+          container.read(requireGroupTestProvider),
+          MockAuthData.demoUserGroupId,
+        );
+
+        // Mutate user-scoped notifiers
+        container.read(readUpdateIdsProvider.notifier).markRead('u1');
+        container
+            .read(notificationPreferencesProvider.notifier)
+            .setAnnouncements(false);
+        container
+            .read(activityFilterProvider.notifier)
+            .setKind(ActivityKind.contribution);
+        container.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);
+
+        expect(container.read(readUpdateIdsProvider), contains('u1'));
+        expect(
+          container.read(notificationPreferencesProvider).announcements,
+          isFalse,
+        );
+        expect(container.read(activityFilterProvider).isActive, isTrue);
+        expect(container.read(themeModeProvider), ThemeMode.dark);
+
+        // Sign out
+        await container.read(authControllerProvider.notifier).signOut();
+        expect(container.read(currentUserIdProvider), isNull);
+        expect(container.read(currentGroupIdProvider), isNull);
+        expect(
+          () => container.read(requireGroupTestProvider),
+          throwsA(
+            isA<ProviderException>().having(
+              (e) => e.exception,
+              'exception',
+              isA<GroupAccessException>(),
+            ),
+          ),
+        );
+
+        // User-scoped notifiers are reset to defaults
+        expect(container.read(readUpdateIdsProvider), isEmpty);
+        expect(
+          container.read(notificationPreferencesProvider).announcements,
+          isTrue,
+        );
+        expect(container.read(activityFilterProvider).isActive, isFalse);
+        expect(container.read(themeModeProvider), ThemeMode.dark);
+
+        // Register a new user (different user)
+        await container
+            .read(authControllerProvider.notifier)
+            .register(
+              name: 'Second User',
+              email: 'second@example.com',
+              password: 'Password123',
+            );
+
+        expect(container.read(currentUserIdProvider), isNotNull);
+        expect(
+          container.read(currentUserIdProvider),
+          isNot(MockAuthData.demoUserId),
+        );
+        // User-scoped notifiers remain default/empty for new user
+        expect(container.read(readUpdateIdsProvider), isEmpty);
+        expect(
+          container.read(notificationPreferencesProvider).announcements,
+          isTrue,
+        );
+        expect(container.read(activityFilterProvider).isActive, isFalse);
+        // Theme mode is unchanged
         expect(container.read(themeModeProvider), ThemeMode.dark);
       },
     );
