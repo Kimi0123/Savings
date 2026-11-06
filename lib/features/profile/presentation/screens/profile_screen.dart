@@ -322,7 +322,7 @@ class _GroupCard extends StatelessWidget {
               label: 'Group details',
               button: true,
               child: InkWell(
-                onTap: () => context.go(RouteNames.groupDetailsPath),
+                onTap: () => context.push(RouteNames.groupDetailsPath),
                 borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
