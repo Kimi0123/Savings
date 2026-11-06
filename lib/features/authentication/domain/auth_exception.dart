@@ -27,8 +27,28 @@ class AuthException implements Exception {
   /// Classification of the authentication error.
   final AuthErrorCode code;
 
-  /// Creates an [AuthException] with [code].
-  const AuthException(this.code);
+  /// Optional custom message for this exception.
+  final String? _message;
+
+  /// Creates an [AuthException] with [code] and optional custom message.
+  const AuthException(this.code, [this._message]);
+
+  /// Returns a user-friendly error message.
+  String get message {
+    if (_message != null && _message.isNotEmpty) return _message;
+    switch (code) {
+      case AuthErrorCode.invalidCredentials:
+        return 'Invalid email or password.';
+      case AuthErrorCode.emailAlreadyInUse:
+        return 'An account with this email already exists.';
+      case AuthErrorCode.weakPassword:
+        return 'Password must be at least 8 characters with a letter and a number.';
+      case AuthErrorCode.network:
+        return 'Network connection error. Please try again.';
+      case AuthErrorCode.unknown:
+        return 'An unexpected error occurred. Please try again.';
+    }
+  }
 
   @override
   bool operator ==(Object other) =>

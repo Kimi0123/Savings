@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/domain/entities/auth_state.dart';
 import '../../features/authentication/presentation/providers/auth_providers.dart';
+import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
 import '../../features/authentication/presentation/screens/group_setup_screen.dart';
+import '../../features/authentication/presentation/screens/login_screen.dart';
+import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
@@ -20,45 +23,6 @@ import 'route_names.dart';
 
 class _AuthRefreshNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
-}
-
-/// Minimal placeholder screen for login route in Part 1 (replaced in Part 2).
-class _LoginPlaceholderScreen extends StatelessWidget {
-  const _LoginPlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sign in')),
-      body: const Center(child: Text('Sign in')),
-    );
-  }
-}
-
-/// Minimal placeholder screen for register route in Part 1 (replaced in Part 2).
-class _RegisterPlaceholderScreen extends StatelessWidget {
-  const _RegisterPlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
-      body: const Center(child: Text('Create account')),
-    );
-  }
-}
-
-/// Minimal placeholder screen for forgot-password route in Part 1 (replaced in Part 2).
-class _ForgotPasswordPlaceholderScreen extends StatelessWidget {
-  const _ForgotPasswordPlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
-      body: const Center(child: Text('Reset password')),
-    );
-  }
 }
 
 /// Factory function creating the application [GoRouter].
@@ -105,17 +69,17 @@ GoRouter createRouter({
       GoRoute(
         name: RouteNames.login,
         path: RouteNames.loginPath,
-        builder: (context, state) => const _LoginPlaceholderScreen(),
+        builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
         name: RouteNames.register,
         path: RouteNames.registerPath,
-        builder: (context, state) => const _RegisterPlaceholderScreen(),
+        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         name: RouteNames.forgotPassword,
         path: RouteNames.forgotPasswordPath,
-        builder: (context, state) => const _ForgotPasswordPlaceholderScreen(),
+        builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
         name: RouteNames.groupSetup,

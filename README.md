@@ -71,6 +71,13 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 - Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
 - Phase 7: Production (security review, financial integrity testing, performance, deployment, documentation) [PLANNED]
 
+## Authentication (Mock)
+
+Authentication is currently implemented via an in-memory mock repository (`MockAuthRepository`) swappable via `authRepositoryProvider`.
+- Demo credentials: `nirvan@example.com` / `Demo@1234` (quick-fill button available in debug mode).
+- Security hygiene: Obscured password fields, zero credential logging/printing, and uniform password reset messaging preventing account enumeration.
+- Firebase Authentication and backend authorization will be swapped in during Phase 7 without modifying presentation screen contracts.
+
 ## Known Limitations
 
 - No authentication or server-side persistence. All state resets on app restart.

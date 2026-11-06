@@ -7,8 +7,12 @@ import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/app/routes/app_router.dart';
 import 'package:broke_travelers/core/mock/mock_auth_data.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:broke_travelers/features/authentication/presentation/screens/forgot_password_screen.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/group_setup_screen.dart';
+import 'package:broke_travelers/features/authentication/presentation/screens/login_screen.dart';
+import 'package:broke_travelers/features/authentication/presentation/screens/register_screen.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/welcome_screen.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -22,12 +26,19 @@ import 'package:broke_travelers/features/transactions/data/repositories/mock_tra
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 import '../helpers/test_app.dart';
 
-Widget _buildGuardApp({MockAuthRepository? authRepo, String? initialLocation}) {
+Widget _buildGuardApp({
+  MockAuthRepository? authRepo,
+  AuthState? fixedState,
+  String? initialLocation,
+}) {
   return ProviderScope(
     overrides: [
-      authRepositoryProvider.overrideWithValue(
-        authRepo ?? MockAuthRepository(latency: Duration.zero),
-      ),
+      if (fixedState != null)
+        ...testAuthOverrides(fixedState: fixedState)
+      else
+        authRepositoryProvider.overrideWithValue(
+          authRepo ?? MockAuthRepository(latency: Duration.zero),
+        ),
       if (initialLocation != null)
         routerProvider.overrideWith((ref) {
           return createRouter(initialLocation: initialLocation, ref: ref);
@@ -203,5 +214,66 @@ void main() {
         expect(homeNavBar.selectedIndex, 0);
       },
     );
+
+    testWidgets('unauthenticated deep link to /login resolves directly', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildGuardApp(
+          fixedState: const AuthState.unauthenticated(),
+          initialLocation: '/login',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('unauthenticated deep link to /register resolves directly', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildGuardApp(
+          fixedState: const AuthState.unauthenticated(),
+          initialLocation: '/register',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+
+    testWidgets(
+      'unauthenticated deep link to /forgot-password resolves directly',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _buildGuardApp(
+            fixedState: const AuthState.unauthenticated(),
+            initialLocation: '/forgot-password',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+      },
+    );
+
+    for (final route in ['/login', '/register', '/forgot-password']) {
+      testWidgets('authenticated deep link to $route redirects to /home', (
+        WidgetTester tester,
+      ) async {
+        final repo = MockAuthRepository(
+          latency: Duration.zero,
+          restoredUser: kDefaultTestAuthUser,
+        );
+        await tester.pumpWidget(
+          _buildGuardApp(authRepo: repo, initialLocation: route),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Himalayan Crew'),
+          findsOneWidget,
+          reason: 'Authenticated user at $route should be redirected to /home',
+        );
+      });
+    }
   });
 }
