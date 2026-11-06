@@ -8,6 +8,10 @@ import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashbo
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
+import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
+import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 
@@ -33,6 +37,12 @@ void main() {
             ),
             transactionsRepositoryProvider.overrideWithValue(
               const MockTransactionsRepository(latency: Duration.zero),
+            ),
+            updatesRepositoryProvider.overrideWithValue(
+              const MockUpdatesRepository(latency: Duration.zero),
+            ),
+            profileRepositoryProvider.overrideWithValue(
+              const MockProfileRepository(latency: Duration.zero),
             ),
           ],
           child: const BrokeTravelersApp(),

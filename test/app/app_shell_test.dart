@@ -8,10 +8,16 @@ import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashbo
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
+import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
+import 'package:broke_travelers/features/notifications/domain/entities/update_item.dart';
+import 'package:broke_travelers/features/notifications/domain/repositories/updates_repository.dart';
+import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 
-Widget _buildApp() {
+Widget _buildApp({UpdatesRepository? updatesRepo}) {
   return ProviderScope(
     overrides: [
       dashboardRepositoryProvider.overrideWithValue(
@@ -22,6 +28,12 @@ Widget _buildApp() {
       ),
       transactionsRepositoryProvider.overrideWithValue(
         const MockTransactionsRepository(latency: Duration.zero),
+      ),
+      updatesRepositoryProvider.overrideWithValue(
+        updatesRepo ?? const MockUpdatesRepository(latency: Duration.zero),
+      ),
+      profileRepositoryProvider.overrideWithValue(
+        const MockProfileRepository(latency: Duration.zero),
       ),
     ],
     child: const BrokeTravelersApp(),
@@ -80,17 +92,14 @@ void main() {
     await tester.pumpAndSettle();
     navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBar.selectedIndex, 3);
-    expect(
-      find.text('Announcements and reminders will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('Payment awaiting verification'), findsOneWidget);
 
     // 6. Tap Profile tab
     await tester.tap(navDestination('Profile'));
     await tester.pumpAndSettle();
     navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBar.selectedIndex, 4);
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Nirvan'), findsOneWidget);
 
     // 7. Re-tapping active Profile tab should not crash
     await tester.tap(navDestination('Profile'));
@@ -414,4 +423,142 @@ void main() {
       expect(find.text('Verified contributions'), findsNothing);
     },
   );
+
+  group('AppShell Updates unread badge', () {
+    testWidgets(
+      'badge shows 2 on Updates tab initially with correct Semantics',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildApp());
+        await tester.pumpAndSettle();
+
+        // Badge label text '2' is visible in navigation bar
+        final badgeFinder = find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('2'),
+        );
+        expect(badgeFinder, findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == 'Updates, 2 unread',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('badge disappears after Mark all read is tapped', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Updates, 2 unread',
+        ),
+        findsOneWidget,
+      );
+
+      // Navigate to Updates tab
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Updates'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap Mark all read
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+
+      // Badge is gone
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('2'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Updates, 2 unread',
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('count 0 shows no Badge widget', (WidgetTester tester) async {
+      final allReadRepo = MockUpdatesRepository(
+        latency: Duration.zero,
+        updates: [
+          UpdateItem(
+            id: 'x1',
+            kind: UpdateKind.announcement,
+            title: 'Read update',
+            body: 'body',
+            createdAt: DateTime(2026, 1, 1),
+            isRead: true,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_buildApp(updatesRepo: allReadRepo));
+      await tester.pumpAndSettle();
+
+      // No Badge widget in NavigationBar
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byType(Badge),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'Updates, .* unread')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'count 12 displays "9+" label and "Updates, 12 unread" Semantics',
+      (WidgetTester tester) async {
+        final twelveUnread = List.generate(
+          12,
+          (i) => UpdateItem(
+            id: 'u$i',
+            kind: UpdateKind.announcement,
+            title: 'Update $i',
+            body: 'Body $i',
+            createdAt: DateTime(2026, 11, 1).add(Duration(minutes: i)),
+            isRead: false,
+          ),
+        );
+
+        final repo = MockUpdatesRepository(
+          latency: Duration.zero,
+          updates: twelveUnread,
+        );
+
+        await tester.pumpWidget(_buildApp(updatesRepo: repo));
+        await tester.pumpAndSettle();
+
+        // Badge label shows "9+"
+        expect(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text('9+'),
+          ),
+          findsOneWidget,
+        );
+        // Semantics label announces the real count: 12
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == 'Updates, 12 unread',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  });
 }
