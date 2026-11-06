@@ -11,10 +11,10 @@ import '../../features/transactions/presentation/screens/transaction_detail_scre
 import '../shell/app_shell.dart';
 import 'route_names.dart';
 
-/// Riverpod provider exposing the application [GoRouter].
-final routerProvider = Provider<GoRouter>((ref) {
+/// Factory function creating the application [GoRouter].
+GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
   return GoRouter(
-    initialLocation: RouteNames.homePath,
+    initialLocation: initialLocation,
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -93,4 +93,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+}
+
+/// Riverpod provider exposing the application [GoRouter].
+final routerProvider = Provider<GoRouter>((ref) {
+  return createRouter();
 });

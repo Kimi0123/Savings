@@ -33,22 +33,28 @@ class UpdatesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Updates'),
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppSpacing.textScaleAdaptiveThreshold,
+          child: const Text('Updates'),
+        ),
         actions: [
           if (unreadCount > 0)
-            TextButton(
-              onPressed: () {
-                // Access the data value safely via switch.
-                final asyncValue = updatesAsync;
-                if (asyncValue is AsyncData<List<UpdateItem>>) {
-                  ref
-                      .read(readUpdateIdsProvider.notifier)
-                      .markAllRead(
-                        asyncValue.value.map((UpdateItem e) => e.id),
-                      );
-                }
-              },
-              child: const Text('Mark all read'),
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: AppSpacing.textScaleAdaptiveThreshold,
+              child: TextButton(
+                onPressed: () {
+                  // Access the data value safely via switch.
+                  final asyncValue = updatesAsync;
+                  if (asyncValue is AsyncData<List<UpdateItem>>) {
+                    ref
+                        .read(readUpdateIdsProvider.notifier)
+                        .markAllRead(
+                          asyncValue.value.map((UpdateItem e) => e.id),
+                        );
+                  }
+                },
+                child: const Text('Mark all read'),
+              ),
             ),
         ],
       ),

@@ -138,47 +138,52 @@ class _MemberRow extends StatelessWidget {
               horizontal: AppSpacing.s16,
               vertical: AppSpacing.s12,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                MemberAvatar(
-                  name: member.displayName,
-                  size: MemberAvatarSize.regular,
-                ),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        displayName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stackStatus = isLargeText || constraints.maxWidth < 300;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    MemberAvatar(
+                      name: member.displayName,
+                      size: MemberAvatarSize.regular,
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            displayName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (member.roles.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.s4),
+                            Wrap(
+                              spacing: AppSpacing.s4,
+                              runSpacing: AppSpacing.s4,
+                              children: member.roles
+                                  .map((role) => RoleChip(role: role))
+                                  .toList(),
+                            ),
+                          ],
+                          if (stackStatus) ...[
+                            const SizedBox(height: AppSpacing.s8),
+                            AppStatusChip(status: member.currentPeriodStatus),
+                          ],
+                        ],
                       ),
-                      if (member.roles.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.s4),
-                        Wrap(
-                          spacing: AppSpacing.s4,
-                          runSpacing: AppSpacing.s4,
-                          children: member.roles
-                              .map((role) => RoleChip(role: role))
-                              .toList(),
-                        ),
-                      ],
-                      if (isLargeText) ...[
-                        const SizedBox(height: AppSpacing.s8),
-                        AppStatusChip(status: member.currentPeriodStatus),
-                      ],
+                    ),
+                    if (!stackStatus) ...[
+                      const SizedBox(width: AppSpacing.s8),
+                      AppStatusChip(status: member.currentPeriodStatus),
                     ],
-                  ),
-                ),
-                if (!isLargeText) ...[
-                  const SizedBox(width: AppSpacing.s8),
-                  AppStatusChip(status: member.currentPeriodStatus),
-                ],
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),

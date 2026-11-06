@@ -234,29 +234,41 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.s12),
 
             // Current period status
-            if (isLargeText) ...[
-              Text(
-                "This period's status",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              AppStatusChip(status: detail.member.currentPeriodStatus),
-            ] else ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "This period's status",
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stack = isLargeText || constraints.maxWidth < 320;
+                if (stack) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "This period's status",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
+                      AppStatusChip(status: detail.member.currentPeriodStatus),
+                    ],
+                  );
+                }
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "This period's status",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ),
-                  AppStatusChip(status: detail.member.currentPeriodStatus),
-                ],
-              ),
-            ],
+                    const SizedBox(width: AppSpacing.s8),
+                    AppStatusChip(status: detail.member.currentPeriodStatus),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
