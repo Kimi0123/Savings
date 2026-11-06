@@ -15,7 +15,7 @@ void main() {
   final g2 = MockGroupData(
     id: 'g2',
     name: 'Pokhara Walkers',
-    expectedPaisa: 500 * 100,
+    expectedPaisa: 450 * 100,
     dueDay: 12,
     createdAt: DateTime(2026, 10, 1),
     roster: [
@@ -25,7 +25,7 @@ void main() {
         roles: const {GroupRole.member},
         joinedAt: DateTime(2026, 10, 1),
         isCurrentUser: true,
-        expectedPaisa: 500 * 100,
+        expectedPaisa: 450 * 100,
         userId: 'u-g2',
       ),
     ],
@@ -65,7 +65,7 @@ void main() {
       expect(summary.verifiedBalance, const Money.zero());
       expect(summary.pendingAmount, const Money.zero());
       expect(summary.verifiedThisPeriod, const Money.zero());
-      expect(summary.monthlyTarget, const Money.paisa(500 * 100));
+      expect(summary.monthlyTarget, const Money.paisa(450 * 100));
       expect(summary.recentActivity, isEmpty);
       expect(summary.balanceHistory, isEmpty);
 
@@ -86,14 +86,18 @@ void main() {
         isNull,
       );
       final g2Updates = await updates.getUpdates(groupId: 'g2');
-      expect(g2Updates.map((item) => item.id), ['u2']);
-      expect(g2Updates.map((item) => item.title), ['Contributions due 12 Nov']);
+      expect(g2Updates.map((item) => item.id), ['u2', 'u5']);
+      expect(g2Updates.map((item) => item.title), [
+        'Contributions due 12 Nov',
+        'Welcome to Pokhara Walkers',
+      ]);
       for (final update in g2Updates) {
         for (final forbidden in [
           'Hari',
           'Himalayan Crew',
           'NPR 500',
           'NPR 100',
+          'NPR 700',
         ]) {
           expect(update.title, isNot(contains(forbidden)));
           expect(update.body, isNot(contains(forbidden)));
