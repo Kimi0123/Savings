@@ -17,6 +17,9 @@ class _FakeDuplicateEmailAuthRepository implements AuthRepository {
   Future<AuthUser?> restoreSession() async => null;
 
   @override
+  Future<AuthUser> refreshCurrentUser() async => throw UnimplementedError();
+
+  @override
   Future<AuthUser> signIn({
     required String email,
     required String password,
@@ -46,6 +49,9 @@ class _FakeSlowRegisterAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> refreshCurrentUser() async => throw UnimplementedError();
 
   @override
   Future<AuthUser> signIn({

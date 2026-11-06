@@ -9,6 +9,9 @@ abstract interface class AuthRepository {
   /// Restores an existing authenticated session, or returns null if unauthenticated.
   Future<AuthUser?> restoreSession();
 
+  /// Reloads the authenticated user from the source of truth.
+  Future<AuthUser> refreshCurrentUser();
+
   /// Authenticates an existing user using their email and password.
   ///
   /// Throws [AuthException] on invalid credentials or transport failure.

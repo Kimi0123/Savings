@@ -81,6 +81,14 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> refreshCurrentUser() async {
+    await _simulateLatency();
+    final user = _currentUser;
+    if (user == null) throw const AuthException(AuthErrorCode.unknown);
+    return _withMembership(user);
+  }
+
+  @override
   Future<AuthUser> signIn({
     required String email,
     required String password,

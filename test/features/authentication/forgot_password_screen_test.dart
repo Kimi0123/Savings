@@ -19,6 +19,9 @@ class _FakeSlowForgotAuthRepository implements AuthRepository {
   Future<AuthUser?> restoreSession() async => null;
 
   @override
+  Future<AuthUser> refreshCurrentUser() async => throw UnimplementedError();
+
+  @override
   Future<AuthUser> signIn({
     required String email,
     required String password,

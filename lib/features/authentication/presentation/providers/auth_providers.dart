@@ -96,6 +96,13 @@ class AuthController extends Notifier<AuthState> {
     await repository.signOut();
     state = const Unauthenticated();
   }
+
+  /// Reloads authenticated session data after a membership change.
+  Future<void> refreshUser() async {
+    if (state is! Authenticated) return;
+    final user = await ref.read(authRepositoryProvider).refreshCurrentUser();
+    state = Authenticated(user);
+  }
 }
 
 /// Provider exposing current [AuthState] and [AuthController] methods.
