@@ -63,13 +63,13 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 
 ## Project Phases
 
-- Phase 1: Core domain models, Money value object, mock data, and baseline architecture [DONE]
-- Phase 2: Full interactive UI, 5 primary tabs, navigation shell, and accessibility hardening [DONE]
-- Phase 3: Authentication, user accounts, and session management [PLANNED]
-- Phase 4: Backend API integration and live data synchronization [PLANNED]
-- Phase 5: Offline persistence and conflict resolution [PLANNED]
-- Phase 6: Notifications, push delivery, and background sync [PLANNED]
-- Phase 7: Production hardening, performance profiling, and store deployment [PLANNED]
+- Phase 1: Flutter foundation [DONE]
+- Phase 2: Main interface (navigation shell, Home, Members, Activity, Updates, Profile, on mock data) [DONE]
+- Phase 3: Functional mobile features (mock authentication flow, group management, contributions, payment submissions, transactions, approvals, notifications, reports) [IN PROGRESS]
+- Phase 4: Financial logic (monetary representation, contribution and balance calculations, transaction validation, ledger-ready domain, unit and integration tests) [PLANNED]
+- Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
+- Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
+- Phase 7: Production (security review, financial integrity testing, performance, deployment, documentation) [PLANNED]
 
 ## Known Limitations
 
