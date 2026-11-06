@@ -17,6 +17,8 @@ abstract final class RouteNames {
 
   static const String groupSetup = 'group-setup';
   static const String groupSetupPath = '/group-setup';
+  static const String createGroup = 'create-group';
+  static const String createGroupPath = '/group-setup/create';
 
   static const String home = 'home';
   static const String homePath = '/home';

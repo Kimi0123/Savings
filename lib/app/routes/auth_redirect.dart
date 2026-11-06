@@ -27,16 +27,15 @@ String? resolveAuthRedirect({
     },
     Authenticated(:final user) =>
       user.hasGroup
-          ? switch (path) {
-              RouteNames.splashPath ||
-              RouteNames.welcomePath ||
-              RouteNames.loginPath ||
-              RouteNames.registerPath ||
-              RouteNames.forgotPasswordPath ||
-              RouteNames.groupSetupPath => RouteNames.homePath,
-              _ => null,
-            }
-          : (path == RouteNames.groupSetupPath
+          ? (path == RouteNames.splashPath ||
+                    path == RouteNames.welcomePath ||
+                    path == RouteNames.loginPath ||
+                    path == RouteNames.registerPath ||
+                    path == RouteNames.forgotPasswordPath ||
+                    path.startsWith(RouteNames.groupSetupPath)
+                ? RouteNames.homePath
+                : null)
+          : (path.startsWith(RouteNames.groupSetupPath)
                 ? null
                 : RouteNames.groupSetupPath),
   };

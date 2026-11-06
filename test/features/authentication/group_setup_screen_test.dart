@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/theme/app_theme.dart';
-import 'package:broke_travelers/features/authentication/presentation/screens/group_setup_screen.dart';
-import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
+import 'package:broke_travelers/features/group/presentation/screens/group_setup_screen.dart';
 
 Widget _buildGroupSetupScreen({ThemeMode themeMode = ThemeMode.light}) {
   return ProviderScope(
@@ -26,16 +25,15 @@ void main() {
   });
 
   group('GroupSetupScreen', () {
-    testWidgets('renders empty state message and sign out button', (
+    testWidgets('renders create-group content and sign out button', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_buildGroupSetupScreen());
       await tester.pumpAndSettle();
 
-      expect(find.byType(AppEmptyState), findsOneWidget);
-      expect(find.text('You are not in a group yet'), findsOneWidget);
+      expect(find.text('Create a group'), findsOneWidget);
       expect(
-        find.text('Creating or joining a group will be available soon.'),
+        find.text('Have an invitation? Joining with a code is coming soon.'),
         findsOneWidget,
       );
       expect(find.widgetWithText(OutlinedButton, 'Sign out'), findsOneWidget);
@@ -66,7 +64,7 @@ void main() {
 
             expect(tester.takeException(), isNull);
             expect(find.byType(GroupSetupScreen), findsOneWidget);
-            expect(find.text('You are not in a group yet'), findsOneWidget);
+            expect(find.text('Create a group'), findsOneWidget);
           },
         );
       }
