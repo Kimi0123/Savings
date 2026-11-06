@@ -1,0 +1,32 @@
+# Broke Travelers - agent instructions
+
+Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, intl, lucide_icons_flutter). Group savings RECORDKEEPING app. It is NOT a bank, wallet or payment processor. All data is local mock data; no backend yet (backend is Phase 5).
+
+## Workflow rules
+- Work on the branch you are told to use. Never use git stash, git reset --hard, git checkout . or force pushes. Never push.
+- Inspect files before editing. One task at a time. No unrelated refactoring. No new dependencies unless the task says so.
+- Do not touch android/, ios/, macos/, windows/, linux/, web/. Verify with: git diff --stat -- android ios macos windows linux web (must be empty).
+- If the Flutter SDK is not available in your environment (flutter --version fails), STOP and say so. Never claim analyze/test/run results you did not actually obtain.
+- After changes always run: dart format --set-exit-if-changed . ; flutter analyze (must be zero issues) ; flutter test (all pass).
+- Reports must match the code exactly: use real identifiers (e.g. PaymentStatus.pendingVerification, AppStatusChip). Do not invent values, counts or hex colors.
+
+## Architecture
+- Feature-first: lib/features/<name>/{domain,data,presentation}; lib/app (router, shell, theme); lib/core (providers, error, mock data); lib/shared (models, enums, widgets, utils).
+- core/ must NOT import from features/. AuthController must not import other features' providers.
+- Repositories are abstract interfaces with mock implementations ("Mock data; replaced by an API-backed repository later."). Presentation reads only through providers.
+- Mock data lives in lib/core/mock (per-group MockGroupData keyed by group id; seeded group 'g1').
+- Group-owned repository calls take a required groupId (mirrors /groups/:id). Unknown/inaccessible group -> GroupAccessException (no ids or messages in it). A known group with no data is a valid empty state. Never pass a viewer/user id from the client.
+- Providers for failing reads use retry: noAutoRetry (manual retry only).
+
+## Financial rules (critical)
+- Money is integer paisa (Money in lib/shared/models/money.dart). NEVER use double for money. The only allowed money-derived double is display-only chart plotting in savings_growth_chart.dart.
+- Pending/unverified payments NEVER count toward the verified balance. Posted ledger entries are never silently edited; corrections are reversals/adjustments.
+- Audit: grep -rn "double" lib/shared/models/money.dart lib/features/*/domain lib/features/*/data lib/core/mock lib/core/error  -> must be empty.
+
+## UI rules
+- Colors only from Theme/ColorScheme/AppSemanticColors/AppColors; no hex literals in widgets. Spacing/sizes from AppSpacing named constants; no magic numbers in widgets.
+- Brand-green TEXT/icons on surfaces use AppSemanticColors brandText (light #177D52), never colorScheme.primary (2.4:1 on white). Primary is for fills.
+- Status is never color-only (icon + label). Tap targets >= 48dp. Visible labels on form fields. Never show raw exception text; use fixed friendly messages.
+- Every screen must have loading, error (with retry) and empty states where relevant, and must not overflow at 320x568 with text scale 2.0 in light and dark. test/app/screen_matrix_test.dart enforces this plus Flutter's accessibility guidelines.
+- Security: never print/log credentials or ids; password fields obscured, autocorrect/enableSuggestions off; no account enumeration on password reset.
+- No print() in lib/.
