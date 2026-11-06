@@ -16,6 +16,7 @@ import 'package:broke_travelers/features/profile/data/repositories/mock_profile_
 import 'package:broke_travelers/features/profile/domain/entities/user_profile.dart';
 import 'package:broke_travelers/features/profile/domain/repositories/profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
+import 'package:broke_travelers/shared/models/money.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -41,18 +42,37 @@ class _FlakyGroupsRepository implements GroupsRepository {
       latency: Duration.zero,
     ).getGroup(groupId: groupId);
   }
+
+  @override
+  Future<Group> createGroup({
+    required String name,
+    required Money monthlyContribution,
+    required int dueDay,
+  }) => throw UnimplementedError();
 }
 
 class _CompleterGroupsRepository implements GroupsRepository {
   final completer = Completer<Group>();
   @override
   Future<Group> getGroup({required String groupId}) => completer.future;
+  @override
+  Future<Group> createGroup({
+    required String name,
+    required Money monthlyContribution,
+    required int dueDay,
+  }) => throw UnimplementedError();
 }
 
 class _DeniedGroupsRepository implements GroupsRepository {
   @override
   Future<Group> getGroup({required String groupId}) =>
       Future<Group>.error(const GroupAccessException());
+  @override
+  Future<Group> createGroup({
+    required String name,
+    required Money monthlyContribution,
+    required int dueDay,
+  }) => throw UnimplementedError();
 }
 
 Widget _screen({
