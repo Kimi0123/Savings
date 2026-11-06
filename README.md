@@ -32,13 +32,13 @@ The codebase follows a strict feature-first architecture:
 
 - `lib/app/`: Application shell, theme definitions, semantic color tokens, and GoRouter setup.
 - `lib/core/`: Foundation constants, mock dataset (`lib/core/mock/`), and global providers. `core/` never imports from `features/`.
-- `lib/features/`: Feature modules (`dashboard`, `members`, `notifications`, `profile`, `transactions`), each divided into:
+- `lib/features/`: Feature modules (`dashboard`, `group`, `members`, `notifications`, `profile`, `transactions`), each divided into:
   - `domain/`: Pure Dart entities and abstract repository interfaces.
   - `data/`: Mock and concrete repository implementations.
   - `presentation/`: Riverpod providers, screens, and reusable widgets.
 - `lib/shared/`: Cross-feature primitives, UI widgets, enums, and the immutable `Money` model.
 
-Repository interfaces decouple UI from data sources, allowing seamless substitution of mock implementations with future HTTP API clients.
+Repository interfaces decouple UI from data sources, allowing seamless substitution of mock implementations with future HTTP API clients. Every group-owned repository method requires a `groupId`, mirroring a future `/groups/:id` API boundary. Session providers derive that id from the authenticated session and refetch when the active group changes.
 
 ## Financial Rules
 
@@ -58,7 +58,7 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 - Material 3 theme with fully paired light and dark palettes using centralized semantic tokens.
 - Strict WCAG AA contrast compliance verified via automated contrast test suites (`contrast_test.dart`).
 - Minimum tap targets enforce a 48x48 logical pixel minimum (`AppSpacing.minTapTarget`).
-- Comprehensive screen matrix test (`screen_matrix_test.dart`) validates all 7 screens across themes, compact surfaces (360x640, 320x568), and dynamic text scales (1.0x to 2.0x) without overflow.
+- Comprehensive screen matrix test (`screen_matrix_test.dart`) validates the primary screens across themes, compact surfaces (360x640, 320x568), and dynamic text scales (1.0x to 2.0x) without overflow.
 - Built-in Flutter accessibility guidelines verified (`androidTapTargetGuideline`, `labeledTapTargetGuideline`, `textContrastGuideline`).
 
 ## Project Phases
@@ -80,6 +80,8 @@ Authentication is currently implemented via an in-memory mock repository (`MockA
 
 ## Known Limitations
 
-- No authentication or server-side persistence. All state resets on app restart.
+- Authentication and all persistence are mock-only; all state resets on app restart.
+- One seeded mock group (`g1`, Himalayan Crew) exists. There is no create-group or join-group flow yet.
+- Mock repositories are group-scoped, but the mock viewer is identified by `MockRosterMember.isCurrentUser`; a backend will derive membership from authenticated server-side identity instead.
 - Notification read state is held in memory via Riverpod and is not persisted across sessions.
 - Activity screen and Home recent-activity models are separate mock data structures; they will be consolidated into a single source of truth in a future phase.
