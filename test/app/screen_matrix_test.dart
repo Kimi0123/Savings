@@ -10,6 +10,8 @@ import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
+import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
@@ -61,6 +63,9 @@ Widget _buildTestApp({
       ),
       profileRepositoryProvider.overrideWithValue(
         MockProfileRepository(latency: Duration.zero),
+      ),
+      groupsRepositoryProvider.overrideWithValue(
+        MockGroupsRepository(latency: Duration.zero),
       ),
     ],
     child: const BrokeTravelersApp(),
@@ -154,6 +159,12 @@ void main() {
       title: 'Profile',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
+    (
+      name: 'Group details',
+      route: RouteNames.groupDetailsPath,
+      title: 'Group details',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
   ];
 
   final themes = [
@@ -170,7 +181,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 13 screens x 2 themes x 2 surfaces x 2 text scales = 104 matrix cases
+  // 14 screens x 2 themes x 2 surfaces x 2 text scales = 112 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -223,7 +234,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 13 screens x 2 themes at 360x640, text scale 1.0 = 26 guideline evaluations
+  // 14 screens x 2 themes at 360x640, text scale 1.0 = 28 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
