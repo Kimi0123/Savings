@@ -4,7 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/theme/app_theme.dart';
+import 'package:broke_travelers/features/group/domain/entities/group.dart';
+import 'package:broke_travelers/features/group/domain/repositories/groups_repository.dart';
+import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/group/presentation/screens/create_group_screen.dart';
+import 'package:broke_travelers/shared/models/money.dart';
+
+class _FailingGroupsRepository implements GroupsRepository {
+  @override
+  Future<Group> createGroup({
+    required String name,
+    required Money monthlyContribution,
+    required int dueDay,
+  }) => Future<Group>.error(Exception('unexpected'));
+
+  @override
+  Future<Group> getGroup({required String groupId}) =>
+      Future<Group>.error(Exception('unexpected'));
+}
 
 Widget _screen({
   ThemeData? theme,
@@ -18,6 +35,13 @@ Widget _screen({
       child: const CreateGroupScreen(),
     ),
   ),
+);
+
+Widget _failingScreen() => ProviderScope(
+  overrides: [
+    groupsRepositoryProvider.overrideWithValue(_FailingGroupsRepository()),
+  ],
+  child: MaterialApp(theme: AppTheme.light, home: const CreateGroupScreen()),
 );
 
 void main() {
@@ -47,6 +71,37 @@ void main() {
         'Monthly target with you alone: NPR 700; it grows as members join.',
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('shows fixed error banner for repository failure', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_failingScreen());
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.first, 'Pokhara Walkers');
+    await tester.enterText(fields.at(1), '450');
+    final dueDay = tester.widget<DropdownButton<int>>(
+      find.byWidgetPredicate((widget) => widget is DropdownButton<int>),
+    );
+    dueDay.onChanged!(12);
+    await tester.pump();
+    await tester.tap(find.text('Create group'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("We couldn't create your group. Please try again."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('offers all due-day choices from 1 to 28', (tester) async {
+    await tester.pumpWidget(_screen());
+    final dueDay = tester.widget<DropdownButton<int>>(
+      find.byWidgetPredicate((widget) => widget is DropdownButton<int>),
+    );
+    expect(
+      dueDay.items!.map((item) => item.value),
+      List.generate(28, (index) => index + 1),
     );
   });
 
