@@ -4,6 +4,7 @@
 library;
 
 import '../../../../core/mock/mock_auth_data.dart';
+import '../../../../core/mock/mock_group_store.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/auth_validators.dart';
 import '../../domain/entities/auth_user.dart';
@@ -30,6 +31,7 @@ class MockAuthRepository implements AuthRepository {
 
   /// Optional initial user to restore on session restoration.
   final AuthUser? restoredUser;
+  final MockGroupStore store;
 
   final Map<String, _MockCredential> _credentials = {};
   AuthUser? _currentUser;
@@ -39,7 +41,8 @@ class MockAuthRepository implements AuthRepository {
   MockAuthRepository({
     this.latency = const Duration(milliseconds: 600),
     this.restoredUser,
-  }) {
+    MockGroupStore? store,
+  }) : store = store ?? MockGroupStore() {
     // Seed default demo user
     const demoUser = AuthUser(
       id: MockAuthData.demoUserId,
@@ -59,6 +62,11 @@ class MockAuthRepository implements AuthRepository {
 
   static String _normalizeEmail(String email) => email.trim().toLowerCase();
 
+  AuthUser _withMembership(AuthUser user) => user.copyWith(
+    groupId: store.membershipByUserId[user.id],
+    clearGroupId: !store.membershipByUserId.containsKey(user.id),
+  );
+
   Future<void> _simulateLatency() async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
@@ -68,7 +76,8 @@ class MockAuthRepository implements AuthRepository {
   @override
   Future<AuthUser?> restoreSession() async {
     await _simulateLatency();
-    return _currentUser ?? restoredUser;
+    final user = _currentUser ?? restoredUser;
+    return user == null ? null : _withMembership(user);
   }
 
   @override
@@ -86,7 +95,7 @@ class MockAuthRepository implements AuthRepository {
     }
 
     _currentUser = credential.user;
-    return credential.user;
+    return _withMembership(credential.user);
   }
 
   @override
@@ -118,7 +127,7 @@ class MockAuthRepository implements AuthRepository {
     _credentials[normalized] = _MockCredential(newUser, password);
 
     _currentUser = newUser;
-    return newUser;
+    return _withMembership(newUser);
   }
 
   @override

@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/entities/auth_state.dart';
@@ -11,7 +12,7 @@ import '../../domain/repositories/auth_repository.dart';
 
 /// Exposes the active [AuthRepository] instance.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return MockAuthRepository();
+  return MockAuthRepository(store: ref.watch(mockGroupStoreProvider));
 });
 
 /// Notifier managing authentication state and actions.

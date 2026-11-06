@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
@@ -11,7 +12,9 @@ import '../../domain/repositories/profile_repository.dart';
 
 /// Provider exposing the active [ProfileRepository] instance.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return MockProfileRepository();
+  return MockProfileRepository(
+    groups: ref.watch(mockGroupStoreProvider).groups,
+  );
 });
 
 /// Auto-disposing provider fetching the current user's profile.

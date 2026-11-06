@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -11,7 +12,9 @@ import '../../domain/repositories/transactions_repository.dart';
 
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
-  return MockTransactionsRepository();
+  return MockTransactionsRepository(
+    groups: ref.watch(mockGroupStoreProvider).groups,
+  );
 });
 
 /// Auto-disposing provider fetching all transactions.
