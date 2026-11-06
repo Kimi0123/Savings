@@ -16,6 +16,7 @@ abstract final class AppColors {
   static const Color darkSurface = Color(0xFF19241E);
   static const Color darkSurfaceContainer = Color(0xFF1F2D26);
   static const Color darkOutline = Color(0xFF2C3E34);
+  static const Color darkInputBorder = Color(0xFF5C7A68);
   static const Color darkTextPrimary = Color(0xFFFFFFFF);
   static const Color darkTextSecondary = Color(0xFF8FA397);
 
@@ -24,6 +25,7 @@ abstract final class AppColors {
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightSurfaceContainer = Color(0xFFEEF3F0);
   static const Color lightOutline = Color(0xFFDCE5E0);
+  static const Color lightInputBorder = Color(0xFF868D89);
   static const Color lightTextPrimary = Color(0xFF1B2420);
   static const Color lightTextSecondary = Color(0xFF5F6B64);
 
@@ -59,6 +61,7 @@ abstract final class AppColors {
   static const Color darkError = Color(0xFFEF4444);
   static const Color darkOnError = Color(0xFF330505);
   static const Color darkErrorContainer = Color(0xFF370B0B);
+  static const Color darkErrorText = Color(0xFFF87171);
 
   static const Color darkInfo = Color(0xFF3B82F6);
   static const Color darkOnInfo = Color(0xFF031433);

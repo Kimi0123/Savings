@@ -1,5 +1,23 @@
 /// Named routes and paths for application navigation.
 abstract final class RouteNames {
+  static const String splash = 'splash';
+  static const String splashPath = '/splash';
+
+  static const String welcome = 'welcome';
+  static const String welcomePath = '/welcome';
+
+  static const String login = 'login';
+  static const String loginPath = '/login';
+
+  static const String register = 'register';
+  static const String registerPath = '/register';
+
+  static const String forgotPassword = 'forgot-password';
+  static const String forgotPasswordPath = '/forgot-password';
+
+  static const String groupSetup = 'group-setup';
+  static const String groupSetupPath = '/group-setup';
+
   static const String home = 'home';
   static const String homePath = '/home';
 

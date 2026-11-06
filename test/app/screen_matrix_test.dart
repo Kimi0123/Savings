@@ -17,7 +17,10 @@ import 'package:broke_travelers/features/notifications/presentation/providers/up
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
+
+import '../helpers/test_app.dart';
 
 /// Notifier allowing deterministic theme mode injection in tests.
 class _FixedThemeModeNotifier extends ThemeModeNotifier {
@@ -34,9 +37,11 @@ class _FixedThemeModeNotifier extends ThemeModeNotifier {
 Widget _buildTestApp({
   required String initialRoute,
   required ThemeMode themeMode,
+  required AuthState authState,
 }) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(fixedState: authState),
       themeModeProvider.overrideWith(() => _FixedThemeModeNotifier(themeMode)),
       routerProvider.overrideWithValue(
         createRouter(initialLocation: initialRoute),
@@ -69,23 +74,68 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // Table of 7 canonical screens to verify
+  // Table of 10 canonical screens to verify (7 main + 3 auth/setup)
   final screens = [
-    (name: 'Home', route: RouteNames.homePath, title: 'Himalayan Crew'),
-    (name: 'Members list', route: RouteNames.membersPath, title: 'Members'),
+    (
+      name: 'Splash',
+      route: RouteNames.splashPath,
+      title: 'Broke Travelers',
+      auth: const AuthState.initializing(),
+    ),
+    (
+      name: 'Welcome',
+      route: RouteNames.welcomePath,
+      title: 'Broke Travelers',
+      auth: const AuthState.unauthenticated(),
+    ),
+    (
+      name: 'Group setup',
+      route: RouteNames.groupSetupPath,
+      title: 'Group Setup',
+      auth: const AuthState.authenticated(kTestUserNoGroup),
+    ),
+    (
+      name: 'Home',
+      route: RouteNames.homePath,
+      title: 'Himalayan Crew',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Members list',
+      route: RouteNames.membersPath,
+      title: 'Members',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
     (
       name: 'Member detail (Hari)',
       route: RouteNames.memberDetailPath('m4'),
       title: 'Hari',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
-    (name: 'Activity list', route: RouteNames.activityPath, title: 'Activity'),
+    (
+      name: 'Activity list',
+      route: RouteNames.activityPath,
+      title: 'Activity',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
     (
       name: 'Transaction detail (Hari pending)',
       route: RouteNames.activityDetailPath('e14'),
       title: 'Transaction',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
-    (name: 'Updates', route: RouteNames.updatesPath, title: 'Updates'),
-    (name: 'Profile', route: RouteNames.profilePath, title: 'Profile'),
+    (
+      name: 'Updates',
+      route: RouteNames.updatesPath,
+      title: 'Updates',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Profile',
+      route: RouteNames.profilePath,
+      title: 'Profile',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
   ];
 
   final themes = [
@@ -102,7 +152,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 7 screens x 2 themes x 2 surfaces x 2 text scales = 56 matrix cases
+  // 10 screens x 2 themes x 2 surfaces x 2 text scales = 80 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -126,9 +176,14 @@ void main() {
                   _buildTestApp(
                     initialRoute: screen.route,
                     themeMode: theme.mode,
+                    authState: screen.auth,
                   ),
                 );
-                await tester.pumpAndSettle();
+                if (screen.route == RouteNames.splashPath) {
+                  await tester.pump();
+                } else {
+                  await tester.pumpAndSettle();
+                }
 
                 // 1. Assert no layout or rendering exceptions
                 expect(tester.takeException(), isNull);
@@ -150,7 +205,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 7 screens x 2 themes at 360x640, text scale 1.0 = 14 guideline evaluations
+  // 10 screens x 2 themes at 360x640, text scale 1.0 = 20 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
@@ -166,9 +221,17 @@ void main() {
             final handle = tester.ensureSemantics();
 
             await tester.pumpWidget(
-              _buildTestApp(initialRoute: screen.route, themeMode: theme.mode),
+              _buildTestApp(
+                initialRoute: screen.route,
+                themeMode: theme.mode,
+                authState: screen.auth,
+              ),
             );
-            await tester.pumpAndSettle();
+            if (screen.route == RouteNames.splashPath) {
+              await tester.pump();
+            } else {
+              await tester.pumpAndSettle();
+            }
 
             // Run Flutter built-in accessibility guidelines
             await expectLater(

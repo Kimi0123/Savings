@@ -17,9 +17,12 @@ import 'package:broke_travelers/features/profile/presentation/providers/profile_
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 
+import '../helpers/test_app.dart';
+
 Widget _buildApp({UpdatesRepository? updatesRepo}) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       dashboardRepositoryProvider.overrideWithValue(
         const MockDashboardRepository(latency: Duration.zero),
       ),

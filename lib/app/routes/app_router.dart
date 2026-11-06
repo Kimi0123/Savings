@@ -1,6 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/authentication/domain/entities/auth_state.dart';
+import '../../features/authentication/presentation/providers/auth_providers.dart';
+import '../../features/authentication/presentation/screens/group_setup_screen.dart';
+import '../../features/authentication/presentation/screens/splash_screen.dart';
+import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
@@ -9,13 +15,113 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../shell/app_shell.dart';
+import 'auth_redirect.dart';
 import 'route_names.dart';
 
+class _AuthRefreshNotifier extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
+/// Minimal placeholder screen for login route in Part 1 (replaced in Part 2).
+class _LoginPlaceholderScreen extends StatelessWidget {
+  const _LoginPlaceholderScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sign in')),
+      body: const Center(child: Text('Sign in')),
+    );
+  }
+}
+
+/// Minimal placeholder screen for register route in Part 1 (replaced in Part 2).
+class _RegisterPlaceholderScreen extends StatelessWidget {
+  const _RegisterPlaceholderScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Create account')),
+      body: const Center(child: Text('Create account')),
+    );
+  }
+}
+
+/// Minimal placeholder screen for forgot-password route in Part 1 (replaced in Part 2).
+class _ForgotPasswordPlaceholderScreen extends StatelessWidget {
+  const _ForgotPasswordPlaceholderScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Reset password')),
+      body: const Center(child: Text('Reset password')),
+    );
+  }
+}
+
 /// Factory function creating the application [GoRouter].
-GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
+GoRouter createRouter({
+  String initialLocation = RouteNames.splashPath,
+  Listenable? refreshListenable,
+  AuthState Function()? readAuthState,
+  Ref? ref,
+}) {
+  Listenable? actualRefreshListenable = refreshListenable;
+  AuthState Function()? actualReadAuthState = readAuthState;
+
+  if (ref != null) {
+    final notifier = _AuthRefreshNotifier();
+    ref.listen<AuthState>(authControllerProvider, (_, _) {
+      notifier.notify();
+    });
+    ref.onDispose(notifier.dispose);
+    actualRefreshListenable = notifier;
+    actualReadAuthState = () => ref.read(authControllerProvider);
+  }
+
   return GoRouter(
     initialLocation: initialLocation,
+    refreshListenable: actualRefreshListenable,
+    redirect: (context, state) {
+      if (actualReadAuthState == null) return null;
+      return resolveAuthRedirect(
+        auth: actualReadAuthState(),
+        location: state.uri.path,
+      );
+    },
     routes: [
+      GoRoute(
+        name: RouteNames.splash,
+        path: RouteNames.splashPath,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.welcome,
+        path: RouteNames.welcomePath,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.login,
+        path: RouteNames.loginPath,
+        builder: (context, state) => const _LoginPlaceholderScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.register,
+        path: RouteNames.registerPath,
+        builder: (context, state) => const _RegisterPlaceholderScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.forgotPassword,
+        path: RouteNames.forgotPasswordPath,
+        builder: (context, state) => const _ForgotPasswordPlaceholderScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.groupSetup,
+        path: RouteNames.groupSetupPath,
+        builder: (context, state) => const GroupSetupScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -97,5 +203,5 @@ GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
 
 /// Riverpod provider exposing the application [GoRouter].
 final routerProvider = Provider<GoRouter>((ref) {
-  return createRouter();
+  return createRouter(ref: ref);
 });
