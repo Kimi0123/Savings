@@ -78,10 +78,14 @@ Authentication is currently implemented via an in-memory mock repository (`MockA
 - Security hygiene: Obscured password fields, zero credential logging/printing, and uniform password reset messaging preventing account enumeration.
 - Firebase Authentication and backend authorization will be swapped in during Phase 7 without modifying presentation screen contracts.
 
+## Groups (Mock)
+
+`MockGroupStore` is a shared in-memory store for group records and user memberships. A signed-in user without a group can create one; the creator is inferred from the session, and the mock `/auth/me` equivalent refreshes the user group id afterward. Invitation joining and group settings are still to come.
+
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.
-- One seeded mock group (`g1`, Himalayan Crew) exists. There is no create-group or join-group flow yet.
+- The default store is seeded with `g1` (Himalayan Crew); group creation remains local mock data only. Joining by invitation and settings are not implemented yet.
 - Mock repositories are group-scoped, but the mock viewer is identified by `MockRosterMember.isCurrentUser`; a backend will derive membership from authenticated server-side identity instead.
 - Notification read state is held in memory via Riverpod and is not persisted across sessions.
 - Activity screen and Home recent-activity models are separate mock data structures; they will be consolidated into a single source of truth in a future phase.
