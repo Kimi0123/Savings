@@ -94,71 +94,76 @@ class _ActivityRow extends StatelessWidget {
 
     return Semantics(
       label: _semanticsLabel(item),
+      button: true,
+      hint: 'opens details',
       container: true,
       excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: AppSpacing.iconAvatarRadius,
-                backgroundColor: theme.colorScheme.surfaceContainer,
-                child: Icon(
-                  icon,
-                  size: AppSpacing.iconAvatarRadius,
-                  color: theme.colorScheme.onSurfaceVariant,
+      child: InkWell(
+        onTap: () => context.go(RouteNames.activityDetailPath(item.id)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: AppSpacing.iconAvatarRadius,
+                  backgroundColor: theme.colorScheme.surfaceContainer,
+                  child: Icon(
+                    icon,
+                    size: AppSpacing.iconAvatarRadius,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.s4),
-                    Text(
-                      DateFormat('d MMM').format(item.occurredAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.activityAmountMaxWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.signedAmount.formattedSigned,
-                      style: AppTypography.amount(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: AppTypography.amountSmallSize,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (item.status != PaymentStatus.verified) ...[
                       const SizedBox(height: AppSpacing.s4),
-                      AppStatusChip(status: item.status),
+                      Text(
+                        DateFormat('d MMM').format(item.occurredAt),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.s8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpacing.activityAmountMaxWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.signedAmount.formattedSigned,
+                        style: AppTypography.amount(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: AppTypography.amountSmallSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (item.status != PaymentStatus.verified) ...[
+                        const SizedBox(height: AppSpacing.s4),
+                        AppStatusChip(status: item.status),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -424,6 +424,48 @@ void main() {
     },
   );
 
+  testWidgets(
+    'tapping a recent activity row opens transaction detail; back returns to activity list',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      // The Home tab shows a RecentActivityCard inside a ListView.
+      // e14 "Hari's contribution" is the most recent (2026-11-04, pending).
+      // Scroll until the row is visible, then tap it.
+      final rowFinder = find.text("Hari's contribution");
+      await tester.scrollUntilVisible(rowFinder, 50);
+      await tester.pumpAndSettle();
+
+      // The row's InkWell calls context.go(RouteNames.activityDetailPath('e14')),
+      // which switches the Activity branch to the detail route.
+      await tester.tap(rowFinder);
+      await tester.pumpAndSettle();
+
+      // Transaction detail is now visible (Activity branch selected).
+      expect(
+        find.text(
+          'Awaiting verification. Not included in the verified balance.',
+        ),
+        findsOneWidget,
+      );
+      final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(navBar.selectedIndex, 2); // Activity tab
+
+      // Back: pops the detail, returns to Activity list.
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expect(find.text('14 transactions'), findsOneWidget);
+      expect(
+        find.text(
+          'Awaiting verification. Not included in the verified balance.',
+        ),
+        findsNothing,
+      );
+    },
+  );
+
   group('AppShell Updates unread badge', () {
     testWidgets('badge shows 2 on Updates tab initially with correct Semantics', (
       WidgetTester tester,

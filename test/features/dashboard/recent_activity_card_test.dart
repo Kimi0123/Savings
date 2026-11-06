@@ -67,6 +67,15 @@ Widget _buildTestApp({
         builder: (context, state) =>
             const Scaffold(body: Center(child: Text('Activity screen'))),
       ),
+      GoRoute(
+        path: RouteNames.activityDetailPathPattern,
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('Transaction detail')),
+          body: Center(
+            child: Text('Detail ${state.pathParameters['transactionId']}'),
+          ),
+        ),
+      ),
     ],
   );
 
@@ -132,6 +141,54 @@ void main() {
         expect(find.text('Activity screen'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'tapping a row navigates to transaction detail via activityDetailPath',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildTestApp(items: _testItems));
+        await tester.pumpAndSettle();
+
+        // Tap the second row (Ram's contribution, id: 'e13')
+        await tester.tap(find.text("Ram's contribution"));
+        await tester.pumpAndSettle();
+
+        // Detail route for 'e13' is shown
+        expect(find.text('Detail e13'), findsOneWidget);
+        expect(find.text('Recent activity'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'tapping the pending Hari row navigates to its detail (id e14)',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildTestApp(items: _testItems));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text("Hari's contribution"));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Detail e14'), findsOneWidget);
+      },
+    );
+
+    testWidgets('rows have button semantics and opens-details hint', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_buildTestApp(items: _testItems));
+      await tester.pumpAndSettle();
+
+      // The Hari row Semantics widget has button: true, hint: 'opens details'
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              (w.properties.label?.contains("Hari's contribution") ?? false) &&
+              w.properties.button == true &&
+              (w.properties.hint?.contains('opens details') ?? false),
+        ),
+        findsOneWidget,
+      );
+    });
 
     group('Scale Safety', () {
       for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
