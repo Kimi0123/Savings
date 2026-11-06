@@ -1,0 +1,30 @@
+/// Named routes and paths for application navigation.
+abstract final class RouteNames {
+  static const String home = 'home';
+  static const String homePath = '/home';
+
+  static const String members = 'members';
+  static const String membersPath = '/members';
+
+  static const String memberDetail = 'member-detail';
+  static const String memberDetailPathPattern = '/members/:memberId';
+
+  /// Builds the concrete route path for a specific member detail.
+  static String memberDetailPath(String memberId) => '/members/$memberId';
+
+  static const String activity = 'activity';
+  static const String activityPath = '/activity';
+
+  static const String activityDetail = 'activity-detail';
+  static const String activityDetailPathPattern = '/activity/:transactionId';
+
+  /// Builds the concrete route path for a specific transaction detail.
+  static String activityDetailPath(String transactionId) =>
+      '/activity/$transactionId';
+
+  static const String updates = 'updates';
+  static const String updatesPath = '/updates';
+
+  static const String profile = 'profile';
+  static const String profilePath = '/profile';
+}
