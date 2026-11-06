@@ -72,6 +72,11 @@ class MockRosterMember {
   /// Expected periodic contribution in paisa.
   final int expectedPaisa;
 
+  /// The authenticated user id for this roster member, or null for other members.
+  ///
+  /// This is a mock hack: the real API derives the current-user flag from the auth token.
+  final String? userId;
+
   /// Creates a [MockRosterMember].
   const MockRosterMember({
     required this.id,
@@ -80,6 +85,45 @@ class MockRosterMember {
     required this.joinedAt,
     required this.isCurrentUser,
     required this.expectedPaisa,
+    this.userId,
+  });
+}
+
+/// Canonical group metadata and owned records for the mock data layer.
+///
+/// A single [MockGroupData] represents everything accessible to a member of that
+/// group: the roster, the ledger entries, and group-level settings.
+class MockGroupData {
+  /// Unique group identifier.
+  final String id;
+
+  /// Human-readable group name.
+  final String name;
+
+  /// Expected monthly contribution per member in paisa.
+  final int expectedPaisa;
+
+  /// Day of month when contributions are due.
+  final int dueDay;
+
+  /// Date the group was created.
+  final DateTime createdAt;
+
+  /// Roster members for this group.
+  final List<MockRosterMember> roster;
+
+  /// Ledger entries owned by this group.
+  final List<MockLedgerEntry> entries;
+
+  /// Creates a [MockGroupData].
+  const MockGroupData({
+    required this.id,
+    required this.name,
+    required this.expectedPaisa,
+    required this.dueDay,
+    required this.createdAt,
+    required this.roster,
+    required this.entries,
   });
 }
 
@@ -98,6 +142,7 @@ final List<MockRosterMember> kMockRoster = [
     joinedAt: DateTime(2026, 9, 1),
     isCurrentUser: true,
     expectedPaisa: 700 * 100,
+    userId: 'u-demo',
   ),
   MockRosterMember(
     id: 'm2',
@@ -272,3 +317,16 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     paymentMethod: PaymentMethod.cash,
   ),
 ];
+
+/// Canonical mock groups map with the single default group 'g1'.
+final Map<String, MockGroupData> kMockGroups = {
+  'g1': MockGroupData(
+    id: 'g1',
+    name: 'Himalayan Crew',
+    expectedPaisa: 700 * 100,
+    dueDay: 5,
+    createdAt: DateTime(2026, 9, 1),
+    roster: kMockRoster,
+    entries: kMockDefaultEntries,
+  ),
+};

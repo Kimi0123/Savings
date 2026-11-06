@@ -19,19 +19,22 @@ class _CompleterUpdatesRepository implements UpdatesRepository {
   final completer = Completer<List<UpdateItem>>();
 
   @override
-  Future<List<UpdateItem>> getUpdates() => completer.future;
+  Future<List<UpdateItem>> getUpdates({required String groupId}) =>
+      completer.future;
 }
 
 class _FlakyUpdatesRepository implements UpdatesRepository {
   int callCount = 0;
 
   @override
-  Future<List<UpdateItem>> getUpdates() async {
+  Future<List<UpdateItem>> getUpdates({required String groupId}) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Network error');
     }
-    return const MockUpdatesRepository(latency: Duration.zero).getUpdates();
+    return MockUpdatesRepository(
+      latency: Duration.zero,
+    ).getUpdates(groupId: groupId);
   }
 }
 
@@ -86,7 +89,7 @@ void main() {
     testWidgets('transitions from loading to data', (tester) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -100,7 +103,7 @@ void main() {
     testWidgets('shows 5 update rows', (tester) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -118,7 +121,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -130,7 +133,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -148,7 +151,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -162,7 +165,7 @@ void main() {
     testWidgets('unread row semantics prefix with "Unread, "', (tester) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -179,7 +182,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -194,7 +197,7 @@ void main() {
     testWidgets('read state survives pull-to-refresh', (tester) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -223,7 +226,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(
+          repository: MockUpdatesRepository(
             latency: Duration.zero,
             updates: [],
           ),
@@ -267,7 +270,7 @@ void main() {
       final pinned = DateTime(2026, 11, 6);
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
           pinnedClock: pinned,
         ),
       );
@@ -282,7 +285,7 @@ void main() {
       final pinned = DateTime(2027, 1, 1);
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
           pinnedClock: pinned,
         ),
       );
@@ -299,7 +302,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
           theme: AppTheme.light,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),
@@ -314,7 +317,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: const MockUpdatesRepository(latency: Duration.zero),
+          repository: MockUpdatesRepository(latency: Duration.zero),
           theme: AppTheme.dark,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),

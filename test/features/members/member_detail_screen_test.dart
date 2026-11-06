@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -13,34 +14,43 @@ import 'package:broke_travelers/features/members/presentation/screens/member_det
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _FlakyDetailRepository implements MembersRepository {
   int callCount = 0;
 
   @override
-  Future<List<GroupMember>> getMembers() =>
-      const MockMembersRepository(latency: Duration.zero).getMembers();
+  Future<List<GroupMember>> getMembers({required String groupId}) =>
+      MockMembersRepository(
+        latency: Duration.zero,
+      ).getMembers(groupId: groupId);
 
   @override
-  Future<MemberDetail?> getMemberDetail(String memberId) async {
+  Future<MemberDetail?> getMemberDetail({
+    required String groupId,
+    required String memberId,
+  }) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Server error');
     }
-    return const MockMembersRepository(
+    return MockMembersRepository(
       latency: Duration.zero,
-    ).getMemberDetail(memberId);
+    ).getMemberDetail(groupId: groupId, memberId: memberId);
   }
 }
 
 Widget _buildDetailScreen({
   required String memberId,
   MembersRepository? repository,
+  List<Override>? authOverrides,
   ThemeData? theme,
   double textScaleFactor = 1.0,
   Size surfaceSize = const Size(390, 844),
 }) {
   return ProviderScope(
     overrides: [
+      ...authOverrides ?? testAuthOverrides(),
       if (repository != null)
         membersRepositoryProvider.overrideWithValue(repository),
     ],
@@ -68,7 +78,7 @@ void main() {
     testWidgets('renders Nirvan detail correctly with totals and history', (
       WidgetTester tester,
     ) async {
-      const repo = MockMembersRepository(latency: Duration.zero);
+      final repo = MockMembersRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(memberId: 'm1', repository: repo),
@@ -102,7 +112,7 @@ void main() {
     testWidgets(
       'renders Hari detail with pending note and non-zero pending total',
       (WidgetTester tester) async {
-        const repo = MockMembersRepository(latency: Duration.zero);
+        final repo = MockMembersRepository(latency: Duration.zero);
 
         await tester.pumpWidget(
           _buildDetailScreen(memberId: 'm4', repository: repo),
@@ -142,7 +152,7 @@ void main() {
       testWidgets(
         'pending note text color equals onSurfaceVariant in $themeName theme',
         (WidgetTester tester) async {
-          const repo = MockMembersRepository(latency: Duration.zero);
+          final repo = MockMembersRepository(latency: Duration.zero);
 
           await tester.pumpWidget(
             _buildDetailScreen(
@@ -167,7 +177,7 @@ void main() {
     testWidgets('shows AppEmptyState when member is not found', (
       WidgetTester tester,
     ) async {
-      const repo = MockMembersRepository(latency: Duration.zero);
+      final repo = MockMembersRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(memberId: 'unknown_id', repository: repo),
@@ -228,7 +238,7 @@ void main() {
           await tester.pumpWidget(
             _buildDetailScreen(
               memberId: 'm1',
-              repository: const MockMembersRepository(latency: Duration.zero),
+              repository: MockMembersRepository(latency: Duration.zero),
               theme: themeData,
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),

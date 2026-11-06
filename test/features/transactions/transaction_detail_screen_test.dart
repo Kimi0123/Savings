@@ -16,20 +16,23 @@ class _FlakyDetailRepository implements TransactionsRepository {
   int callCount = 0;
 
   @override
-  Future<List<TransactionRecord>> getTransactions() =>
-      const MockTransactionsRepository(
+  Future<List<TransactionRecord>> getTransactions({required String groupId}) =>
+      MockTransactionsRepository(
         latency: Duration.zero,
-      ).getTransactions();
+      ).getTransactions(groupId: groupId);
 
   @override
-  Future<TransactionRecord?> getTransaction(String id) async {
+  Future<TransactionRecord?> getTransaction({
+    required String groupId,
+    required String transactionId,
+  }) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Server unreachable');
     }
-    return const MockTransactionsRepository(
+    return MockTransactionsRepository(
       latency: Duration.zero,
-    ).getTransaction(id);
+    ).getTransaction(groupId: groupId, transactionId: transactionId);
   }
 }
 
@@ -69,7 +72,7 @@ void main() {
     testWidgets(
       'renders Hari pending contribution with Pending chip, Cash method, and balance-effect sentence',
       (WidgetTester tester) async {
-        const repo = MockTransactionsRepository(latency: Duration.zero);
+        final repo = MockTransactionsRepository(latency: Duration.zero);
 
         await tester.pumpWidget(
           _buildDetailScreen(transactionId: 'e14', repository: repo),
@@ -115,7 +118,7 @@ void main() {
     testWidgets(
       'renders expense with negative signed amount, Deducted sentence, and note',
       (WidgetTester tester) async {
-        const repo = MockTransactionsRepository(latency: Duration.zero);
+        final repo = MockTransactionsRepository(latency: Duration.zero);
 
         await tester.pumpWidget(
           _buildDetailScreen(transactionId: 'e10', repository: repo),
@@ -143,7 +146,7 @@ void main() {
     testWidgets('renders interest entry with no payment-method row', (
       WidgetTester tester,
     ) async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(transactionId: 'e09', repository: repo),
@@ -160,7 +163,7 @@ void main() {
     testWidgets('shows AppEmptyState when transaction is not found', (
       WidgetTester tester,
     ) async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(transactionId: 'unknown_id', repository: repo),
@@ -218,9 +221,7 @@ void main() {
           await tester.pumpWidget(
             _buildDetailScreen(
               transactionId: 'e14',
-              repository: const MockTransactionsRepository(
-                latency: Duration.zero,
-              ),
+              repository: MockTransactionsRepository(latency: Duration.zero),
               theme: themeData,
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),

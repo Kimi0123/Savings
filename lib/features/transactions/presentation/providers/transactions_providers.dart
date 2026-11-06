@@ -11,21 +11,26 @@ import '../../domain/repositories/transactions_repository.dart';
 
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
-  return const MockTransactionsRepository();
+  return MockTransactionsRepository();
 });
 
 /// Auto-disposing provider fetching all transactions.
 final transactionsProvider =
     FutureProvider.autoDispose<List<TransactionRecord>>((ref) async {
+      final groupId = requireGroupId(ref);
       final repository = ref.watch(transactionsRepositoryProvider);
-      return repository.getTransactions();
+      return repository.getTransactions(groupId: groupId);
     }, retry: noAutoRetry);
 
 /// Auto-disposing family provider fetching details for a transaction by its id.
 final transactionDetailProvider = FutureProvider.autoDispose
     .family<TransactionRecord?, String>((ref, transactionId) async {
+      final groupId = requireGroupId(ref);
       final repository = ref.watch(transactionsRepositoryProvider);
-      return repository.getTransaction(transactionId);
+      return repository.getTransaction(
+        groupId: groupId,
+        transactionId: transactionId,
+      );
     }, retry: noAutoRetry);
 
 /// In-memory notifier managing active activity filters.

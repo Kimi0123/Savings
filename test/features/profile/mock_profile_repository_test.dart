@@ -7,10 +7,10 @@ import 'package:broke_travelers/shared/models/money.dart';
 
 void main() {
   group('MockProfileRepository', () {
-    const repo = MockProfileRepository(latency: Duration.zero);
+    final repo = MockProfileRepository(latency: Duration.zero);
 
     test('derives profile for Nirvan as current user', () async {
-      final profile = await repo.getProfile();
+      final profile = await repo.getProfile(groupId: 'g1');
 
       expect(profile.name, equals('Nirvan'));
       expect(profile.groupName, equals('Himalayan Crew'));
@@ -22,15 +22,15 @@ void main() {
     });
 
     test('profile roles contains both owner and treasurer', () async {
-      final profile = await repo.getProfile();
+      final profile = await repo.getProfile(groupId: 'g1');
       expect(profile.roles.contains(GroupRole.owner), isTrue);
       expect(profile.roles.contains(GroupRole.treasurer), isTrue);
       expect(profile.roles.contains(GroupRole.member), isFalse);
     });
 
     test('profile equality and hashCode', () async {
-      final p1 = await repo.getProfile();
-      final p2 = await repo.getProfile();
+      final p1 = await repo.getProfile(groupId: 'g1');
+      final p2 = await repo.getProfile(groupId: 'g1');
       expect(p1, equals(p2));
       expect(p1.hashCode, equals(p2.hashCode));
     });

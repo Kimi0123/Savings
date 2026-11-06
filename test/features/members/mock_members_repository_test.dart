@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
@@ -7,18 +8,34 @@ import 'package:broke_travelers/shared/enums/group_role.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 
+import '../../helpers/mock_group_helpers.dart';
+
 void main() {
   group('MockMembersRepository', () {
     late MockMembersRepository repository;
 
     setUp(() {
-      repository = const MockMembersRepository(latency: Duration.zero);
+      repository = MockMembersRepository(latency: Duration.zero);
+    });
+
+    test('throws GroupAccessException for unknown groupId', () async {
+      expect(
+        () => repository.getMembers(groupId: 'unknown-group'),
+        throwsA(isA<GroupAccessException>()),
+      );
+      expect(
+        () => repository.getMemberDetail(
+          groupId: 'unknown-group',
+          memberId: 'm1',
+        ),
+        throwsA(isA<GroupAccessException>()),
+      );
     });
 
     test(
       'getMembers returns roster in order with correct roles and current status',
       () async {
-        final members = await repository.getMembers();
+        final members = await repository.getMembers(groupId: 'g1');
 
         expect(members.length, equals(4));
 
@@ -58,7 +75,10 @@ void main() {
     test(
       'getMemberDetail for Nirvan produces verified NPR 2,100, pending 0, 3 verified months',
       () async {
-        final detail = await repository.getMemberDetail('m1');
+        final detail = await repository.getMemberDetail(
+          groupId: 'g1',
+          memberId: 'm1',
+        );
 
         expect(detail, isNotNull);
         expect(detail!.member.displayName, equals('Nirvan'));
@@ -90,7 +110,10 @@ void main() {
     test(
       'getMemberDetail for Hari produces verified NPR 1,400, pending NPR 700, 2 verified months',
       () async {
-        final detail = await repository.getMemberDetail('m4');
+        final detail = await repository.getMemberDetail(
+          groupId: 'g1',
+          memberId: 'm4',
+        );
 
         expect(detail, isNotNull);
         expect(detail!.member.displayName, equals('Hari'));
@@ -121,7 +144,10 @@ void main() {
     );
 
     test('getMemberDetail returns null for unknown member id', () async {
-      final detail = await repository.getMemberDetail('unknown_id');
+      final detail = await repository.getMemberDetail(
+        groupId: 'g1',
+        memberId: 'unknown_id',
+      );
       expect(detail, isNull);
     });
 
@@ -143,10 +169,13 @@ void main() {
 
         final customRepo = MockMembersRepository(
           latency: Duration.zero,
-          entries: customEntries,
+          groups: groupsWith(entries: customEntries),
         );
 
-        final detail = await customRepo.getMemberDetail('m2');
+        final detail = await customRepo.getMemberDetail(
+          groupId: 'g1',
+          memberId: 'm2',
+        );
         expect(detail, isNotNull);
         expect(detail!.verifiedTotal, equals(Money.rupees(700)));
         expect(detail.pendingTotal, equals(const Money.zero()));
@@ -188,10 +217,10 @@ void main() {
 
       final repo = MockMembersRepository(
         latency: Duration.zero,
-        entries: pendingOnly,
+        groups: groupsWith(entries: pendingOnly),
       );
 
-      final detail = await repo.getMemberDetail('m1');
+      final detail = await repo.getMemberDetail(groupId: 'g1', memberId: 'm1');
       expect(detail, isNotNull);
       expect(detail!.verifiedTotal, equals(const Money.zero()));
       expect(detail.pendingTotal, equals(Money.rupees(1500)));
@@ -201,15 +230,18 @@ void main() {
     test(
       'RECONCILIATION TEST: members verifiedTotal + interest - expense == dashboard verifiedBalance',
       () async {
-        const membersRepo = MockMembersRepository(latency: Duration.zero);
-        const dashboardRepo = MockDashboardRepository(latency: Duration.zero);
+        final membersRepo = MockMembersRepository(latency: Duration.zero);
+        final dashboardRepo = MockDashboardRepository(latency: Duration.zero);
 
-        final members = await membersRepo.getMembers();
+        final members = await membersRepo.getMembers(groupId: 'g1');
         var membersVerifiedSum = const Money.zero();
         var membersPendingSum = const Money.zero();
 
         for (final m in members) {
-          final detail = await membersRepo.getMemberDetail(m.id);
+          final detail = await membersRepo.getMemberDetail(
+            groupId: 'g1',
+            memberId: m.id,
+          );
           expect(detail, isNotNull);
           membersVerifiedSum += detail!.verifiedTotal;
           membersPendingSum += detail.pendingTotal;
@@ -221,7 +253,7 @@ void main() {
         // Hari pending: NPR 700
         expect(membersPendingSum, equals(Money.rupees(700)));
 
-        final summary = await dashboardRepo.getDashboardSummary();
+        final summary = await dashboardRepo.getDashboardSummary(groupId: 'g1');
 
         const interest = Money.paisa(100 * 100);
         const expense = Money.paisa(500 * 100);

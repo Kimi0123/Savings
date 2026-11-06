@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -22,36 +23,43 @@ import 'package:broke_travelers/features/dashboard/presentation/widgets/upcoming
 import 'package:broke_travelers/shared/models/money.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterDashboardRepository implements DashboardRepository {
   final completer = Completer<DashboardSummary>();
 
   @override
-  Future<DashboardSummary> getDashboardSummary() => completer.future;
+  Future<DashboardSummary> getDashboardSummary({required String groupId}) =>
+      completer.future;
 }
 
 class _FlakyDashboardRepository implements DashboardRepository {
   int callCount = 0;
 
   @override
-  Future<DashboardSummary> getDashboardSummary() async {
+  Future<DashboardSummary> getDashboardSummary({
+    required String groupId,
+  }) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Network connection timed out');
     }
-    return const MockDashboardRepository(
+    return MockDashboardRepository(
       latency: Duration.zero,
-    ).getDashboardSummary();
+    ).getDashboardSummary(groupId: groupId);
   }
 }
 
 Widget _buildHomeScreen({
   DashboardRepository? repository,
   DateTime Function()? clock,
+  List<Override>? authOverrides,
   double textScaleFactor = 1.0,
   Size surfaceSize = const Size(390, 844),
 }) {
   return ProviderScope(
     overrides: [
+      ...authOverrides ?? testAuthOverrides(),
       if (repository != null)
         dashboardRepositoryProvider.overrideWithValue(repository),
       if (clock != null) clockProvider.overrideWithValue(clock),
@@ -91,9 +99,9 @@ void main() {
         expect(find.byType(BalanceCard), findsNothing);
 
         // Complete async request
-        final mockData = await const MockDashboardRepository(
+        final mockData = await MockDashboardRepository(
           latency: Duration.zero,
-        ).getDashboardSummary();
+        ).getDashboardSummary(groupId: 'g1');
         repo.completer.complete(mockData);
 
         await tester.pumpAndSettle();
@@ -114,7 +122,7 @@ void main() {
 
       await tester.pumpWidget(
         _buildHomeScreen(
-          repository: const MockDashboardRepository(latency: Duration.zero),
+          repository: MockDashboardRepository(latency: Duration.zero),
           clock: () => DateTime(2026, 11, 2),
           surfaceSize: const Size(390, 2200),
         ),
@@ -262,7 +270,7 @@ void main() {
       ) async {
         await tester.pumpWidget(
           _buildHomeScreen(
-            repository: const MockDashboardRepository(latency: Duration.zero),
+            repository: MockDashboardRepository(latency: Duration.zero),
             clock: () => DateTime(2026, 11, 2),
           ),
         );
@@ -276,7 +284,7 @@ void main() {
       ) async {
         await tester.pumpWidget(
           _buildHomeScreen(
-            repository: const MockDashboardRepository(latency: Duration.zero),
+            repository: MockDashboardRepository(latency: Duration.zero),
             clock: () => DateTime(2026, 11, 5),
           ),
         );
@@ -290,7 +298,7 @@ void main() {
       ) async {
         await tester.pumpWidget(
           _buildHomeScreen(
-            repository: const MockDashboardRepository(latency: Duration.zero),
+            repository: MockDashboardRepository(latency: Duration.zero),
             clock: () => DateTime(2026, 11, 7),
           ),
         );
@@ -311,7 +319,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildHomeScreen(
-              repository: const MockDashboardRepository(latency: Duration.zero),
+              repository: MockDashboardRepository(latency: Duration.zero),
               clock: () => DateTime(2026, 11, 2),
               textScaleFactor: 1.3,
               surfaceSize: const Size(360, 640),
@@ -335,7 +343,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildHomeScreen(
-              repository: const MockDashboardRepository(latency: Duration.zero),
+              repository: MockDashboardRepository(latency: Duration.zero),
               clock: () => DateTime(2026, 11, 2),
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),
@@ -355,7 +363,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildHomeScreen(
-          repository: const MockDashboardRepository(latency: Duration.zero),
+          repository: MockDashboardRepository(latency: Duration.zero),
           clock: () => DateTime(2026, 11, 2),
         ),
       );
@@ -370,5 +378,26 @@ void main() {
       expect(find.text('Verified balance'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'shows friendly error state when GroupAccessException is thrown',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _buildHomeScreen(
+            authOverrides: testAuthOverrides(restoredUser: kTestUserNoGroup),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorState), findsOneWidget);
+        expect(
+          find.text(
+            "We couldn't load your group's data. Check your connection and try again.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('GroupAccessException'), findsNothing);
+      },
+    );
   });
 }

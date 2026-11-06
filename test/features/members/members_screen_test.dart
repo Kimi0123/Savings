@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,43 +17,55 @@ import 'package:broke_travelers/features/members/presentation/providers/members_
 import 'package:broke_travelers/features/members/presentation/screens/members_screen.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterMembersRepository implements MembersRepository {
   final completer = Completer<List<GroupMember>>();
 
   @override
-  Future<List<GroupMember>> getMembers() => completer.future;
+  Future<List<GroupMember>> getMembers({required String groupId}) =>
+      completer.future;
 
   @override
-  Future<MemberDetail?> getMemberDetail(String memberId) async => null;
+  Future<MemberDetail?> getMemberDetail({
+    required String groupId,
+    required String memberId,
+  }) async => null;
 }
 
 class _FlakyMembersRepository implements MembersRepository {
   int callCount = 0;
 
   @override
-  Future<List<GroupMember>> getMembers() async {
+  Future<List<GroupMember>> getMembers({required String groupId}) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Network connection timed out');
     }
-    return const MockMembersRepository(latency: Duration.zero).getMembers();
+    return MockMembersRepository(
+      latency: Duration.zero,
+    ).getMembers(groupId: groupId);
   }
 
   @override
-  Future<MemberDetail?> getMemberDetail(String memberId) =>
-      const MockMembersRepository(
-        latency: Duration.zero,
-      ).getMemberDetail(memberId);
+  Future<MemberDetail?> getMemberDetail({
+    required String groupId,
+    required String memberId,
+  }) => MockMembersRepository(
+    latency: Duration.zero,
+  ).getMemberDetail(groupId: groupId, memberId: memberId);
 }
 
 Widget _buildMembersScreen({
   MembersRepository? repository,
+  List<Override>? authOverrides,
   ThemeData? theme,
   double textScaleFactor = 1.0,
   Size surfaceSize = const Size(390, 844),
 }) {
   return ProviderScope(
     overrides: [
+      ...authOverrides ?? testAuthOverrides(),
       if (repository != null)
         membersRepositoryProvider.overrideWithValue(repository),
     ],
@@ -90,9 +103,9 @@ void main() {
       expect(find.text('4 members'), findsNothing);
 
       // Complete future with default roster
-      final defaultMembers = await const MockMembersRepository(
+      final defaultMembers = await MockMembersRepository(
         latency: Duration.zero,
-      ).getMembers();
+      ).getMembers(groupId: 'g1');
       fakeRepo.completer.complete(defaultMembers);
 
       await tester.pumpAndSettle();
@@ -152,7 +165,7 @@ void main() {
     testWidgets('pull to refresh triggers data reload', (
       WidgetTester tester,
     ) async {
-      const repo = MockMembersRepository(latency: Duration.zero);
+      final repo = MockMembersRepository(latency: Duration.zero);
 
       await tester.pumpWidget(_buildMembersScreen(repository: repo));
       await tester.pumpAndSettle();
@@ -197,8 +210,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...testAuthOverrides(),
             membersRepositoryProvider.overrideWithValue(
-              const MockMembersRepository(latency: Duration.zero),
+              MockMembersRepository(latency: Duration.zero),
             ),
           ],
           child: MaterialApp.router(routerConfig: router),
@@ -213,6 +227,27 @@ void main() {
       // Verifies navigation to detail screen with memberId 'm1'
       expect(find.text('Detail for m1'), findsOneWidget);
     });
+
+    testWidgets(
+      'shows friendly error state when GroupAccessException is thrown',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _buildMembersScreen(
+            authOverrides: testAuthOverrides(restoredUser: kTestUserNoGroup),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorState), findsOneWidget);
+        expect(
+          find.text(
+            "We couldn't load your group's members. Check your connection and try again.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('GroupAccessException'), findsNothing);
+      },
+    );
 
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final themeData = themeMode == ThemeMode.light
@@ -230,7 +265,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildMembersScreen(
-              repository: const MockMembersRepository(latency: Duration.zero),
+              repository: MockMembersRepository(latency: Duration.zero),
               theme: themeData,
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),

@@ -20,19 +20,21 @@ class _CompleterProfileRepository implements ProfileRepository {
   final completer = Completer<UserProfile>();
 
   @override
-  Future<UserProfile> getProfile() => completer.future;
+  Future<UserProfile> getProfile({required String groupId}) => completer.future;
 }
 
 class _FlakyProfileRepository implements ProfileRepository {
   int callCount = 0;
 
   @override
-  Future<UserProfile> getProfile() async {
+  Future<UserProfile> getProfile({required String groupId}) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Network error');
     }
-    return const MockProfileRepository(latency: Duration.zero).getProfile();
+    return MockProfileRepository(
+      latency: Duration.zero,
+    ).getProfile(groupId: groupId);
   }
 }
 
@@ -81,7 +83,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -138,7 +140,7 @@ void main() {
         overrides: [
           ...testAuthOverrides(),
           profileRepositoryProvider.overrideWithValue(
-            const MockProfileRepository(latency: Duration.zero),
+            MockProfileRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -201,7 +203,7 @@ void main() {
           overrides: [
             ...testAuthOverrides(),
             profileRepositoryProvider.overrideWithValue(
-              const MockProfileRepository(latency: Duration.zero),
+              MockProfileRepository(latency: Duration.zero),
             ),
           ],
         );
@@ -247,7 +249,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
           theme: AppTheme.light,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),
@@ -262,7 +264,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
           theme: AppTheme.dark,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),

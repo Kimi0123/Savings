@@ -18,7 +18,7 @@ void main() {
             fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
           ),
           updatesRepositoryProvider.overrideWithValue(
-            const MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -134,7 +134,7 @@ void main() {
             fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
           ),
           updatesRepositoryProvider.overrideWithValue(
-            const MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -159,7 +159,7 @@ void main() {
               fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
             ),
             updatesRepositoryProvider.overrideWithValue(
-              const MockUpdatesRepository(latency: Duration(milliseconds: 50)),
+              MockUpdatesRepository(latency: const Duration(milliseconds: 50)),
             ),
           ],
         );
@@ -221,7 +221,7 @@ class _ThrowingUpdatesRepository implements UpdatesRepository {
   const _ThrowingUpdatesRepository();
 
   @override
-  Future<List<UpdateItem>> getUpdates() async {
+  Future<List<UpdateItem>> getUpdates({required String groupId}) async {
     throw Exception('Failed to load updates');
   }
 }

@@ -11,15 +11,16 @@ import '../../domain/repositories/updates_repository.dart';
 
 /// Provider exposing the active [UpdatesRepository] instance.
 final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
-  return const MockUpdatesRepository();
+  return MockUpdatesRepository();
 });
 
 /// Auto-disposing provider fetching all update items, sorted newest first.
 final updatesProvider = FutureProvider.autoDispose<List<UpdateItem>>((
   ref,
 ) async {
+  final groupId = requireGroupId(ref);
   final repository = ref.watch(updatesRepositoryProvider);
-  return repository.getUpdates();
+  return repository.getUpdates(groupId: groupId);
 }, retry: noAutoRetry);
 
 /// In-memory notifier tracking which update item IDs have been read in this session.

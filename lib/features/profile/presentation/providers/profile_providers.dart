@@ -11,13 +11,14 @@ import '../../domain/repositories/profile_repository.dart';
 
 /// Provider exposing the active [ProfileRepository] instance.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return const MockProfileRepository();
+  return MockProfileRepository();
 });
 
 /// Auto-disposing provider fetching the current user's profile.
 final profileProvider = FutureProvider.autoDispose<UserProfile>((ref) async {
+  final groupId = requireGroupId(ref);
   final repository = ref.watch(profileRepositoryProvider);
-  return repository.getProfile();
+  return repository.getProfile(groupId: groupId);
 }, retry: noAutoRetry);
 
 /// Immutable state class holding per-session notification preferences.

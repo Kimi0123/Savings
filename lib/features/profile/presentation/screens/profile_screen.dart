@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/theme_mode_provider.dart';
@@ -315,6 +317,38 @@ class _GroupCard extends StatelessWidget {
             _GroupRow(label: 'Members', value: '${profile.memberCount}'),
             const Divider(height: AppSpacing.dividerHeight),
             _GroupRow(label: 'Member since', value: memberSinceLabel),
+            const Divider(height: AppSpacing.dividerHeight),
+            Semantics(
+              label: 'Group details',
+              button: true,
+              child: InkWell(
+                onTap: () => context.go(RouteNames.groupDetailsPath),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSpacing.minTapTarget,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Group details',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: AppSpacing.s20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

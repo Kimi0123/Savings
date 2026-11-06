@@ -44,19 +44,19 @@ Widget _buildGuardApp({
           return createRouter(initialLocation: initialLocation, ref: ref);
         }),
       dashboardRepositoryProvider.overrideWithValue(
-        const MockDashboardRepository(latency: Duration.zero),
+        MockDashboardRepository(latency: Duration.zero),
       ),
       membersRepositoryProvider.overrideWithValue(
-        const MockMembersRepository(latency: Duration.zero),
+        MockMembersRepository(latency: Duration.zero),
       ),
       transactionsRepositoryProvider.overrideWithValue(
-        const MockTransactionsRepository(latency: Duration.zero),
+        MockTransactionsRepository(latency: Duration.zero),
       ),
       updatesRepositoryProvider.overrideWithValue(
-        const MockUpdatesRepository(latency: Duration.zero),
+        MockUpdatesRepository(latency: Duration.zero),
       ),
       profileRepositoryProvider.overrideWithValue(
-        const MockProfileRepository(latency: Duration.zero),
+        MockProfileRepository(latency: Duration.zero),
       ),
     ],
     child: const BrokeTravelersApp(),

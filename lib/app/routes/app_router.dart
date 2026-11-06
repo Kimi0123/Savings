@@ -11,6 +11,7 @@ import '../../features/authentication/presentation/screens/register_screen.dart'
 import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
@@ -156,6 +157,13 @@ GoRouter createRouter({
                 name: RouteNames.profile,
                 path: RouteNames.profilePath,
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.groupDetails,
+                    path: 'group',
+                    builder: (context, state) => const GroupDetailsScreen(),
+                  ),
+                ],
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 /// Mock data; replaced by an API-backed repository later.
 library;
 
+import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -15,14 +16,14 @@ class MockMembersRepository implements MembersRepository {
   /// Simulated latency before completing queries.
   final Duration latency;
 
-  /// Optional custom ledger entries for testing; falls back to [kMockDefaultEntries].
-  final List<MockLedgerEntry>? entries;
+  /// In-memory group data map.
+  final Map<String, MockGroupData> groups;
 
   /// Creates a [MockMembersRepository].
-  const MockMembersRepository({
+  MockMembersRepository({
     this.latency = const Duration(milliseconds: 400),
-    this.entries,
-  });
+    Map<String, MockGroupData>? groups,
+  }) : groups = groups ?? kMockGroups;
 
   static PaymentStatus _deriveCurrentPeriodStatus(
     List<MockLedgerEntry> ledger,
@@ -50,14 +51,19 @@ class MockMembersRepository implements MembersRepository {
   }
 
   @override
-  Future<List<GroupMember>> getMembers() async {
+  Future<List<GroupMember>> getMembers({required String groupId}) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
     }
 
-    final ledger = entries ?? kMockDefaultEntries;
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
 
-    return kMockRoster.map((r) {
+    final ledger = groupData.entries;
+
+    return groupData.roster.map((r) {
       final currentStatus = _deriveCurrentPeriodStatus(ledger, r.id);
 
       return GroupMember(
@@ -72,16 +78,26 @@ class MockMembersRepository implements MembersRepository {
   }
 
   @override
-  Future<MemberDetail?> getMemberDetail(String memberId) async {
+  Future<MemberDetail?> getMemberDetail({
+    required String groupId,
+    required String memberId,
+  }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
     }
 
-    final rosterMatches = kMockRoster.where((r) => r.id == memberId).toList();
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
+
+    final rosterMatches = groupData.roster
+        .where((r) => r.id == memberId)
+        .toList();
     if (rosterMatches.isEmpty) return null;
     final rosterMember = rosterMatches.first;
 
-    final ledger = entries ?? kMockDefaultEntries;
+    final ledger = groupData.entries;
 
     // 1. Current period status
     final currentStatus = _deriveCurrentPeriodStatus(ledger, memberId);
