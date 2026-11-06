@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_mark.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/auth_validators.dart';
+import '../auth_error_messages.dart';
 import '../providers/auth_providers.dart';
 
 /// Screen allowing users to sign in with email and password or use demo credentials.
@@ -29,15 +30,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
 
   bool _obscurePassword = true;
   bool _submitting = false;
+  bool _autoValidate = false;
   String? _errorMessage;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -54,8 +60,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     _clearError();
-    if (!_formKey.currentState!.validate()) return;
+    if (!_autoValidate) {
+      setState(() => _autoValidate = true);
+    }
+    if (!_formKey.currentState!.validate()) {
+      if (AuthValidators.validateEmail(_emailController.text) != null) {
+        _emailFocusNode.requestFocus();
+      } else if (AuthValidators.validateLoginPassword(
+            _passwordController.text,
+          ) !=
+          null) {
+        _passwordFocusNode.requestFocus();
+      }
+      return;
+    }
 
     setState(() => _submitting = true);
     try {
@@ -68,7 +88,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // Route guard automatically redirects on authenticated state update.
     } on AuthException catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = e.message);
+        _passwordController.clear();
+        setState(() => _errorMessage = authErrorMessage(e.code));
       }
     } finally {
       if (mounted) {
@@ -94,7 +115,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppMark(size: 48)),
+                  const Center(child: AppMark(size: AppSpacing.appMarkSize)),
                   const SizedBox(height: AppSpacing.s16),
                   Text(
                     'Welcome back',
@@ -114,11 +135,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: AppSpacing.s32),
                   Form(
                     key: _formKey,
+                    autovalidateMode: _autoValidate
+                        ? AutovalidateMode.onUserInteraction
+                        : AutovalidateMode.disabled,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TextFormField(
                           controller: _emailController,
+                          focusNode: _emailFocusNode,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           decoration: const InputDecoration(
                             labelText: 'Email',
                             hintText: 'you@example.com',
@@ -132,7 +159,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: AppSpacing.s16),
                         TextFormField(
                           controller: _passwordController,
+                          focusNode: _passwordFocusNode,
                           obscureText: _obscurePassword,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
                           validator: AuthValidators.validateLoginPassword,
@@ -220,7 +250,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: _submitting
                                 ? null
                                 : _fillDemoCredentials,
-                            icon: const Icon(LucideIcons.sparkles, size: 16),
+                            icon: const Icon(
+                              LucideIcons.sparkles,
+                              size: AppSpacing.s16,
+                            ),
                             label: const Text('Use demo account'),
                           ),
                         ],

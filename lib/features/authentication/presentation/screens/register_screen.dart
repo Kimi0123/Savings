@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_mark.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/auth_validators.dart';
+import '../auth_error_messages.dart';
 import '../providers/auth_providers.dart';
 
 /// Screen allowing new users to create an account with name, email, and password.
@@ -29,10 +30,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _nameFocusNode = FocusNode();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _submitting = false;
+  bool _autoValidate = false;
   String? _errorMessage;
 
   @override
@@ -41,6 +47,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _nameFocusNode.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
@@ -51,8 +61,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     _clearError();
-    if (!_formKey.currentState!.validate()) return;
+    if (!_autoValidate) {
+      setState(() => _autoValidate = true);
+    }
+    if (!_formKey.currentState!.validate()) {
+      if (AuthValidators.validateName(_nameController.text) != null) {
+        _nameFocusNode.requestFocus();
+      } else if (AuthValidators.validateEmail(_emailController.text) != null) {
+        _emailFocusNode.requestFocus();
+      } else if (AuthValidators.validateNewPassword(_passwordController.text) !=
+          null) {
+        _passwordFocusNode.requestFocus();
+      } else if (AuthValidators.validateConfirmPassword(
+            _confirmPasswordController.text,
+            _passwordController.text,
+          ) !=
+          null) {
+        _confirmPasswordFocusNode.requestFocus();
+      }
+      return;
+    }
 
     setState(() => _submitting = true);
     try {
@@ -67,9 +97,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } on AuthException catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.code == AuthErrorCode.emailAlreadyInUse
-              ? 'An account with this email already exists.'
-              : e.message;
+          _errorMessage = authErrorMessage(e.code);
         });
       }
     } finally {
@@ -96,7 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppMark(size: 48)),
+                  const Center(child: AppMark(size: AppSpacing.appMarkSize)),
                   const SizedBox(height: AppSpacing.s16),
                   Text(
                     'Create your account',
@@ -116,11 +144,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: AppSpacing.s32),
                   Form(
                     key: _formKey,
+                    autovalidateMode: _autoValidate
+                        ? AutovalidateMode.onUserInteraction
+                        : AutovalidateMode.disabled,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TextFormField(
                           controller: _nameController,
+                          focusNode: _nameFocusNode,
                           decoration: const InputDecoration(
                             labelText: 'Full name',
                           ),
@@ -132,6 +164,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: AppSpacing.s16),
                         TextFormField(
                           controller: _emailController,
+                          focusNode: _emailFocusNode,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           decoration: const InputDecoration(
                             labelText: 'Email',
                             hintText: 'you@example.com',
@@ -145,7 +180,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: AppSpacing.s16),
                         TextFormField(
                           controller: _passwordController,
+                          focusNode: _passwordFocusNode,
                           obscureText: _obscurePassword,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.newPassword],
                           validator: AuthValidators.validateNewPassword,
@@ -175,7 +213,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: AppSpacing.s16),
                         TextFormField(
                           controller: _confirmPasswordController,
+                          focusNode: _confirmPasswordFocusNode,
                           obscureText: _obscureConfirmPassword,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           textInputAction: TextInputAction.done,
                           validator: (v) =>
                               AuthValidators.validateConfirmPassword(

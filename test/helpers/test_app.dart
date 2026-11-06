@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/src/internals.dart' show Override;
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'package:broke_travelers/core/mock/mock_auth_data.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';

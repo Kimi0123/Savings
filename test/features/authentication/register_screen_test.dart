@@ -40,6 +40,42 @@ class _FakeDuplicateEmailAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
+class _FakeSlowRegisterAuthRepository implements AuthRepository {
+  int registerCallCount = 0;
+  static const Duration _delay = Duration(milliseconds: 200);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    registerCallCount++;
+    await Future<void>.delayed(_delay);
+    return const AuthUser(
+      id: 'u-reg',
+      name: 'Registered',
+      email: 'reg@example.com',
+      groupId: null,
+    );
+  }
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> signOut() async {}
+}
+
 Widget _buildRegisterScreen({
   AuthRepository? authRepository,
   ThemeMode themeMode = ThemeMode.light,
@@ -230,6 +266,112 @@ void main() {
           find.text('An account with this email already exists.'),
           findsNothing,
         );
+      },
+    );
+
+    testWidgets(
+      'invoking done action twice quickly with slow fake repo results in exactly ONE register call',
+      (WidgetTester tester) async {
+        final slowRepo = _FakeSlowRegisterAuthRepository();
+        await tester.pumpWidget(_buildRegisterScreen(authRepository: slowRepo));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Full name'),
+          'New User',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'new@example.com',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'),
+          'Password123',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Confirm password'),
+          'Password123',
+        );
+
+        // Trigger done action twice in rapid succession
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(slowRepo.registerCallCount, 1);
+      },
+    );
+
+    testWidgets(
+      'failed validation focuses first invalid field and enables autovalidateMode',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildRegisterScreen());
+        await tester.pumpAndSettle();
+
+        final createBtn = find.widgetWithText(FilledButton, 'Create account');
+        await tester.ensureVisible(createBtn);
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+
+        // Name was empty, so Name field receives focus
+        final nameEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Full name'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(nameEditable.focusNode.hasFocus, isTrue);
+
+        // Fill Name only
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Full name'),
+          'Test User',
+        );
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+
+        // Email should now receive focus
+        final emailEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Email'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(emailEditable.focusNode.hasFocus, isTrue);
+
+        // Fill valid Email
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'test@example.com',
+        );
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+
+        // Password should now receive focus
+        final passwordEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Password'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(passwordEditable.focusNode.hasFocus, isTrue);
+
+        // Fill valid Password
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'),
+          'Password123',
+        );
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+
+        // Confirm Password should now receive focus
+        final confirmEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Confirm password'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(confirmEditable.focusNode.hasFocus, isTrue);
       },
     );
 

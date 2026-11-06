@@ -6,14 +6,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_semantic_colors.dart';
+import '../../app/theme/app_spacing.dart';
 
 /// Reusable brand mark rendering the compass logo in a tinted circular container.
 class AppMark extends StatelessWidget {
-  /// Diameter of the container. Defaults to 48.0.
+  /// Diameter of the container. Defaults to [AppSpacing.appMarkSize].
   final double size;
 
   /// Creates a const [AppMark].
-  const AppMark({super.key, this.size = 48.0});
+  const AppMark({super.key, this.size = AppSpacing.appMarkSize});
 
   @override
   Widget build(BuildContext context) {

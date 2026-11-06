@@ -27,18 +27,30 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _emailFocusNode = FocusNode();
 
   bool _submitting = false;
   bool _submitted = false;
+  bool _autoValidate = false;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _emailFocusNode.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_submitting) return;
+    if (!_autoValidate) {
+      setState(() => _autoValidate = true);
+    }
+    if (!_formKey.currentState!.validate()) {
+      if (AuthValidators.validateEmail(_emailController.text) != null) {
+        _emailFocusNode.requestFocus();
+      }
+      return;
+    }
 
     setState(() => _submitting = true);
     try {
@@ -84,6 +96,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget _buildRequestForm(ThemeData theme) {
     return Form(
       key: _formKey,
+      autovalidateMode: _autoValidate
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,6 +113,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           const SizedBox(height: AppSpacing.s24),
           TextFormField(
             controller: _emailController,
+            focusNode: _emailFocusNode,
+            autocorrect: false,
+            enableSuggestions: false,
             decoration: const InputDecoration(
               labelText: 'Email',
               hintText: 'you@example.com',

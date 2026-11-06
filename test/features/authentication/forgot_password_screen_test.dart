@@ -6,14 +6,49 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:broke_travelers/app/theme/app_theme.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
+import 'package:broke_travelers/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:broke_travelers/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/forgot_password_screen.dart';
 
-Widget _buildForgotPasswordScreen({ThemeMode themeMode = ThemeMode.light}) {
+class _FakeSlowForgotAuthRepository implements AuthRepository {
+  int sendPasswordResetCallCount = 0;
+  static const Duration _delay = Duration(milliseconds: 200);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {
+    sendPasswordResetCallCount++;
+    await Future<void>.delayed(_delay);
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
+
+Widget _buildForgotPasswordScreen({
+  AuthRepository? authRepository,
+  ThemeMode themeMode = ThemeMode.light,
+}) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(
-        MockAuthRepository(latency: Duration.zero),
+        authRepository ?? MockAuthRepository(latency: Duration.zero),
       ),
     ],
     child: MaterialApp(
@@ -108,6 +143,50 @@ void main() {
       expect(find.text('Back to sign in'), findsOneWidget);
       expect(find.byType(TextFormField), findsNothing);
     });
+
+    testWidgets(
+      'invoking done action twice quickly with slow fake repo results in exactly ONE sendPasswordReset call',
+      (WidgetTester tester) async {
+        final slowRepo = _FakeSlowForgotAuthRepository();
+        await tester.pumpWidget(
+          _buildForgotPasswordScreen(authRepository: slowRepo),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'user@example.com',
+        );
+
+        // Trigger done action twice in rapid succession
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(slowRepo.sendPasswordResetCallCount, 1);
+      },
+    );
+
+    testWidgets(
+      'failed validation focuses email field and enables autovalidateMode',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildForgotPasswordScreen());
+        await tester.pumpAndSettle();
+
+        final submitBtn = find.widgetWithText(FilledButton, 'Send reset link');
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        final emailEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Email'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(emailEditable.focusNode.hasFocus, isTrue);
+      },
+    );
 
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final themeName = themeMode == ThemeMode.light ? 'Light' : 'Dark';

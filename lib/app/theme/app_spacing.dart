@@ -111,4 +111,7 @@ abstract final class AppSpacing {
 
   /// Maximum content width for authentication screens and forms.
   static const double authContentMaxWidth = 480.0;
+
+  /// Diameter of the [AppMark] brand icon widget.
+  static const double appMarkSize = 48.0;
 }

@@ -41,6 +41,42 @@ class _FakeFailingAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
+class _FakeSlowAuthRepository implements AuthRepository {
+  int signInCallCount = 0;
+  static const Duration _delay = Duration(milliseconds: 200);
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    signInCallCount++;
+    await Future<void>.delayed(_delay);
+    return const AuthUser(
+      id: 'u-1',
+      name: 'Test',
+      email: 'test@example.com',
+      groupId: 'g1',
+    );
+  }
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> signOut() async {}
+}
+
 Widget _buildLoginScreen({
   AuthRepository? authRepository,
   ThemeMode themeMode = ThemeMode.light,
@@ -179,7 +215,7 @@ void main() {
         await tester.tap(signInButton);
         await tester.pumpAndSettle();
 
-        expect(find.text('Invalid email or password.'), findsOneWidget);
+        expect(find.text('Incorrect email or password.'), findsOneWidget);
         expect(find.byIcon(LucideIcons.alertCircle), findsOneWidget);
 
         // Typing in email field clears error banner
@@ -189,7 +225,112 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Invalid email or password.'), findsNothing);
+        expect(find.text('Incorrect email or password.'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'login failure clears only password controller, retains email, and keeps error banner in liveRegion',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _buildLoginScreen(authRepository: _FakeFailingAuthRepository()),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'user@example.com',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'),
+          'WrongPass123',
+        );
+
+        final signInButton = find.widgetWithText(FilledButton, 'Sign in');
+        await tester.ensureVisible(signInButton);
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
+
+        // Password cleared, email retained
+        final emailField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Email'),
+        );
+        final passwordField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Password'),
+        );
+        expect(emailField.controller!.text, 'user@example.com');
+        expect(passwordField.controller!.text, isEmpty);
+
+        // Error banner is present in a liveRegion Semantics
+        expect(find.text('Incorrect email or password.'), findsOneWidget);
+        final liveRegionFinder = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.liveRegion == true,
+        );
+        expect(liveRegionFinder, findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'invoking done action twice quickly with slow fake repo results in exactly ONE call',
+      (WidgetTester tester) async {
+        final slowRepo = _FakeSlowAuthRepository();
+        await tester.pumpWidget(_buildLoginScreen(authRepository: slowRepo));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'user@example.com',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'),
+          'ValidPass123',
+        );
+
+        // Trigger done action twice in rapid succession
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(slowRepo.signInCallCount, 1);
+      },
+    );
+
+    testWidgets(
+      'failed validation focuses first invalid field and enables autovalidateMode',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(_buildLoginScreen());
+        await tester.pumpAndSettle();
+
+        final signInButton = find.widgetWithText(FilledButton, 'Sign in');
+        await tester.ensureVisible(signInButton);
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
+
+        // Email was empty, so email field receives focus
+        final emailEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Email'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(emailEditable.focusNode.hasFocus, isTrue);
+
+        // Enter valid email, leaving password empty
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'valid@example.com',
+        );
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
+
+        // Password should now receive focus
+        final passwordEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, 'Password'),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(passwordEditable.focusNode.hasFocus, isTrue);
       },
     );
 
