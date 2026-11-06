@@ -76,17 +76,29 @@ void main() {
         await members.getMemberDetail(groupId: 'g2', memberId: 'm4'),
         isNull,
       );
+      expect(
+        await members.getMemberDetail(groupId: 'g1', memberId: 'g2m1'),
+        isNull,
+      );
       expect(await transactions.getTransactions(groupId: 'g2'), isEmpty);
       expect(
         await transactions.getTransaction(groupId: 'g2', transactionId: 'e14'),
         isNull,
       );
-      expect(
-        (await updates.getUpdates(
-          groupId: 'g2',
-        )).every((item) => !item.body.contains('Himalayan Crew')),
-        isTrue,
-      );
+      final g2Updates = await updates.getUpdates(groupId: 'g2');
+      expect(g2Updates.map((item) => item.id), ['u2']);
+      expect(g2Updates.map((item) => item.title), ['Contributions due 12 Nov']);
+      for (final update in g2Updates) {
+        for (final forbidden in [
+          'Hari',
+          'Himalayan Crew',
+          'NPR 500',
+          'NPR 100',
+        ]) {
+          expect(update.title, isNot(contains(forbidden)));
+          expect(update.body, isNot(contains(forbidden)));
+        }
+      }
       expect(
         (await profile.getProfile(groupId: 'g2')).groupName,
         'Pokhara Walkers',

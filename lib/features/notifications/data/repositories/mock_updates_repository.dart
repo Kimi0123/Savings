@@ -123,19 +123,23 @@ class MockUpdatesRepository implements UpdatesRepository {
       );
     }
 
-    // 5. Welcome update (u5)
-    final monthlyContribution = Money.paisa(groupData.expectedPaisa).formatted;
-    items.add(
-      UpdateItem(
-        id: 'u5',
-        kind: UpdateKind.announcement,
-        title: 'Welcome to ${groupData.name}',
-        body:
-            'Monthly contribution is $monthlyContribution, due on the ${formatDayOrdinal(groupData.dueDay)} of each month.',
-        createdAt: groupData.createdAt,
-        isRead: true,
-      ),
-    );
+    // 5. Welcome update (u5) is available after the group has activity.
+    if (groupData.entries.isNotEmpty) {
+      final monthlyContribution = Money.paisa(
+        groupData.expectedPaisa,
+      ).formatted;
+      items.add(
+        UpdateItem(
+          id: 'u5',
+          kind: UpdateKind.announcement,
+          title: 'Welcome to ${groupData.name}',
+          body:
+              'Monthly contribution is $monthlyContribution, due on the ${formatDayOrdinal(groupData.dueDay)} of each month.',
+          createdAt: groupData.createdAt,
+          isRead: true,
+        ),
+      );
+    }
 
     return items;
   }

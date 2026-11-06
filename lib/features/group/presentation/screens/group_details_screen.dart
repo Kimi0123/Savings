@@ -7,6 +7,7 @@ import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/utils/day_ordinal.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../members/presentation/widgets/role_chip.dart';
+import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../domain/entities/group.dart';
 import '../providers/group_providers.dart';
@@ -53,13 +54,8 @@ class GroupDetailsScreen extends ConsumerWidget {
               );
             },
           ),
-          data: (group) => _GroupDetailsContent(
-            group: group,
-            roles: switch (profileAsync) {
-              AsyncData(:final value) => value.roles,
-              _ => const <GroupRole>{},
-            },
-          ),
+          data: (group) =>
+              _GroupDetailsContent(group: group, profileAsync: profileAsync),
         ),
       ),
     );
@@ -68,9 +64,9 @@ class GroupDetailsScreen extends ConsumerWidget {
 
 class _GroupDetailsContent extends StatelessWidget {
   final Group group;
-  final Set<GroupRole> roles;
+  final AsyncValue<UserProfile> profileAsync;
 
-  const _GroupDetailsContent({required this.group, required this.roles});
+  const _GroupDetailsContent({required this.group, required this.profileAsync});
 
   @override
   Widget build(BuildContext context) {
@@ -133,33 +129,84 @@ class _GroupDetailsContent extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s16),
 
-        // ── 3. Your Roles Card ─────────────────────────────────────────
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Your role', style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.s8),
-                if (roles.isEmpty)
-                  Text(
-                    'No roles assigned',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: AppSpacing.s8,
-                    runSpacing: AppSpacing.s8,
-                    children: [for (final role in roles) RoleChip(role: role)],
-                  ),
-              ],
-            ),
-          ),
+        profileAsync.when(
+          data: (profile) => _RolesCard(roles: profile.roles),
+          loading: _RolesSkeleton.new,
+          error: (_, _) => const SizedBox.shrink(),
         ),
       ],
+    );
+  }
+}
+
+class _RolesCard extends StatelessWidget {
+  final Set<GroupRole> roles;
+
+  const _RolesCard({required this.roles});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Your role', style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.s8),
+            if (roles.isEmpty)
+              Text(
+                'No roles assigned',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              Wrap(
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s8,
+                children: [for (final role in roles) RoleChip(role: role)],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RolesSkeleton extends StatelessWidget {
+  const _RolesSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = Theme.of(context).colorScheme.surfaceContainer;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: AppSpacing.s16,
+              width: AppSpacing.skeletonTextWidthShort,
+              decoration: BoxDecoration(
+                color: baseColor,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            Container(
+              height: AppSpacing.chipMinHeight,
+              width: AppSpacing.skeletonChipWidth,
+              decoration: BoxDecoration(
+                color: baseColor,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
