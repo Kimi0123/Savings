@@ -79,7 +79,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // Table of 13 canonical screens to verify (7 main + 6 auth/setup)
+  // Table of 16 canonical screens to verify.
   final screens = [
     (
       name: 'Splash',
@@ -114,7 +114,13 @@ void main() {
     (
       name: 'Group setup',
       route: RouteNames.groupSetupPath,
-      title: 'Group Setup',
+      title: 'Set up your group',
+      auth: const AuthState.authenticated(kTestUserNoGroup),
+    ),
+    (
+      name: 'Create group',
+      route: RouteNames.createGroupPath,
+      title: 'Create a group',
       auth: const AuthState.authenticated(kTestUserNoGroup),
     ),
     (
@@ -181,7 +187,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 14 screens x 2 themes x 2 surfaces x 2 text scales = 112 matrix cases
+  // 15 screens x 2 themes x 2 surfaces x 2 text scales = 120 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -234,7 +240,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 14 screens x 2 themes at 360x640, text scale 1.0 = 28 guideline evaluations
+  // 15 screens x 2 themes at 360x640, text scale 1.0 = 30 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
