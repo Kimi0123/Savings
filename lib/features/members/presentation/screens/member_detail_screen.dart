@@ -236,7 +236,9 @@ class _SummaryCard extends StatelessWidget {
             // Current period status
             LayoutBuilder(
               builder: (context, constraints) {
-                final stack = isLargeText || constraints.maxWidth < 320;
+                final stack =
+                    isLargeText ||
+                    constraints.maxWidth < AppSpacing.compactWidthBreakpoint;
                 if (stack) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

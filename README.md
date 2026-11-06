@@ -6,16 +6,17 @@ Broke Travelers is an immutable financial ledger and group transparency tool. It
 
 ## Status
 
-Phase 2 Complete: Full offline mock-data client interface across all five primary tabs with verified accessibility, deterministic routing, and zero runtime backend dependencies.
+Phase 2 Complete: Full offline mock-data client interface across all five primary tabs with verified accessibility, deterministic routing, and zero runtime backend dependencies. All data is local mock data and nothing is persisted or sent anywhere.
 
 ## Tech Stack
 
-- Flutter 3.29.0 / Dart 3.7.0
-- State Management: Flutter Riverpod 3 (NotifierProvider, FutureProvider, ProviderScope)
-- Navigation: GoRouter with StatefulShellRoute.indexedStack
-- Icons: Lucide Icons Flutter
-- Typography: Google Fonts (Inter) with offline fallbacks for automated testing
-- Formatting: Intl (DateFormat, NumberFormat)
+- Flutter 3.44.0 / Dart 3.12.0
+- State Management: Flutter Riverpod 3.4.3 (NotifierProvider, FutureProvider, ProviderScope)
+- Navigation: GoRouter 17.5.0 with StatefulShellRoute.indexedStack
+- Icons: Lucide Icons Flutter 4.0.2
+- Typography: Google Fonts 8.2.1 (Inter) with offline fallbacks for automated testing
+- Formatting: Intl 0.20.2 (DateFormat, NumberFormat)
+- Charts: fl_chart 1.3.0
 
 ## How to Run
 
@@ -64,5 +65,14 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 
 - Phase 1: Core domain models, Money value object, mock data, and baseline architecture [DONE]
 - Phase 2: Full interactive UI, 5 primary tabs, navigation shell, and accessibility hardening [DONE]
-- Phase 3: Backend service integration, authentication, and live synchronization [PLANNED]
-- Phase 4: Production hardening, offline persistence, and deployment [PLANNED]
+- Phase 3: Authentication, user accounts, and session management [PLANNED]
+- Phase 4: Backend API integration and live data synchronization [PLANNED]
+- Phase 5: Offline persistence and conflict resolution [PLANNED]
+- Phase 6: Notifications, push delivery, and background sync [PLANNED]
+- Phase 7: Production hardening, performance profiling, and store deployment [PLANNED]
+
+## Known Limitations
+
+- No authentication or server-side persistence. All state resets on app restart.
+- Notification read state is held in memory via Riverpod and is not persisted across sessions.
+- Activity screen and Home recent-activity models are separate mock data structures; they will be consolidated into a single source of truth in a future phase.

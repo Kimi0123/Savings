@@ -473,16 +473,12 @@ void main() {
       await tester.pumpWidget(_buildApp());
       await tester.pumpAndSettle();
 
-      // A5: Verify merged destination semantics label via tester.getSemantics.
-      // Flutter's NavigationBar wraps each destination in MergeSemantics, which
-      // merges icon label + Text('Updates') + tabLabel. The merged node label
-      // is "Updates, 2 unread\nUpdates\nTab 4 of 5". This is a known framework
-      // behavior: the icon's Semantics(label: ..., excludeSemantics: true)
-      // correctly suppresses the icon's children, but the sibling Text('Updates')
-      // in _NavigationBarDestinationLayout still contributes to the merged node.
-      // The critical information ("Updates, 2 unread") is present and announced
-      // first. No simple public API can suppress the sibling text label without a
-      // custom NavigationBar implementation.
+      // The Semantics(label: '$unreadCount unread', excludeSemantics: true) on
+      // the badged icon suppresses the icon's widget children and contributes
+      // only "$n unread" to the merged destination node. The NavigationBar adds
+      // the destination's label text ("Updates") and the tab index. The merged
+      // node label must therefore contain "2 unread" and contain "Updates"
+      // exactly once — confirming there is no duplication.
       final handle = tester.ensureSemantics();
       final mergedLabel = tester
           .getSemantics(
@@ -492,8 +488,14 @@ void main() {
             ),
           )
           .label;
-      expect(mergedLabel, contains('Updates, 2 unread'));
+      expect(mergedLabel, contains('2 unread'));
       expect(mergedLabel, contains('Tab 4 of 5'));
+      // "Updates" must appear exactly once in the merged label.
+      expect(
+        'Updates'.allMatches(mergedLabel).length,
+        equals(1),
+        reason: 'merged destination label must contain "Updates" exactly once',
+      );
       handle.dispose();
     });
 
@@ -505,7 +507,7 @@ void main() {
 
       expect(
         find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Updates, 2 unread',
+          (w) => w is Semantics && w.properties.label == '2 unread',
         ),
         findsOneWidget,
       );
@@ -533,7 +535,7 @@ void main() {
       );
       expect(
         find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Updates, 2 unread',
+          (w) => w is Semantics && w.properties.label == '2 unread',
         ),
         findsNothing,
       );
@@ -565,51 +567,47 @@ void main() {
         ),
         findsNothing,
       );
-      expect(
-        find.bySemanticsLabel(RegExp(r'Updates, .* unread')),
-        findsNothing,
-      );
+      expect(find.bySemanticsLabel(RegExp(r'\d+ unread')), findsNothing);
     });
 
-    testWidgets(
-      'count 12 displays "9+" label and "Updates, 12 unread" Semantics',
-      (WidgetTester tester) async {
-        final twelveUnread = List.generate(
-          12,
-          (i) => UpdateItem(
-            id: 'u$i',
-            kind: UpdateKind.announcement,
-            title: 'Update $i',
-            body: 'Body $i',
-            createdAt: DateTime(2026, 11, 1).add(Duration(minutes: i)),
-            isRead: false,
-          ),
-        );
+    testWidgets('count 12 displays "9+" label and "12 unread" Semantics', (
+      WidgetTester tester,
+    ) async {
+      final twelveUnread = List.generate(
+        12,
+        (i) => UpdateItem(
+          id: 'u$i',
+          kind: UpdateKind.announcement,
+          title: 'Update $i',
+          body: 'Body $i',
+          createdAt: DateTime(2026, 11, 1).add(Duration(minutes: i)),
+          isRead: false,
+        ),
+      );
 
-        final repo = MockUpdatesRepository(
-          latency: Duration.zero,
-          updates: twelveUnread,
-        );
+      final repo = MockUpdatesRepository(
+        latency: Duration.zero,
+        updates: twelveUnread,
+      );
 
-        await tester.pumpWidget(_buildApp(updatesRepo: repo));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp(updatesRepo: repo));
+      await tester.pumpAndSettle();
 
-        // Badge label shows "9+"
-        expect(
-          find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text('9+'),
-          ),
-          findsOneWidget,
-        );
-        // Semantics label announces the real count: 12
-        expect(
-          find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label == 'Updates, 12 unread',
-          ),
-          findsOneWidget,
-        );
-      },
-    );
+      // Badge label shows "9+"
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('9+'),
+        ),
+        findsOneWidget,
+      );
+      // Semantics label announces the real count: 12
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == '12 unread',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -140,7 +140,9 @@ class _MemberRow extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final stackStatus = isLargeText || constraints.maxWidth < 300;
+                final stackStatus =
+                    isLargeText ||
+                    constraints.maxWidth < AppSpacing.compactWidthBreakpoint;
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [

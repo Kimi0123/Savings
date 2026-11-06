@@ -96,4 +96,13 @@ abstract final class AppSpacing {
 
   /// Text scale factor threshold at which row trailing elements wrap vertically.
   static const double textScaleAdaptiveThreshold = 1.3;
+
+  /// Width below which a row's trailing status chip stacks below the main
+  /// content instead of sitting inline on the trailing edge. Both
+  /// [MembersScreen] and [MemberDetailScreen] use this single constant so the
+  /// two screens behave consistently. At 360 px viewport width the padded
+  /// content area is 328 px (above threshold, chip stays inline); at 320 px it
+  /// is 288 px (below threshold, chip stacks). The former `< 300` literal in
+  /// MembersScreen was raised to 320 so both screens share the same breakpoint.
+  static const double compactWidthBreakpoint = 320.0;
 }

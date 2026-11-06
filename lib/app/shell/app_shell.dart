@@ -65,7 +65,7 @@ class AppShell extends ConsumerWidget {
             NavigationDestination(
               icon: unreadCount > 0
                   ? Semantics(
-                      label: 'Updates, $unreadCount unread',
+                      label: '$unreadCount unread',
                       excludeSemantics: true,
                       child: Badge(
                         label: Text(_badgeLabel(unreadCount)),
