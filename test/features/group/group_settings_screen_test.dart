@@ -6,6 +6,8 @@ import 'package:broke_travelers/app/theme/app_theme.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
 import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/group/presentation/screens/group_settings_screen.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -19,6 +21,9 @@ void main() {
           ...testAuthOverrides(),
           groupsRepositoryProvider.overrideWithValue(
             MockGroupsRepository(latency: Duration.zero),
+          ),
+          profileRepositoryProvider.overrideWithValue(
+            MockProfileRepository(latency: Duration.zero),
           ),
         ],
         child: MaterialApp(
