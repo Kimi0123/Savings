@@ -156,7 +156,13 @@ void main() {
       expect(prefs.paymentVerification, isTrue);
 
       // Tap Announcements switch
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Announcements'));
+      final announcements = find.widgetWithText(
+        SwitchListTile,
+        'Announcements',
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(announcements);
       await tester.pumpAndSettle();
 
       prefs = container.read(notificationPreferencesProvider);

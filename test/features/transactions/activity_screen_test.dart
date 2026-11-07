@@ -335,7 +335,7 @@ void main() {
         expect(find.byType(AppErrorState), findsOneWidget);
         expect(
           find.text(
-            'We couldn\'t load activity. Check your connection and try again.',
+            "We couldn't load your group's activity. Check your connection and try again.",
           ),
           findsOneWidget,
         );

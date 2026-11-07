@@ -12,6 +12,8 @@ import 'package:broke_travelers/features/transactions/presentation/screens/trans
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _FlakyDetailRepository implements TransactionsRepository {
   int callCount = 0;
 
@@ -45,6 +47,7 @@ Widget _buildDetailScreen({
 }) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       if (repository != null)
         transactionsRepositoryProvider.overrideWithValue(repository),
     ],
