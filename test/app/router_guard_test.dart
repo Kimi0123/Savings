@@ -10,7 +10,7 @@ import 'package:broke_travelers/features/authentication/data/repositories/mock_a
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/forgot_password_screen.dart';
-import 'package:broke_travelers/features/authentication/presentation/screens/group_setup_screen.dart';
+import 'package:broke_travelers/features/group/presentation/screens/group_setup_screen.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/login_screen.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/register_screen.dart';
 import 'package:broke_travelers/features/authentication/presentation/screens/welcome_screen.dart';
@@ -152,7 +152,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(GroupSetupScreen), findsOneWidget);
-        expect(find.text('You are not in a group yet'), findsOneWidget);
+        expect(find.text('Create a group'), findsOneWidget);
       },
     );
 
