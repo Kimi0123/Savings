@@ -54,4 +54,6 @@ abstract final class RouteNames {
   static const String groupDetailsPath = '/profile/group';
   static const String groupInvitations = 'group-invitations';
   static const String groupInvitationsPath = '/profile/group/invitations';
+  static const String groupSettings = 'group-settings';
+  static const String groupSettingsPath = '/profile/group/settings';
 }

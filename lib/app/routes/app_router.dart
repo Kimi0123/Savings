@@ -15,6 +15,7 @@ import '../../features/group/presentation/screens/group_setup_screen.dart';
 import '../../features/group/presentation/screens/create_group_screen.dart';
 import '../../features/group/presentation/screens/join_group_screen.dart';
 import '../../features/group/presentation/screens/invitations_screen.dart';
+import '../../features/group/presentation/screens/group_settings_screen.dart';
 import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
@@ -182,6 +183,12 @@ GoRouter createRouter({
                         name: RouteNames.groupInvitations,
                         path: 'invitations',
                         builder: (context, state) => const InvitationsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.groupSettings,
+                        path: 'settings',
+                        builder: (context, state) =>
+                            const GroupSettingsScreen(),
                       ),
                     ],
                   ),

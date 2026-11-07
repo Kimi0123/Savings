@@ -143,6 +143,12 @@ class _GroupDetailsContent extends StatelessWidget {
                   minTileHeight: AppSpacing.minTapTarget,
                   onTap: () => context.push(RouteNames.groupInvitationsPath),
                 ),
+                ListTile(
+                  title: const Text('Edit group settings'),
+                  trailing: const Icon(Icons.chevron_right),
+                  minTileHeight: AppSpacing.minTapTarget,
+                  onTap: () => context.push(RouteNames.groupSettingsPath),
+                ),
               ],
             ],
           ),
