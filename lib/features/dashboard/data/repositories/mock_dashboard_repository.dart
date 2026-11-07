@@ -136,7 +136,11 @@ class MockDashboardRepository implements DashboardRepository {
     final novOutstanding = activeMembers
         .where((m) => m.status != PaymentStatus.verified)
         .length;
-    final dueDate = DateTime(2026, 11, groupData.dueDay);
+    final dueDate = DateTime(
+      kMockPeriodStart.year,
+      kMockPeriodStart.month,
+      groupData.dueDay,
+    );
     final upcomingDeadlines = [
       UpcomingDeadline(
         title: 'November contributions',
@@ -145,7 +149,11 @@ class MockDashboardRepository implements DashboardRepository {
       ),
       UpcomingDeadline(
         title: 'December contributions',
-        dueDate: DateTime(2026, 12, groupData.dueDay),
+        dueDate: DateTime(
+          kMockPeriodStart.year,
+          kMockPeriodStart.month + 1,
+          groupData.dueDay,
+        ),
         outstandingMemberCount: roster.length,
       ),
     ];

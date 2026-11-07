@@ -43,6 +43,19 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
           onRetry: () => ref.invalidate(groupProvider),
         ),
         data: (group) {
+          if (profile.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (profile.hasError) {
+            return AppErrorState(
+              message:
+                  "We couldn't load your group. Check your connection and try again.",
+              onRetry: () {
+                ref.invalidate(groupProvider);
+                ref.invalidate(profileProvider);
+              },
+            );
+          }
           if (profile.asData?.value.roles.contains(GroupRole.owner) != true) {
             return const Center(
               child: Text("You can't change this group's settings."),
