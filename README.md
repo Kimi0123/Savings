@@ -86,6 +86,10 @@ Authentication is currently implemented via an in-memory mock repository (`MockA
 
 Owners can create and revoke single-use invitation credentials. Invitations expire after seven days; invalid, expired, revoked, and used credentials share the same response. The mock enforces owner-only invitation management and lockout after repeated failed attempts; a future server must enforce these rules authoritatively. The seeded Himalayan Crew demo invitation is `HIMA2345`.
 
+## Group settings (Mock)
+
+Owners can rename a group and change its monthly due day. The mock store records each changed field as an audit entry. Monthly contribution is not editable until Phase 4 provides a versioned effective-from schedule, so historical ledger amounts are never silently rewritten.
+
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.

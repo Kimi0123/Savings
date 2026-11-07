@@ -34,3 +34,5 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - No print() in lib/.
 - Invitation codes are credentials: never log them or put them in exceptions, and keep invalid/expired/revoked/used responses indistinguishable.
 - Owner-only operations throw PermissionDeniedException in mocks; unknown/foreign groups throw GroupAccessException.
+- Mock stores deep-copy seed data; seed lists are unmodifiable. Never mutate global kMock* data.
+- Never silently rewrite financial history: configuration changes that affect money need an effective-from schedule.
