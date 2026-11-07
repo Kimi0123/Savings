@@ -16,6 +16,12 @@ import '../../helpers/test_app.dart';
 
 class _FailingGroupsRepository implements GroupsRepository {
   @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) => Future<Group>.error(Exception('unexpected'));
+  @override
   Future<Group> createGroup({
     required String name,
     required Money monthlyContribution,
@@ -41,6 +47,12 @@ class _ScriptedGroupsRepository implements GroupsRepository {
   int createCalls = 0;
 
   _ScriptedGroupsRepository(this.responses);
+  @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) => Future<Group>.error(Exception('unexpected'));
 
   @override
   Future<Group> createGroup({

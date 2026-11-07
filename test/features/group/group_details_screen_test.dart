@@ -35,6 +35,12 @@ class _ThrowingProfileRepository implements ProfileRepository {
 class _FlakyGroupsRepository implements GroupsRepository {
   var calls = 0;
   @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) => throw UnimplementedError();
+  @override
   Future<Group> getGroup({required String groupId}) async {
     calls++;
     if (calls == 1) throw Exception('offline');
@@ -54,6 +60,12 @@ class _FlakyGroupsRepository implements GroupsRepository {
 class _CompleterGroupsRepository implements GroupsRepository {
   final completer = Completer<Group>();
   @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) => throw UnimplementedError();
+  @override
   Future<Group> getGroup({required String groupId}) => completer.future;
   @override
   Future<Group> createGroup({
@@ -64,6 +76,12 @@ class _CompleterGroupsRepository implements GroupsRepository {
 }
 
 class _DeniedGroupsRepository implements GroupsRepository {
+  @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) => throw UnimplementedError();
   @override
   Future<Group> getGroup({required String groupId}) =>
       Future<Group>.error(const GroupAccessException());

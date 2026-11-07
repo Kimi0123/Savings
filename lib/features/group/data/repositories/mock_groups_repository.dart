@@ -1,10 +1,13 @@
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/group_creation_exception.dart';
+import '../../../../core/error/group_validation_exception.dart';
+import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/mock/mock_group_store.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/models/money.dart';
 import '../../domain/entities/group.dart';
+import '../../domain/group_validators.dart';
 import '../../../authentication/domain/entities/auth_user.dart';
 import '../../domain/repositories/groups_repository.dart';
 
@@ -96,5 +99,69 @@ class MockGroupsRepository implements GroupsRepository {
       createdAt: createdAt,
       memberCount: 1,
     );
+  }
+
+  @override
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  }) async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
+    final user = currentUser?.call();
+    final groupStore = store;
+    final data = groups[groupId];
+    if (user == null || groupStore == null || data == null) {
+      throw const GroupAccessException();
+    }
+    final matchingMembers = data.roster
+        .where((member) => member.userId == user.id)
+        .toList();
+    if (matchingMembers.isEmpty) {
+      throw const GroupAccessException();
+    }
+    if (!matchingMembers.single.roles.contains(GroupRole.owner)) {
+      throw const PermissionDeniedException();
+    }
+    final trimmedName = name.trim();
+    if (validateGroupName(trimmedName) != null ||
+        validateDueDay(dueDay) != null) {
+      throw const GroupValidationException();
+    }
+    if (trimmedName == data.name && dueDay == data.dueDay) {
+      return getGroup(groupId: groupId);
+    }
+    final at = (now ?? DateTime.now)();
+    void audit(String field, String before, String after) =>
+        groupStore.auditLog.add(
+          MockAuditEntry(
+            id: 'audit-${groupStore.auditLog.length + 1}',
+            groupId: groupId,
+            actorUserId: user.id,
+            action: 'update',
+            field: field,
+            before: before,
+            after: after,
+            at: at,
+          ),
+        );
+    if (trimmedName != data.name) {
+      audit('group.name', data.name, trimmedName);
+    }
+    if (dueDay != data.dueDay) {
+      audit('group.dueDay', '${data.dueDay}', '$dueDay');
+    }
+    groups[groupId] = MockGroupData(
+      id: data.id,
+      name: trimmedName,
+      expectedPaisa: data.expectedPaisa,
+      dueDay: dueDay,
+      createdAt: data.createdAt,
+      roster: List.of(data.roster),
+      entries: List.of(data.entries),
+    );
+    return getGroup(groupId: groupId);
   }
 }

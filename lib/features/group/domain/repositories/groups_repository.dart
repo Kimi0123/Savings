@@ -14,4 +14,10 @@ abstract interface class GroupsRepository {
     required Money monthlyContribution,
     required int dueDay,
   });
+
+  Future<Group> updateGroupSettings({
+    required String groupId,
+    required String name,
+    required int dueDay,
+  });
 }

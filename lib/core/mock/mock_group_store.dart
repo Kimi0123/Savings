@@ -20,6 +20,22 @@ class MockInvitation {
   });
 }
 
+/// Mock of the server AuditLog for group configuration changes.
+class MockAuditEntry {
+  final String id, groupId, actorUserId, action, field, before, after;
+  final DateTime at;
+  const MockAuditEntry({
+    required this.id,
+    required this.groupId,
+    required this.actorUserId,
+    required this.action,
+    required this.field,
+    required this.before,
+    required this.after,
+    required this.at,
+  });
+}
+
 /// Mutable mock-only group store; replaced by the API-backed data source later.
 class MockGroupStore {
   /// Creates a store seeded with the default mock group and demo membership.
@@ -27,6 +43,7 @@ class MockGroupStore {
     Map<String, MockGroupData>? groups,
     Map<String, String>? membershipByUserId,
     List<MockInvitation>? invitations,
+    List<MockAuditEntry>? auditLog,
   }) : groups = _copyGroups(groups ?? kMockGroups),
        membershipByUserId = Map<String, String>.of(
          membershipByUserId ?? const {'u-demo': 'g1'},
@@ -44,7 +61,8 @@ class MockGroupStore {
                      ),
                    ])
                .map(_copyInvitation)
-               .toList();
+               .toList(),
+       auditLog = List.of(auditLog ?? const []);
 
   static Map<String, MockGroupData> _copyGroups(
     Map<String, MockGroupData> source,
@@ -82,6 +100,7 @@ class MockGroupStore {
   final Map<String, String> membershipByUserId;
 
   final List<MockInvitation> invitations;
+  final List<MockAuditEntry> auditLog;
 
   int _groupCounter = 0;
 
