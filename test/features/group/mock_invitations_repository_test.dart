@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/core/error/permission_denied_exception.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_invitations_repository.dart';
 import 'package:broke_travelers/features/group/domain/entities/invitation.dart';
 import 'package:broke_travelers/features/group/domain/repositories/invitations_repository.dart';
+import 'package:broke_travelers/shared/enums/group_role.dart';
+
+import '../../helpers/mock_group_helpers.dart';
 
 void main() {
   var clock = DateTime(2026, 11, 10);
@@ -53,6 +58,57 @@ void main() {
       expect(list.first.code, second.code);
     },
   );
+
+  test('non-owner, non-member, and unknown group are denied', () async {
+    const member = AuthUser(
+      id: 'u-member',
+      name: 'Maya',
+      email: 'm@example.com',
+      groupId: 'g1',
+    );
+    final roster = [
+      ...kMockRoster,
+      MockRosterMember(
+        id: 'm5',
+        name: 'Maya',
+        roles: const {GroupRole.member},
+        joinedAt: DateTime(2026, 11, 1),
+        expectedPaisa: 70000,
+        userId: member.id,
+      ),
+    ];
+    final memberStore = MockGroupStore(
+      groups: groupsWith(roster: roster),
+      membershipByUserId: {'u-demo': 'g1', member.id: 'g1'},
+    );
+    final memberRepo = repo(memberStore, () => member);
+    await expectLater(
+      memberRepo.getInvitations(groupId: 'g1'),
+      throwsA(isA<PermissionDeniedException>()),
+    );
+    await expectLater(
+      memberRepo.createInvitation(groupId: 'g1'),
+      throwsA(isA<PermissionDeniedException>()),
+    );
+    await expectLater(
+      memberRepo.revokeInvitation(groupId: 'g1', invitationId: 'i1'),
+      throwsA(isA<PermissionDeniedException>()),
+    );
+
+    const outsider = AuthUser(
+      id: 'u-outsider',
+      name: 'Out',
+      email: 'o@example.com',
+    );
+    await expectLater(
+      repo(MockGroupStore(), () => outsider).getInvitations(groupId: 'g1'),
+      throwsA(isA<GroupAccessException>()),
+    );
+    await expectLater(
+      repo(MockGroupStore(), () => owner).getInvitations(groupId: 'missing'),
+      throwsA(isA<GroupAccessException>()),
+    );
+  });
 
   test(
     'revoke and expired invitations are indistinguishable from unknown codes',
