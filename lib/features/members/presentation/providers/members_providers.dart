@@ -5,6 +5,9 @@ import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../group/presentation/providers/group_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../data/repositories/mock_members_repository.dart';
 import '../../domain/entities/group_member.dart';
 import '../../domain/entities/member_detail.dart';
@@ -41,3 +44,47 @@ final memberDetailProvider = FutureProvider.autoDispose
       final repository = ref.watch(membersRepositoryProvider);
       return repository.getMemberDetail(groupId: groupId, memberId: memberId);
     }, retry: noAutoRetry);
+
+/// Coordinates owner-only member changes and invalidates affected views.
+class MemberManagementController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<void> setTreasurerRole({
+    required String memberId,
+    required bool isTreasurer,
+  }) => _run(
+    () => ref
+        .read(membersRepositoryProvider)
+        .setTreasurerRole(
+          groupId: requireGroupId(ref),
+          memberId: memberId,
+          isTreasurer: isTreasurer,
+        ),
+  );
+
+  Future<void> removeMember(String memberId) => _run(
+    () => ref
+        .read(membersRepositoryProvider)
+        .removeMember(groupId: requireGroupId(ref), memberId: memberId),
+  );
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (state) return;
+    state = true;
+    try {
+      await action();
+      ref.invalidate(membersProvider);
+      ref.invalidate(dashboardSummaryProvider);
+      ref.invalidate(profileProvider);
+      ref.invalidate(groupProvider);
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+final memberManagementControllerProvider =
+    NotifierProvider<MemberManagementController, bool>(
+      MemberManagementController.new,
+    );
