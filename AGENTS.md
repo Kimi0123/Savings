@@ -32,3 +32,5 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - Every screen must have loading, error (with retry) and empty states where relevant, and must not overflow at 320x568 with text scale 2.0 in light and dark. test/app/screen_matrix_test.dart enforces this plus Flutter's accessibility guidelines.
 - Security: never print/log credentials or ids; password fields obscured, autocorrect/enableSuggestions off; no account enumeration on password reset.
 - No print() in lib/.
+- Invitation codes are credentials: never log them or put them in exceptions, and keep invalid/expired/revoked/used responses indistinguishable.
+- Owner-only operations throw PermissionDeniedException in mocks; unknown/foreign groups throw GroupAccessException.

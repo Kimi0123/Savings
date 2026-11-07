@@ -80,12 +80,16 @@ Authentication is currently implemented via an in-memory mock repository (`MockA
 
 ## Groups (Mock)
 
-`MockGroupStore` is a shared in-memory store for group records and user memberships. A signed-in user without a group can create one; the creator is inferred from the session, and the mock `/auth/me` equivalent refreshes the user group id afterward. Invitation joining and group settings are still to come.
+`MockGroupStore` is a shared in-memory store for group records and user memberships. A signed-in user without a group can create one; the creator is inferred from the session, and the mock `/auth/me` equivalent refreshes the user group id afterward.
+
+## Invitations (Mock)
+
+Owners can create and revoke single-use invitation credentials. Invitations expire after seven days; invalid, expired, revoked, and used credentials share the same response. The mock enforces owner-only invitation management and lockout after repeated failed attempts; a future server must enforce these rules authoritatively. The seeded Himalayan Crew demo invitation is `HIMA2345`.
 
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.
-- The default store is seeded with `g1` (Himalayan Crew); group creation remains local mock data only. Joining by invitation and settings are not implemented yet.
-- Mock repositories are group-scoped, but the mock viewer is identified by `MockRosterMember.isCurrentUser`; a backend will derive membership from authenticated server-side identity instead.
+- The default store is seeded with `g1` (Himalayan Crew); group creation and invitation joining remain local mock data only.
+- Mock repositories are group-scoped and derive the viewer from the authenticated session user id; a backend will derive membership from authenticated server-side identity instead.
 - Notification read state is held in memory via Riverpod and is not persisted across sessions.
 - Activity screen and Home recent-activity models are separate mock data structures; they will be consolidated into a single source of truth in a future phase.
