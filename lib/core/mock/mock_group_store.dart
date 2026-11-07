@@ -27,23 +27,53 @@ class MockGroupStore {
     Map<String, MockGroupData>? groups,
     Map<String, String>? membershipByUserId,
     List<MockInvitation>? invitations,
-  }) : groups = Map<String, MockGroupData>.of(groups ?? kMockGroups),
+  }) : groups = _copyGroups(groups ?? kMockGroups),
        membershipByUserId = Map<String, String>.of(
          membershipByUserId ?? const {'u-demo': 'g1'},
        ),
-       invitations = List<MockInvitation>.of(
-         invitations ??
-             [
-               MockInvitation(
-                 id: 'i1',
-                 groupId: 'g1',
-                 code: 'HIMA2345',
-                 status: MockInvitationStatus.pending,
-                 createdAt: DateTime(2026, 11, 1),
-                 expiresAt: DateTime(2026, 12, 1),
-               ),
-             ],
-       );
+       invitations =
+           (invitations ??
+                   [
+                     MockInvitation(
+                       id: 'i1',
+                       groupId: 'g1',
+                       code: 'HIMA2345',
+                       status: MockInvitationStatus.pending,
+                       createdAt: DateTime(2026, 11, 1),
+                       expiresAt: DateTime(2026, 12, 1),
+                     ),
+                   ])
+               .map(_copyInvitation)
+               .toList();
+
+  static Map<String, MockGroupData> _copyGroups(
+    Map<String, MockGroupData> source,
+  ) => Map<String, MockGroupData>.fromEntries(
+    source.entries.map(
+      (entry) => MapEntry(
+        entry.key,
+        MockGroupData(
+          id: entry.value.id,
+          name: entry.value.name,
+          expectedPaisa: entry.value.expectedPaisa,
+          dueDay: entry.value.dueDay,
+          createdAt: entry.value.createdAt,
+          roster: List.of(entry.value.roster),
+          entries: List.of(entry.value.entries),
+        ),
+      ),
+    ),
+  );
+
+  static MockInvitation _copyInvitation(MockInvitation invitation) =>
+      MockInvitation(
+        id: invitation.id,
+        groupId: invitation.groupId,
+        code: invitation.code,
+        status: invitation.status,
+        createdAt: invitation.createdAt,
+        expiresAt: invitation.expiresAt,
+      );
 
   /// Mutable group records keyed by group id.
   final Map<String, MockGroupData> groups;

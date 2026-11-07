@@ -130,7 +130,7 @@ final DateTime kMockPeriodStart = DateTime(2026, 11, 1);
 final DateTime kMockDueDate = DateTime(2026, 11, 5);
 
 /// Canonical mock member roster for Himalayan Crew.
-final List<MockRosterMember> kMockRoster = [
+final List<MockRosterMember> kMockRoster = List.unmodifiable([
   MockRosterMember(
     id: 'm1',
     name: 'Nirvan',
@@ -160,10 +160,10 @@ final List<MockRosterMember> kMockRoster = [
     joinedAt: DateTime(2026, 9, 1),
     expectedPaisa: 700 * 100,
   ),
-];
+]);
 
 /// Canonical mock ledger entries representing historical activity.
-final List<MockLedgerEntry> kMockDefaultEntries = [
+final List<MockLedgerEntry> kMockDefaultEntries = List.unmodifiable([
   // September 2026 — 4 contributions, all verified
   MockLedgerEntry(
     id: 'e01',
@@ -308,7 +308,7 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     memberId: 'm4',
     paymentMethod: PaymentMethod.cash,
   ),
-];
+]);
 
 /// Canonical mock groups map with the single default group 'g1'.
 final Map<String, MockGroupData> kMockGroups = {
