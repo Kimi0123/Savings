@@ -24,7 +24,6 @@ void main() {
         name: 'Asha',
         roles: const {GroupRole.member},
         joinedAt: DateTime(2026, 10, 1),
-        isCurrentUser: true,
         expectedPaisa: 450 * 100,
         userId: 'u-g2',
       ),

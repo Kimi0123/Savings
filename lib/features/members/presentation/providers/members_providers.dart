@@ -10,8 +10,10 @@ import '../../domain/repositories/members_repository.dart';
 
 /// Provider exposing the active [MembersRepository] implementation.
 final membersRepositoryProvider = Provider<MembersRepository>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
   return MockMembersRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,
+    currentUserId: () => userId,
   );
 });
 

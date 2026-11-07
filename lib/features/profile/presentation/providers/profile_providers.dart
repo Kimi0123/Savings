@@ -12,8 +12,10 @@ import '../../domain/repositories/profile_repository.dart';
 
 /// Provider exposing the active [ProfileRepository] instance.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
   return MockProfileRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,
+    currentUserId: () => userId,
   );
 });
 

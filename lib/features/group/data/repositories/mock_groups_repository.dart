@@ -82,7 +82,6 @@ class MockGroupsRepository implements GroupsRepository {
           name: user.name,
           roles: const {GroupRole.owner, GroupRole.treasurer},
           joinedAt: createdAt,
-          isCurrentUser: true,
           expectedPaisa: monthlyContribution.paisa,
           userId: user.id,
         ),

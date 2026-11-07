@@ -18,12 +18,15 @@ class MockMembersRepository implements MembersRepository {
 
   /// In-memory group data map.
   final Map<String, MockGroupData> groups;
+  final String? Function()? currentUserId;
 
   /// Creates a [MockMembersRepository].
   MockMembersRepository({
     this.latency = const Duration(milliseconds: 400),
     Map<String, MockGroupData>? groups,
-  }) : groups = groups ?? kMockGroups;
+    String? Function()? currentUserId,
+  }) : groups = groups ?? kMockGroups,
+       currentUserId = currentUserId ?? (() => 'u-demo');
 
   static PaymentStatus _deriveCurrentPeriodStatus(
     List<MockLedgerEntry> ledger,
@@ -71,7 +74,7 @@ class MockMembersRepository implements MembersRepository {
         displayName: r.name,
         roles: r.roles,
         joinedAt: r.joinedAt,
-        isCurrentUser: r.isCurrentUser,
+        isCurrentUser: r.userId != null && r.userId == currentUserId?.call(),
         currentPeriodStatus: currentStatus,
       );
     }).toList();
@@ -107,7 +110,9 @@ class MockMembersRepository implements MembersRepository {
       displayName: rosterMember.name,
       roles: rosterMember.roles,
       joinedAt: rosterMember.joinedAt,
-      isCurrentUser: rosterMember.isCurrentUser,
+      isCurrentUser:
+          rosterMember.userId != null &&
+          rosterMember.userId == currentUserId?.call(),
       currentPeriodStatus: currentStatus,
     );
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/shared/enums/group_role.dart';
 import 'package:broke_travelers/shared/models/money.dart';
@@ -33,6 +34,17 @@ void main() {
       final p2 = await repo.getProfile(groupId: 'g1');
       expect(p1, equals(p2));
       expect(p1.hashCode, equals(p2.hashCode));
+    });
+
+    test('rejects a viewer who is not in the group', () async {
+      final outsider = MockProfileRepository(
+        latency: Duration.zero,
+        currentUserId: () => 'u-outsider',
+      );
+      expect(
+        outsider.getProfile(groupId: 'g1'),
+        throwsA(isA<GroupAccessException>()),
+      );
     });
   });
 }

@@ -147,7 +147,7 @@ void main() {
         final u5 = items.firstWhere((e) => e.id == 'u5');
 
         // Cross-check: derived amount from current user roster must equal "NPR 700".
-        final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
+        final currentUser = kMockRoster.firstWhere((m) => m.userId == 'u-demo');
         final expectedAmount = Money.paisa(currentUser.expectedPaisa).formatted;
         final expectedOrdinal = formatDayOrdinal(kMockDueDate.day);
 

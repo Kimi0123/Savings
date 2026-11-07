@@ -18,12 +18,15 @@ class MockDashboardRepository implements DashboardRepository {
 
   /// In-memory group data map.
   final Map<String, MockGroupData> groups;
+  final String? Function()? currentUserId;
 
   /// Creates a [MockDashboardRepository].
   MockDashboardRepository({
     this.latency = const Duration(milliseconds: 400),
     Map<String, MockGroupData>? groups,
-  }) : groups = groups ?? kMockGroups;
+    String? Function()? currentUserId,
+  }) : groups = groups ?? kMockGroups,
+       currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
   Future<DashboardSummary> getDashboardSummary({
@@ -59,7 +62,8 @@ class MockDashboardRepository implements DashboardRepository {
       final status = periodEntry.isEmpty
           ? PaymentStatus.notSubmitted
           : periodEntry.first.status;
-      final displayName = r.isCurrentUser ? '${r.name} (you)' : r.name;
+      final isViewer = r.userId != null && r.userId == currentUserId?.call();
+      final displayName = isViewer ? '${r.name} (you)' : r.name;
       return MemberPaymentStatus(
         memberId: r.id,
         displayName: displayName,

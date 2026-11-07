@@ -66,9 +66,6 @@ class MockRosterMember {
   /// Calendar date when the member joined the group.
   final DateTime joinedAt;
 
-  /// Whether this member corresponds to the logged-in user.
-  final bool isCurrentUser;
-
   /// Expected periodic contribution in paisa.
   final int expectedPaisa;
 
@@ -83,7 +80,6 @@ class MockRosterMember {
     required this.name,
     required this.roles,
     required this.joinedAt,
-    required this.isCurrentUser,
     required this.expectedPaisa,
     this.userId,
   });
@@ -140,7 +136,6 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Nirvan',
     roles: const {GroupRole.owner, GroupRole.treasurer},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: true,
     expectedPaisa: 700 * 100,
     userId: 'u-demo',
   ),
@@ -149,7 +144,6 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Sita',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
   MockRosterMember(
@@ -157,7 +151,6 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Ram',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
   MockRosterMember(
@@ -165,7 +158,6 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Hari',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
 ];

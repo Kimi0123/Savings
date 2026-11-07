@@ -16,12 +16,15 @@ class MockProfileRepository implements ProfileRepository {
 
   /// In-memory group data map.
   final Map<String, MockGroupData> groups;
+  final String? Function()? currentUserId;
 
   /// Creates a [MockProfileRepository].
   MockProfileRepository({
     this.latency = const Duration(milliseconds: 400),
     Map<String, MockGroupData>? groups,
-  }) : groups = groups ?? kMockGroups;
+    String? Function()? currentUserId,
+  }) : groups = groups ?? kMockGroups,
+       currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
   Future<UserProfile> getProfile({required String groupId}) async {
@@ -34,11 +37,12 @@ class MockProfileRepository implements ProfileRepository {
       throw const GroupAccessException();
     }
 
-    // The viewer is derived from the roster member with isCurrentUser (mock hack).
-    final currentUser = groupData.roster.firstWhere(
-      (m) => m.isCurrentUser,
-      orElse: () => groupData.roster.first,
-    );
+    final viewerId = currentUserId?.call();
+    final matches = groupData.roster
+        .where((m) => m.userId == viewerId)
+        .toList();
+    if (viewerId == null || matches.isEmpty) throw const GroupAccessException();
+    final currentUser = matches.single;
 
     return UserProfile(
       name: currentUser.name,

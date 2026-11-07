@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/error/group_access_exception.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
@@ -71,6 +72,30 @@ void main() {
         );
       },
     );
+
+    test('derives the viewer marker from the session user id', () async {
+      final roster = [
+        ...kMockRoster.take(1),
+        MockRosterMember(
+          id: 'm2',
+          name: 'Sita',
+          roles: const {GroupRole.member},
+          joinedAt: DateTime(2026, 9, 1),
+          expectedPaisa: 700 * 100,
+          userId: 'u-sita',
+        ),
+        ...kMockRoster.skip(2),
+      ];
+      final secondViewer = MockMembersRepository(
+        latency: Duration.zero,
+        groups: groupsWith(roster: roster),
+        currentUserId: () => 'u-sita',
+      );
+
+      final members = await secondViewer.getMembers(groupId: 'g1');
+      expect(members[0].isCurrentUser, isFalse);
+      expect(members[1].isCurrentUser, isTrue);
+    });
 
     test(
       'getMemberDetail for Nirvan produces verified NPR 2,100, pending 0, 3 verified months',

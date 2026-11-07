@@ -43,7 +43,6 @@ void main() {
             name: 'Asha',
             roles: const {},
             joinedAt: DateTime(2026, 10, 1),
-            isCurrentUser: true,
             expectedPaisa: 50000,
           ),
         ],
