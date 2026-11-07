@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/error/group_validation_exception.dart';
+import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../../../shared/enums/group_role.dart';
@@ -19,12 +22,17 @@ class GroupSettingsScreen extends ConsumerStatefulWidget {
 class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
   final _key = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _dueDayFocus = FocusNode();
   bool _loaded = false;
   bool _submitted = false;
   int? _dueDay;
+  String? _error;
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
+    _dueDayFocus.dispose();
     super.dispose();
   }
 
@@ -70,8 +78,20 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
               _name.text.trim() != group.name || _dueDay != group.dueDay;
           Future<void> save() async {
             if (!changed || saving) return;
-            setState(() => _submitted = true);
-            if (!(_key.currentState?.validate() ?? false)) return;
+            setState(() {
+              _submitted = true;
+              _error = null;
+            });
+            final nameError = validateGroupName(_name.text);
+            final dueDayError = validateDueDay(_dueDay);
+            if (!(_key.currentState?.validate() ?? false)) {
+              if (nameError != null) {
+                _nameFocus.requestFocus();
+              } else if (dueDayError != null) {
+                _dueDayFocus.requestFocus();
+              }
+              return;
+            }
             try {
               await ref
                   .read(updateGroupSettingsControllerProvider.notifier)
@@ -82,15 +102,17 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                 );
                 Navigator.pop(context);
               }
-            } catch (_) {
+            } catch (error) {
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      "We couldn't save your changes. Please try again.",
-                    ),
-                  ),
-                );
+                setState(() {
+                  _error = switch (error) {
+                    PermissionDeniedException() || GroupAccessException() =>
+                      "You can't change this group's settings.",
+                    GroupValidationException() =>
+                      'Check the highlighted fields.',
+                    _ => "We couldn't save your changes. Please try again.",
+                  };
+                });
               }
             }
           }
@@ -110,8 +132,13 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_error != null) ...[
+                        Semantics(liveRegion: true, child: Text(_error!)),
+                        const SizedBox(height: AppSpacing.s16),
+                      ],
                       TextFormField(
                         controller: _name,
+                        focusNode: _nameFocus,
                         onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
                           labelText: 'Group name',
@@ -121,6 +148,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                       const SizedBox(height: AppSpacing.s16),
                       DropdownButtonFormField<int>(
                         initialValue: _dueDay,
+                        focusNode: _dueDayFocus,
                         decoration: const InputDecoration(
                           labelText: 'Due day each month',
                         ),
