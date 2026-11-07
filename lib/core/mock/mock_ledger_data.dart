@@ -73,6 +73,7 @@ class MockRosterMember {
   ///
   /// This is a mock hack: the real API derives the current-user flag from the auth token.
   final String? userId;
+  final DateTime? leftAt;
 
   /// Creates a [MockRosterMember].
   const MockRosterMember({
@@ -82,7 +83,23 @@ class MockRosterMember {
     required this.joinedAt,
     required this.expectedPaisa,
     this.userId,
+    this.leftAt,
   });
+
+  /// Returns this member with changed role or membership data.
+  MockRosterMember copyWith({
+    Set<GroupRole>? roles,
+    DateTime? leftAt,
+    bool clearLeftAt = false,
+  }) => MockRosterMember(
+    id: id,
+    name: name,
+    roles: roles ?? this.roles,
+    joinedAt: joinedAt,
+    expectedPaisa: expectedPaisa,
+    userId: userId,
+    leftAt: clearLeftAt ? null : (leftAt ?? this.leftAt),
+  );
 }
 
 /// Canonical group metadata and owned records for the mock data layer.
@@ -121,6 +138,16 @@ class MockGroupData {
     required this.roster,
     required this.entries,
   });
+
+  List<MockRosterMember> get activeRoster =>
+      roster.where((member) => member.leftAt == null).toList();
+
+  MockRosterMember? findMember(String id) {
+    for (final member in roster) {
+      if (member.id == id) return member;
+    }
+    return null;
+  }
 }
 
 /// Active period start date (first day of November 2026).

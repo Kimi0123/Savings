@@ -48,7 +48,7 @@ class MockGroupsRepository implements GroupsRepository {
       monthlyContribution: Money.paisa(groupData.expectedPaisa),
       dueDay: groupData.dueDay,
       createdAt: groupData.createdAt,
-      memberCount: groupData.roster.length,
+      memberCount: groupData.activeRoster.length,
     );
   }
 

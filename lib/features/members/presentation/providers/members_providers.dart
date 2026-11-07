@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../authentication/domain/entities/auth_state.dart';
 import '../../data/repositories/mock_members_repository.dart';
 import '../../domain/entities/group_member.dart';
 import '../../domain/entities/member_detail.dart';
@@ -14,6 +16,12 @@ final membersRepositoryProvider = Provider<MembersRepository>((ref) {
   return MockMembersRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,
     currentUserId: () => userId,
+    store: ref.watch(mockGroupStoreProvider),
+    currentUser: () => switch (ref.read(authControllerProvider)) {
+      Authenticated(:final user) => user,
+      _ => null,
+    },
+    now: ref.watch(clockProvider),
   );
 });
 

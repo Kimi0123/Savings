@@ -20,6 +20,17 @@ import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 import '../../helpers/test_app.dart';
 
 class _CompleterMembersRepository implements MembersRepository {
+  @override
+  Future<void> setTreasurerRole({
+    required String groupId,
+    required String memberId,
+    required bool isTreasurer,
+  }) async {}
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String memberId,
+  }) async {}
   final completer = Completer<List<GroupMember>>();
 
   @override
@@ -34,6 +45,17 @@ class _CompleterMembersRepository implements MembersRepository {
 }
 
 class _FlakyMembersRepository implements MembersRepository {
+  @override
+  Future<void> setTreasurerRole({
+    required String groupId,
+    required String memberId,
+    required bool isTreasurer,
+  }) async {}
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String memberId,
+  }) async {}
   int callCount = 0;
 
   @override

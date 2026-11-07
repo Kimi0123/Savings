@@ -17,6 +17,17 @@ import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 import '../../helpers/test_app.dart';
 
 class _FlakyDetailRepository implements MembersRepository {
+  @override
+  Future<void> setTreasurerRole({
+    required String groupId,
+    required String memberId,
+    required bool isTreasurer,
+  }) async {}
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String memberId,
+  }) async {}
   int callCount = 0;
 
   @override

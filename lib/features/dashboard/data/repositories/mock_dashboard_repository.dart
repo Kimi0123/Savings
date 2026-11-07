@@ -12,6 +12,10 @@ import '../../domain/repositories/dashboard_repository.dart';
 export '../../../../core/mock/mock_ledger_data.dart' show MockLedgerEntry;
 
 /// Mock data; replaced by an API-backed repository later.
+///
+/// Obligation views (member statuses, contribution target, and period
+/// contribution progress) use the active roster. Ledger views retain every
+/// recorded entry, including contributions made by members who have left.
 class MockDashboardRepository implements DashboardRepository {
   /// Artificial delay simulating network latency.
   final Duration latency;
@@ -42,7 +46,7 @@ class MockDashboardRepository implements DashboardRepository {
     }
 
     final ledger = groupData.entries;
-    final roster = groupData.roster;
+    final roster = groupData.activeRoster;
 
     // -----------------------------------------------------------------------
     // 1. Member statuses for the current period — single derivation path.
@@ -97,9 +101,11 @@ class MockDashboardRepository implements DashboardRepository {
 
     // verifiedThisPeriod: verified contribution inflows in the active period.
     var verifiedThisPeriodPaisa = 0;
+    final activeMemberIds = roster.map((member) => member.id).toSet();
     for (final e in ledger) {
       if (e.status == PaymentStatus.verified &&
           e.kind == ActivityKind.contribution &&
+          activeMemberIds.contains(e.memberId) &&
           !e.occurredAt.isBefore(kMockPeriodStart)) {
         verifiedThisPeriodPaisa += e.magnitudePaisa;
       }

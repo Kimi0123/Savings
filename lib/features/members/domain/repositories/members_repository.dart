@@ -13,4 +13,13 @@ abstract interface class MembersRepository {
     required String groupId,
     required String memberId,
   });
+  Future<void> setTreasurerRole({
+    required String groupId,
+    required String memberId,
+    required bool isTreasurer,
+  });
+  Future<void> removeMember({
+    required String groupId,
+    required String memberId,
+  });
 }

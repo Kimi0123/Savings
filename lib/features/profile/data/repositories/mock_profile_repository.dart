@@ -38,7 +38,7 @@ class MockProfileRepository implements ProfileRepository {
     }
 
     final viewerId = currentUserId?.call();
-    final matches = groupData.roster
+    final matches = groupData.activeRoster
         .where((m) => m.userId == viewerId)
         .toList();
     if (viewerId == null || matches.isEmpty) throw const GroupAccessException();
@@ -50,7 +50,7 @@ class MockProfileRepository implements ProfileRepository {
       groupName: groupData.name,
       monthlyContribution: Money.paisa(groupData.expectedPaisa),
       dueDay: groupData.dueDay,
-      memberCount: groupData.roster.length,
+      memberCount: groupData.activeRoster.length,
       memberSince: currentUser.joinedAt,
     );
   }
