@@ -30,7 +30,7 @@ class _FailingGroupsRepository implements GroupsRepository {
 final _createdGroup = Group(
   id: 'g-created',
   name: 'Pokhara Walkers',
-  monthlyContribution: Money.paisa(45000),
+  monthlyContribution: const Money.paisa(45000),
   dueDay: 12,
   createdAt: DateTime(2026, 11, 7),
   memberCount: 1,
