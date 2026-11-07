@@ -52,6 +52,7 @@ void main() {
     final profile = MockProfileRepository(
       latency: Duration.zero,
       groups: groups,
+      currentUserId: () => 'u-g2',
     );
     final groupRepository = MockGroupsRepository(
       latency: Duration.zero,
