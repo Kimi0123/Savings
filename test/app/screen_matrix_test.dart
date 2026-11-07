@@ -171,6 +171,12 @@ void main() {
       title: 'Group details',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
+    (
+      name: 'Group settings',
+      route: RouteNames.groupSettingsPath,
+      title: 'Group settings',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
   ];
 
   final themes = [

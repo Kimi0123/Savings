@@ -37,7 +37,9 @@ class UpdateGroupSettingsController extends Notifier<bool> {
   @override
   bool build() => false;
   Future<void> update({required String name, required int dueDay}) async {
-    if (state) return;
+    if (state) {
+      return;
+    }
     state = true;
     try {
       await ref
@@ -52,7 +54,9 @@ class UpdateGroupSettingsController extends Notifier<bool> {
       ref.invalidate(dashboardSummaryProvider);
       ref.invalidate(updatesProvider);
     } finally {
-      if (ref.mounted) state = false;
+      if (ref.mounted) {
+        state = false;
+      }
     }
   }
 }

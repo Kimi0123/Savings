@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
+import '../../../../shared/enums/group_role.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../domain/group_validators.dart';
 import '../providers/group_providers.dart';
 
@@ -29,6 +31,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(groupProvider);
+    final profile = ref.watch(profileProvider);
     final saving = ref.watch(updateGroupSettingsControllerProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Group settings')),
@@ -40,6 +43,11 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
           onRetry: () => ref.invalidate(groupProvider),
         ),
         data: (group) {
+          if (profile.asData?.value.roles.contains(GroupRole.owner) != true) {
+            return const Center(
+              child: Text("You can't change this group's settings."),
+            );
+          }
           if (!_loaded) {
             _loaded = true;
             _name.text = group.name;
@@ -51,14 +59,26 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
             if (!changed || saving) return;
             setState(() => _submitted = true);
             if (!(_key.currentState?.validate() ?? false)) return;
-            await ref
-                .read(updateGroupSettingsControllerProvider.notifier)
-                .update(name: _name.text.trim(), dueDay: _dueDay!);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Group settings saved')),
-              );
-              Navigator.pop(context);
+            try {
+              await ref
+                  .read(updateGroupSettingsControllerProvider.notifier)
+                  .update(name: _name.text.trim(), dueDay: _dueDay!);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Group settings saved')),
+                );
+                Navigator.pop(context);
+              }
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      "We couldn't save your changes. Please try again.",
+                    ),
+                  ),
+                );
+              }
             }
           }
 
