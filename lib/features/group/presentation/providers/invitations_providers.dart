@@ -54,3 +54,38 @@ final joinInvitationControllerProvider =
     NotifierProvider<JoinInvitationController, bool>(
       JoinInvitationController.new,
     );
+
+class InvitationActionsController extends Notifier<bool> {
+  @override
+  bool build() => false;
+  Future<void> create() async {
+    if (state) return;
+    state = true;
+    try {
+      await ref
+          .read(invitationsRepositoryProvider)
+          .createInvitation(groupId: requireGroupId(ref));
+      ref.invalidate(invitationsProvider);
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+
+  Future<void> revoke(String id) async {
+    if (state) return;
+    state = true;
+    try {
+      await ref
+          .read(invitationsRepositoryProvider)
+          .revokeInvitation(groupId: requireGroupId(ref), invitationId: id);
+      ref.invalidate(invitationsProvider);
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+final invitationActionsControllerProvider =
+    NotifierProvider<InvitationActionsController, bool>(
+      InvitationActionsController.new,
+    );

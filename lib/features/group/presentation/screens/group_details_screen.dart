@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/routes/route_names.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/utils/day_ordinal.dart';
 import '../../../../shared/widgets/app_error_state.dart';
@@ -130,7 +132,20 @@ class _GroupDetailsContent extends StatelessWidget {
         const SizedBox(height: AppSpacing.s16),
 
         profileAsync.when(
-          data: (profile) => _RolesCard(roles: profile.roles),
+          data: (profile) => Column(
+            children: [
+              _RolesCard(roles: profile.roles),
+              if (profile.roles.contains(GroupRole.owner)) ...[
+                const SizedBox(height: AppSpacing.s16),
+                ListTile(
+                  title: const Text('Invitations'),
+                  trailing: const Icon(Icons.chevron_right),
+                  minTileHeight: AppSpacing.minTapTarget,
+                  onTap: () => context.push(RouteNames.groupInvitationsPath),
+                ),
+              ],
+            ],
+          ),
           loading: _RolesSkeleton.new,
           error: (_, _) => const SizedBox.shrink(),
         ),
