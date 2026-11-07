@@ -33,7 +33,7 @@ void main() {
 
       expect(find.text('Create a group'), findsOneWidget);
       expect(
-        find.text('Have an invitation? Joining with a code is coming soon.'),
+        find.widgetWithText(OutlinedButton, 'Join with an invitation code'),
         findsOneWidget,
       );
       expect(find.widgetWithText(OutlinedButton, 'Sign out'), findsOneWidget);

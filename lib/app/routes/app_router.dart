@@ -13,6 +13,7 @@ import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/group/presentation/screens/group_setup_screen.dart';
 import '../../features/group/presentation/screens/create_group_screen.dart';
+import '../../features/group/presentation/screens/join_group_screen.dart';
 import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
@@ -92,6 +93,11 @@ GoRouter createRouter({
             name: RouteNames.createGroup,
             path: 'create',
             builder: (context, state) => const CreateGroupScreen(),
+          ),
+          GoRoute(
+            name: RouteNames.joinGroup,
+            path: 'join',
+            builder: (context, state) => const JoinGroupScreen(),
           ),
         ],
       ),

@@ -44,9 +44,9 @@ class GroupSetupScreen extends ConsumerWidget {
                   child: const Text('Create a group'),
                 ),
                 const SizedBox(height: AppSpacing.s12),
-                const Text(
-                  'Have an invitation? Joining with a code is coming soon.',
-                  textAlign: TextAlign.center,
+                OutlinedButton(
+                  onPressed: () => context.push(RouteNames.joinGroupPath),
+                  child: const Text('Join with an invitation code'),
                 ),
                 const SizedBox(height: AppSpacing.s32),
                 OutlinedButton(
