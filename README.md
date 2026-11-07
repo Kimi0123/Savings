@@ -90,6 +90,10 @@ Owners can create and revoke single-use invitation credentials. Invitations expi
 
 Owners can rename a group and change its monthly due day. The mock store records each changed field as an audit entry. Monthly contribution is not editable until Phase 4 provides a versioned effective-from schedule, so historical ledger amounts are never silently rewritten.
 
+## Roles and removal (Mock)
+
+Owners alone can assign or remove the Treasurer role and remove active members. Removal is soft: the member receives a `leftAt` timestamp, their recorded payments remain in the ledger, and an audit entry is retained. Pending payments, the owner, and the last active Treasurer cannot be removed. Obligation views count active members, while ledger views include all recorded history. Ownership transfer and leaving a group are not implemented yet.
+
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.
