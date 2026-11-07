@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,8 @@ import 'package:broke_travelers/features/group/domain/repositories/groups_reposi
 import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/group/presentation/screens/create_group_screen.dart';
 import 'package:broke_travelers/shared/models/money.dart';
+
+import '../../helpers/test_app.dart';
 
 class _FailingGroupsRepository implements GroupsRepository {
   @override
@@ -23,11 +27,47 @@ class _FailingGroupsRepository implements GroupsRepository {
       Future<Group>.error(Exception('unexpected'));
 }
 
+final _createdGroup = Group(
+  id: 'g-created',
+  name: 'Pokhara Walkers',
+  monthlyContribution: Money.paisa(45000),
+  dueDay: 12,
+  createdAt: DateTime(2026, 11, 7),
+  memberCount: 1,
+);
+
+class _ScriptedGroupsRepository implements GroupsRepository {
+  final List<Future<Group> Function()> responses;
+  int createCalls = 0;
+
+  _ScriptedGroupsRepository(this.responses);
+
+  @override
+  Future<Group> createGroup({
+    required String name,
+    required Money monthlyContribution,
+    required int dueDay,
+  }) {
+    createCalls++;
+    return responses.removeAt(0)();
+  }
+
+  @override
+  Future<Group> getGroup({required String groupId}) =>
+      Future<Group>.error(Exception('unexpected'));
+}
+
 Widget _screen({
   ThemeData? theme,
   Size size = const Size(390, 844),
   double scale = 1,
+  GroupsRepository? repository,
 }) => ProviderScope(
+  overrides: [
+    ...testAuthOverrides(restoredUser: kTestUserNoGroup),
+    if (repository != null)
+      groupsRepositoryProvider.overrideWithValue(repository),
+  ],
   child: MaterialApp(
     theme: theme ?? AppTheme.light,
     home: MediaQuery(
@@ -39,10 +79,26 @@ Widget _screen({
 
 Widget _failingScreen() => ProviderScope(
   overrides: [
+    ...testAuthOverrides(restoredUser: kTestUserNoGroup),
     groupsRepositoryProvider.overrideWithValue(_FailingGroupsRepository()),
   ],
   child: MaterialApp(theme: AppTheme.light, home: const CreateGroupScreen()),
 );
+
+void _selectDueDay(WidgetTester tester, int day) {
+  final dueDay = tester.widget<DropdownButton<int>>(
+    find.byWidgetPredicate((widget) => widget is DropdownButton<int>),
+  );
+  dueDay.onChanged!(day);
+}
+
+Future<void> _fillValidForm(WidgetTester tester) async {
+  final fields = find.byType(TextFormField);
+  await tester.enterText(fields.first, 'Pokhara Walkers');
+  await tester.enterText(fields.at(1), '450');
+  _selectDueDay(tester, 12);
+  await tester.pump();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +111,46 @@ void main() {
     expect(find.text('Enter a group name'), findsOneWidget);
     expect(find.text('Enter the monthly contribution'), findsOneWidget);
     expect(find.text('Choose a day from 1 to 28'), findsOneWidget);
+  });
+
+  testWidgets('invalid contribution receives focus after submit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_screen());
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.first, 'Pokhara Walkers');
+    _selectDueDay(tester, 12);
+    await tester.tap(find.text('Create group'));
+    await tester.pump();
+
+    final contributionEditable = find.descendant(
+      of: fields.at(1),
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(contributionEditable).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('invalid name receives focus before later invalid fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_screen());
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(1), '450');
+    _selectDueDay(tester, 12);
+    await tester.tap(find.text('Create group'));
+    await tester.pump();
+
+    final nameEditable = find.descendant(
+      of: fields.first,
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(nameEditable).focusNode.hasFocus,
+      isTrue,
+    );
   });
 
   testWidgets('filters formatted contribution and shows integer preview', (
@@ -81,16 +177,57 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.first, 'Pokhara Walkers');
     await tester.enterText(fields.at(1), '450');
-    final dueDay = tester.widget<DropdownButton<int>>(
-      find.byWidgetPredicate((widget) => widget is DropdownButton<int>),
-    );
-    dueDay.onChanged!(12);
+    _selectDueDay(tester, 12);
     await tester.pump();
     await tester.tap(find.text('Create group'));
     await tester.pumpAndSettle();
     expect(
       find.text("We couldn't create your group. Please try again."),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('done action submits once while creation is in progress', (
+    tester,
+  ) async {
+    final completion = Completer<Group>();
+    final repository = _ScriptedGroupsRepository([() => completion.future]);
+    await tester.pumpWidget(_screen(repository: repository));
+    await _fillValidForm(tester);
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    expect(repository.createCalls, 1);
+    completion.complete(_createdGroup);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('clears the error banner before a retry succeeds', (
+    tester,
+  ) async {
+    final repository = _ScriptedGroupsRepository([
+      () => Future<Group>.error(Exception('unexpected')),
+      () => Future<Group>.value(_createdGroup),
+    ]);
+    await tester.pumpWidget(_screen(repository: repository));
+    await _fillValidForm(tester);
+
+    await tester.tap(find.text('Create group'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("We couldn't create your group. Please try again."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('unexpected'), findsNothing);
+
+    await tester.tap(find.text('Create group'));
+    await tester.pumpAndSettle();
+    expect(repository.createCalls, 2);
+    expect(
+      find.text("We couldn't create your group. Please try again."),
+      findsNothing,
     );
   });
 

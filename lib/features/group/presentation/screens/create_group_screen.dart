@@ -19,6 +19,8 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   final _name = TextEditingController();
   final _contribution = TextEditingController();
   final _nameFocus = FocusNode();
+  final _contributionFocus = FocusNode();
+  final _dueDayFocus = FocusNode();
   int? _dueDay;
   bool _submitted = false;
   String? _error;
@@ -28,6 +30,8 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
     _name.dispose();
     _contribution.dispose();
     _nameFocus.dispose();
+    _contributionFocus.dispose();
+    _dueDayFocus.dispose();
     super.dispose();
   }
 
@@ -35,9 +39,18 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
     if (ref.read(createGroupControllerProvider)) {
       return;
     }
-    setState(() => _submitted = true);
+    setState(() {
+      _submitted = true;
+      _error = null;
+    });
     if (!(_formKey.currentState?.validate() ?? false)) {
-      _nameFocus.requestFocus();
+      if (validateGroupName(_name.text) != null) {
+        _nameFocus.requestFocus();
+      } else if (validateMonthlyContribution(_contribution.text) != null) {
+        _contributionFocus.requestFocus();
+      } else {
+        _dueDayFocus.requestFocus();
+      }
       return;
     }
     final contribution = parseMonthlyContribution(_contribution.text)!;
@@ -92,7 +105,10 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                     const SizedBox(height: AppSpacing.s16),
                     TextFormField(
                       controller: _contribution,
+                      focusNode: _contributionFocus,
                       keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
@@ -106,6 +122,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                     const SizedBox(height: AppSpacing.s16),
                     DropdownButtonFormField<int>(
                       initialValue: _dueDay,
+                      focusNode: _dueDayFocus,
                       decoration: const InputDecoration(
                         labelText: 'Due day each month',
                         helperText:
