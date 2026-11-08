@@ -99,6 +99,10 @@ Removed members can be re-invited and receive a new roster entry; their old hist
 
 Monthly periods are derived from the ledger and roster. A member is obligated for a period when they joined before its end and have not left before its end; ledger totals retain former members' recorded payments while obligation totals include only members active for that period. The group's current monthly contribution applies to every period until Phase 4 adds a versioned effective-from schedule. Contributions are read-only until payment submission and verification are implemented.
 
+## Payments (Mock)
+
+Members record payments they made outside the app; the amount is server-set from the group's monthly contribution, with no partial or extra payments. Submissions remain pending until the treasurer verifies them (Task 3.10), and a member can have one active submission per period. Duplicate references are normalized and checked per payment method. Overdue catch-up payments use `periodMonth`; receipts cannot be uploaded until backend support. This app never moves money.
+
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.

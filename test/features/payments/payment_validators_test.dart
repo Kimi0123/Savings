@@ -10,6 +10,11 @@ void main() {
       expect(normalizePaymentReference('  esw 123 /ab  '), 'ESW123/AB');
     });
 
+    test('treats hyphens and whitespace as equivalent separators', () {
+      expect(normalizePaymentReference('KH-778899'), 'KH778899');
+      expect(normalizePaymentReference('kh 778899'), 'KH778899');
+    });
+
     test('validates required, allowed, and disallowed references', () {
       expect(
         validatePaymentReference(PaymentMethod.esewa, null),

@@ -38,3 +38,4 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - Mock stores deep-copy seed data; seed lists are unmodifiable. Never mutate global kMock* data.
 - Never silently rewrite financial history: configuration changes that affect money need an effective-from schedule.
 - Membership changes never alter recorded payments; removal is soft (`leftAt`). Obligation views use active members; ledger views include all entries.
+- Payment submissions never accept a client amount; the server derives it. Contribution periods use `MockLedgerEntry.effectivePeriodMonth`; balance history uses `occurredAt`.
