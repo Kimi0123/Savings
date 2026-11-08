@@ -54,6 +54,7 @@ class MemberManagementController extends Notifier<bool> {
     required String memberId,
     required bool isTreasurer,
   }) => _run(
+    memberId,
     () => ref
         .read(membersRepositoryProvider)
         .setTreasurerRole(
@@ -64,17 +65,19 @@ class MemberManagementController extends Notifier<bool> {
   );
 
   Future<void> removeMember(String memberId) => _run(
+    memberId,
     () => ref
         .read(membersRepositoryProvider)
         .removeMember(groupId: requireGroupId(ref), memberId: memberId),
   );
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(String memberId, Future<void> Function() action) async {
     if (state) return;
     state = true;
     try {
       await action();
       ref.invalidate(membersProvider);
+      ref.invalidate(memberDetailProvider(memberId));
       ref.invalidate(dashboardSummaryProvider);
       ref.invalidate(profileProvider);
       ref.invalidate(groupProvider);

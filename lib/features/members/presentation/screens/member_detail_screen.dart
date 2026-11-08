@@ -151,7 +151,9 @@ class _ManageMemberCardState extends ConsumerState<_ManageMemberCard> {
   }
 
   Future<void> _remove() async {
-    final member = widget.member;
+    final member =
+        ref.watch(memberDetailProvider(widget.member.id)).value?.member ??
+        widget.member;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
