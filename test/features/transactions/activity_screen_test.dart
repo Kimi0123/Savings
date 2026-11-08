@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,45 +17,57 @@ import 'package:broke_travelers/features/transactions/presentation/screens/activ
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterTransactionsRepository implements TransactionsRepository {
   final completer = Completer<List<TransactionRecord>>();
 
   @override
-  Future<List<TransactionRecord>> getTransactions() => completer.future;
+  Future<List<TransactionRecord>> getTransactions({required String groupId}) =>
+      completer.future;
 
   @override
-  Future<TransactionRecord?> getTransaction(String id) async => null;
+  Future<TransactionRecord?> getTransaction({
+    required String groupId,
+    required String transactionId,
+  }) async => null;
 }
 
 class _FlakyTransactionsRepository implements TransactionsRepository {
   int callCount = 0;
 
   @override
-  Future<List<TransactionRecord>> getTransactions() async {
+  Future<List<TransactionRecord>> getTransactions({
+    required String groupId,
+  }) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('SocketException: Connection failed');
     }
-    return const MockTransactionsRepository(
+    return MockTransactionsRepository(
       latency: Duration.zero,
-    ).getTransactions();
+    ).getTransactions(groupId: groupId);
   }
 
   @override
-  Future<TransactionRecord?> getTransaction(String id) =>
-      const MockTransactionsRepository(
-        latency: Duration.zero,
-      ).getTransaction(id);
+  Future<TransactionRecord?> getTransaction({
+    required String groupId,
+    required String transactionId,
+  }) => MockTransactionsRepository(
+    latency: Duration.zero,
+  ).getTransaction(groupId: groupId, transactionId: transactionId);
 }
 
 Widget _buildActivityScreen({
   TransactionsRepository? repository,
+  List<Override>? authOverrides,
   ThemeData? theme,
   double textScaleFactor = 1.0,
   Size surfaceSize = const Size(390, 844),
 }) {
   return ProviderScope(
     overrides: [
+      ...authOverrides ?? testAuthOverrides(),
       if (repository != null)
         transactionsRepositoryProvider.overrideWithValue(repository),
     ],
@@ -91,9 +104,9 @@ void main() {
       expect(find.text('14 transactions'), findsNothing);
 
       // Complete future with default transactions
-      final defaultList = await const MockTransactionsRepository(
+      final defaultList = await MockTransactionsRepository(
         latency: Duration.zero,
-      ).getTransactions();
+      ).getTransactions(groupId: 'g1');
       fakeRepo.completer.complete(defaultList);
 
       await tester.pumpAndSettle();
@@ -121,7 +134,7 @@ void main() {
     testWidgets('filter chips expose selected semantics', (
       WidgetTester tester,
     ) async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
       await tester.pumpWidget(_buildActivityScreen(repository: repo));
       await tester.pumpAndSettle();
 
@@ -144,7 +157,7 @@ void main() {
     testWidgets(
       'selecting Contributions then Pending narrows to 1 transaction',
       (WidgetTester tester) async {
-        const repo = MockTransactionsRepository(latency: Duration.zero);
+        final repo = MockTransactionsRepository(latency: Duration.zero);
         await tester.pumpWidget(_buildActivityScreen(repository: repo));
         await tester.pumpAndSettle();
 
@@ -167,7 +180,7 @@ void main() {
     testWidgets(
       'selecting Rejected shows empty state with working Clear filters button',
       (WidgetTester tester) async {
-        const repo = MockTransactionsRepository(latency: Duration.zero);
+        final repo = MockTransactionsRepository(latency: Duration.zero);
         await tester.pumpWidget(_buildActivityScreen(repository: repo));
         await tester.pumpAndSettle();
 
@@ -197,7 +210,7 @@ void main() {
     testWidgets('selecting All chip clears the filter dimension', (
       WidgetTester tester,
     ) async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
       await tester.pumpWidget(_buildActivityScreen(repository: repo));
       await tester.pumpAndSettle();
 
@@ -247,7 +260,7 @@ void main() {
     testWidgets('pull to refresh triggers data reload', (
       WidgetTester tester,
     ) async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
 
       await tester.pumpWidget(_buildActivityScreen(repository: repo));
       await tester.pumpAndSettle();
@@ -289,8 +302,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            ...testAuthOverrides(),
             transactionsRepositoryProvider.overrideWithValue(
-              const MockTransactionsRepository(latency: Duration.zero),
+              MockTransactionsRepository(latency: Duration.zero),
             ),
           ],
           child: MaterialApp.router(
@@ -308,6 +322,27 @@ void main() {
       expect(find.text('Detail: e14'), findsOneWidget);
     });
 
+    testWidgets(
+      'shows friendly error state when GroupAccessException is thrown',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _buildActivityScreen(
+            authOverrides: testAuthOverrides(restoredUser: kTestUserNoGroup),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorState), findsOneWidget);
+        expect(
+          find.text(
+            "We couldn't load your group's activity. Check your connection and try again.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('GroupAccessException'), findsNothing);
+      },
+    );
+
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final themeData = themeMode == ThemeMode.light
           ? AppTheme.light
@@ -324,9 +359,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildActivityScreen(
-              repository: const MockTransactionsRepository(
-                latency: Duration.zero,
-              ),
+              repository: MockTransactionsRepository(latency: Duration.zero),
               theme: themeData,
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),

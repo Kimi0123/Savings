@@ -1,7 +1,21 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/authentication/domain/entities/auth_state.dart';
+import '../../features/authentication/presentation/providers/auth_providers.dart';
+import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
+import '../../features/authentication/presentation/screens/login_screen.dart';
+import '../../features/authentication/presentation/screens/register_screen.dart';
+import '../../features/authentication/presentation/screens/splash_screen.dart';
+import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/group/presentation/screens/group_details_screen.dart';
+import '../../features/group/presentation/screens/group_setup_screen.dart';
+import '../../features/group/presentation/screens/create_group_screen.dart';
+import '../../features/group/presentation/screens/join_group_screen.dart';
+import '../../features/group/presentation/screens/invitations_screen.dart';
+import '../../features/group/presentation/screens/group_settings_screen.dart';
 import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
@@ -9,13 +23,86 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../shell/app_shell.dart';
+import 'auth_redirect.dart';
 import 'route_names.dart';
 
+class _AuthRefreshNotifier extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
 /// Factory function creating the application [GoRouter].
-GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
+GoRouter createRouter({
+  String initialLocation = RouteNames.splashPath,
+  Listenable? refreshListenable,
+  AuthState Function()? readAuthState,
+  Ref? ref,
+}) {
+  Listenable? actualRefreshListenable = refreshListenable;
+  AuthState Function()? actualReadAuthState = readAuthState;
+
+  if (ref != null) {
+    final notifier = _AuthRefreshNotifier();
+    ref.listen<AuthState>(authControllerProvider, (_, _) {
+      notifier.notify();
+    });
+    ref.onDispose(notifier.dispose);
+    actualRefreshListenable = notifier;
+    actualReadAuthState = () => ref.read(authControllerProvider);
+  }
+
   return GoRouter(
     initialLocation: initialLocation,
+    refreshListenable: actualRefreshListenable,
+    redirect: (context, state) {
+      if (actualReadAuthState == null) return null;
+      return resolveAuthRedirect(
+        auth: actualReadAuthState(),
+        location: state.uri.path,
+      );
+    },
     routes: [
+      GoRoute(
+        name: RouteNames.splash,
+        path: RouteNames.splashPath,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.welcome,
+        path: RouteNames.welcomePath,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.login,
+        path: RouteNames.loginPath,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.register,
+        path: RouteNames.registerPath,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.forgotPassword,
+        path: RouteNames.forgotPasswordPath,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.groupSetup,
+        path: RouteNames.groupSetupPath,
+        builder: (context, state) => const GroupSetupScreen(),
+        routes: [
+          GoRoute(
+            name: RouteNames.createGroup,
+            path: 'create',
+            builder: (context, state) => const CreateGroupScreen(),
+          ),
+          GoRoute(
+            name: RouteNames.joinGroup,
+            path: 'join',
+            builder: (context, state) => const JoinGroupScreen(),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -86,6 +173,26 @@ GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
                 name: RouteNames.profile,
                 path: RouteNames.profilePath,
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.groupDetails,
+                    path: 'group',
+                    builder: (context, state) => const GroupDetailsScreen(),
+                    routes: [
+                      GoRoute(
+                        name: RouteNames.groupInvitations,
+                        path: 'invitations',
+                        builder: (context, state) => const InvitationsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.groupSettings,
+                        path: 'settings',
+                        builder: (context, state) =>
+                            const GroupSettingsScreen(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -97,5 +204,5 @@ GoRouter createRouter({String initialLocation = RouteNames.homePath}) {
 
 /// Riverpod provider exposing the application [GoRouter].
 final routerProvider = Provider<GoRouter>((ref) {
-  return createRouter();
+  return createRouter(ref: ref);
 });

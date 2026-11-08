@@ -1,6 +1,7 @@
 /// Mock data; replaced by an API-backed repository later.
 library;
 
+import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/models/money.dart';
@@ -13,24 +14,44 @@ class MockProfileRepository implements ProfileRepository {
   /// Simulated latency before completing queries.
   final Duration latency;
 
+  /// In-memory group data map.
+  final Map<String, MockGroupData> groups;
+  final String? Function()? currentUserId;
+
   /// Creates a [MockProfileRepository].
-  const MockProfileRepository({
+  MockProfileRepository({
     this.latency = const Duration(milliseconds: 400),
-  });
+    Map<String, MockGroupData>? groups,
+    String? Function()? currentUserId,
+  }) : groups = groups ?? kMockGroups,
+       currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
-  Future<UserProfile> getProfile() async {
-    await Future<void>.delayed(latency);
+  Future<UserProfile> getProfile({required String groupId}) async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
 
-    final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
+
+    final viewerId = currentUserId?.call();
+    final currentUser = groupData.activeRoster
+        .where((m) => m.userId == viewerId)
+        .firstOrNull;
+    if (viewerId == null || currentUser == null) {
+      throw const GroupAccessException();
+    }
 
     return UserProfile(
       name: currentUser.name,
       roles: Set<GroupRole>.unmodifiable(currentUser.roles),
-      groupName: 'Himalayan Crew',
-      monthlyContribution: Money.paisa(currentUser.expectedPaisa),
-      dueDay: kMockDueDate.day,
-      memberCount: kMockRoster.length,
+      groupName: groupData.name,
+      monthlyContribution: Money.paisa(groupData.expectedPaisa),
+      dueDay: groupData.dueDay,
+      memberCount: groupData.activeRoster.length,
       memberSince: currentUser.joinedAt,
     );
   }

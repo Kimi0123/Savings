@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
@@ -7,13 +8,28 @@ import 'package:broke_travelers/shared/enums/payment_method.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 
+import '../../helpers/mock_group_helpers.dart';
+
 void main() {
   group('MockTransactionsRepository', () {
+    test('throws GroupAccessException for unknown groupId', () async {
+      final repo = MockTransactionsRepository(latency: Duration.zero);
+      expect(
+        () => repo.getTransactions(groupId: 'unknown-group'),
+        throwsA(isA<GroupAccessException>()),
+      );
+      expect(
+        () =>
+            repo.getTransaction(groupId: 'unknown-group', transactionId: 'e01'),
+        throwsA(isA<GroupAccessException>()),
+      );
+    });
+
     test(
       'default data yields 14 records newest first with correct member details and signs',
       () async {
-        const repo = MockTransactionsRepository(latency: Duration.zero);
-        final transactions = await repo.getTransactions();
+        final repo = MockTransactionsRepository(latency: Duration.zero);
+        final transactions = await repo.getTransactions(groupId: 'g1');
 
         expect(transactions.length, equals(14));
 
@@ -52,16 +68,22 @@ void main() {
     );
 
     test('getTransaction returns found record or null when unknown', () async {
-      const repo = MockTransactionsRepository(latency: Duration.zero);
+      final repo = MockTransactionsRepository(latency: Duration.zero);
 
-      final found = await repo.getTransaction('e01');
+      final found = await repo.getTransaction(
+        groupId: 'g1',
+        transactionId: 'e01',
+      );
       expect(found, isNotNull);
       expect(found!.id, equals('e01'));
       expect(found.title, equals("Nirvan's contribution"));
       expect(found.memberName, equals('Nirvan'));
       expect(found.paymentMethod, equals(PaymentMethod.esewa));
 
-      final notFound = await repo.getTransaction('unknown_id');
+      final notFound = await repo.getTransaction(
+        groupId: 'g1',
+        transactionId: 'unknown_id',
+      );
       expect(notFound, isNull);
     });
 
@@ -80,31 +102,31 @@ void main() {
 
       final repo = MockTransactionsRepository(
         latency: Duration.zero,
-        entries: customEntries,
+        groups: groupsWith(entries: customEntries),
       );
 
-      final list = await repo.getTransactions();
+      final list = await repo.getTransactions(groupId: 'g1');
       expect(list.length, equals(1));
       expect(list.first.id, equals('custom_1'));
       expect(list.first.countsTowardVerifiedBalance, isFalse);
       expect(list.first.memberName, equals('Nirvan'));
 
-      const emptyRepo = MockTransactionsRepository(
+      final emptyRepo = MockTransactionsRepository(
         latency: Duration.zero,
-        entries: [],
+        groups: groupsWith(entries: []),
       );
-      final emptyList = await emptyRepo.getTransactions();
+      final emptyList = await emptyRepo.getTransactions(groupId: 'g1');
       expect(emptyList, isEmpty);
     });
 
     test(
       'RECONCILIATION: transactions verified sum equals dashboard verifiedBalance and pending matches',
       () async {
-        const txRepo = MockTransactionsRepository(latency: Duration.zero);
-        const dashRepo = MockDashboardRepository(latency: Duration.zero);
+        final txRepo = MockTransactionsRepository(latency: Duration.zero);
+        final dashRepo = MockDashboardRepository(latency: Duration.zero);
 
-        final transactions = await txRepo.getTransactions();
-        final summary = await dashRepo.getDashboardSummary();
+        final transactions = await txRepo.getTransactions(groupId: 'g1');
+        final summary = await dashRepo.getDashboardSummary(groupId: 'g1');
 
         // 1. Sum of signed amounts for records where countsTowardVerifiedBalance is true
         var verifiedPaisaSum = 0;

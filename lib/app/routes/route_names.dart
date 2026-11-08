@@ -1,5 +1,27 @@
 /// Named routes and paths for application navigation.
 abstract final class RouteNames {
+  static const String splash = 'splash';
+  static const String splashPath = '/splash';
+
+  static const String welcome = 'welcome';
+  static const String welcomePath = '/welcome';
+
+  static const String login = 'login';
+  static const String loginPath = '/login';
+
+  static const String register = 'register';
+  static const String registerPath = '/register';
+
+  static const String forgotPassword = 'forgot-password';
+  static const String forgotPasswordPath = '/forgot-password';
+
+  static const String groupSetup = 'group-setup';
+  static const String groupSetupPath = '/group-setup';
+  static const String createGroup = 'create-group';
+  static const String createGroupPath = '/group-setup/create';
+  static const String joinGroup = 'join-group';
+  static const String joinGroupPath = '/group-setup/join';
+
   static const String home = 'home';
   static const String homePath = '/home';
 
@@ -27,4 +49,11 @@ abstract final class RouteNames {
 
   static const String profile = 'profile';
   static const String profilePath = '/profile';
+
+  static const String groupDetails = 'group-details';
+  static const String groupDetailsPath = '/profile/group';
+  static const String groupInvitations = 'group-invitations';
+  static const String groupInvitationsPath = '/profile/group/invitations';
+  static const String groupSettings = 'group-settings';
+  static const String groupSettingsPath = '/profile/group/settings';
 }

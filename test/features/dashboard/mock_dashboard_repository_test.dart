@@ -1,20 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
+
+import '../../helpers/mock_group_helpers.dart';
 
 void main() {
   group('MockDashboardRepository', () {
     late MockDashboardRepository repository;
 
     setUp(() {
-      repository = const MockDashboardRepository(latency: Duration.zero);
+      repository = MockDashboardRepository(latency: Duration.zero);
+    });
+
+    test('throws GroupAccessException for unknown groupId', () async {
+      expect(
+        () => repository.getDashboardSummary(groupId: 'unknown-group'),
+        throwsA(isA<GroupAccessException>()),
+      );
     });
 
     test('derives financial summary accurately without pending contributions', () async {
-      final summary = await repository.getDashboardSummary();
+      final summary = await repository.getDashboardSummary(groupId: 'g1');
 
       // 1. Group identity and period dates
       expect(summary.groupName, equals('Himalayan Crew'));
@@ -307,9 +317,9 @@ void main() {
 
           final repo = MockDashboardRepository(
             latency: Duration.zero,
-            entries: entries,
+            groups: groupsWith(entries: entries),
           );
-          final summary = await repo.getDashboardSummary();
+          final summary = await repo.getDashboardSummary(groupId: 'g1');
 
           expect(summary.verifiedThisPeriod, equals(const Money.zero()));
           expect(summary.verifiedMemberCount, equals(0));
@@ -350,9 +360,9 @@ void main() {
 
           final repo = MockDashboardRepository(
             latency: Duration.zero,
-            entries: entriesWithWithdrawal,
+            groups: groupsWith(entries: entriesWithWithdrawal),
           );
-          final summary = await repo.getDashboardSummary();
+          final summary = await repo.getDashboardSummary(groupId: 'g1');
 
           // 700 - 200 = 500
           expect(summary.verifiedBalance, equals(Money.rupees(500)));
@@ -378,9 +388,9 @@ void main() {
 
         final repo = MockDashboardRepository(
           latency: Duration.zero,
-          entries: entriesWithoutHari,
+          groups: groupsWith(entries: entriesWithoutHari),
         );
-        final summary = await repo.getDashboardSummary();
+        final summary = await repo.getDashboardSummary(groupId: 'g1');
 
         final nirvan = summary.members.firstWhere((m) => m.memberId == 'm1');
         expect(nirvan.status, equals(PaymentStatus.verified));
@@ -392,11 +402,11 @@ void main() {
       test(
         '(iv) empty entries -> zero balance, empty history, no crash',
         () async {
-          const repo = MockDashboardRepository(
+          final repo = MockDashboardRepository(
             latency: Duration.zero,
-            entries: [],
+            groups: groupsWith(entries: []),
           );
-          final summary = await repo.getDashboardSummary();
+          final summary = await repo.getDashboardSummary(groupId: 'g1');
 
           expect(summary.verifiedBalance, equals(const Money.zero()));
           expect(summary.pendingAmount, equals(const Money.zero()));

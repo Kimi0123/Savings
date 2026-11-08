@@ -32,13 +32,13 @@ The codebase follows a strict feature-first architecture:
 
 - `lib/app/`: Application shell, theme definitions, semantic color tokens, and GoRouter setup.
 - `lib/core/`: Foundation constants, mock dataset (`lib/core/mock/`), and global providers. `core/` never imports from `features/`.
-- `lib/features/`: Feature modules (`dashboard`, `members`, `notifications`, `profile`, `transactions`), each divided into:
+- `lib/features/`: Feature modules (`dashboard`, `group`, `members`, `notifications`, `profile`, `transactions`), each divided into:
   - `domain/`: Pure Dart entities and abstract repository interfaces.
   - `data/`: Mock and concrete repository implementations.
   - `presentation/`: Riverpod providers, screens, and reusable widgets.
 - `lib/shared/`: Cross-feature primitives, UI widgets, enums, and the immutable `Money` model.
 
-Repository interfaces decouple UI from data sources, allowing seamless substitution of mock implementations with future HTTP API clients.
+Repository interfaces decouple UI from data sources, allowing seamless substitution of mock implementations with future HTTP API clients. Every group-owned repository method requires a `groupId`, mirroring a future `/groups/:id` API boundary. Session providers derive that id from the authenticated session and refetch when the active group changes.
 
 ## Financial Rules
 
@@ -58,21 +58,47 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 - Material 3 theme with fully paired light and dark palettes using centralized semantic tokens.
 - Strict WCAG AA contrast compliance verified via automated contrast test suites (`contrast_test.dart`).
 - Minimum tap targets enforce a 48x48 logical pixel minimum (`AppSpacing.minTapTarget`).
-- Comprehensive screen matrix test (`screen_matrix_test.dart`) validates all 7 screens across themes, compact surfaces (360x640, 320x568), and dynamic text scales (1.0x to 2.0x) without overflow.
+- Comprehensive screen matrix test (`screen_matrix_test.dart`) validates the primary screens across themes, compact surfaces (360x640, 320x568), and dynamic text scales (1.0x to 2.0x) without overflow.
 - Built-in Flutter accessibility guidelines verified (`androidTapTargetGuideline`, `labeledTapTargetGuideline`, `textContrastGuideline`).
 
 ## Project Phases
 
-- Phase 1: Core domain models, Money value object, mock data, and baseline architecture [DONE]
-- Phase 2: Full interactive UI, 5 primary tabs, navigation shell, and accessibility hardening [DONE]
-- Phase 3: Authentication, user accounts, and session management [PLANNED]
-- Phase 4: Backend API integration and live data synchronization [PLANNED]
-- Phase 5: Offline persistence and conflict resolution [PLANNED]
-- Phase 6: Notifications, push delivery, and background sync [PLANNED]
-- Phase 7: Production hardening, performance profiling, and store deployment [PLANNED]
+- Phase 1: Flutter foundation [DONE]
+- Phase 2: Main interface (navigation shell, Home, Members, Activity, Updates, Profile, on mock data) [DONE]
+- Phase 3: Functional mobile features (mock authentication flow, group management, contributions, payment submissions, transactions, approvals, notifications, reports) [IN PROGRESS]
+- Phase 4: Financial logic (monetary representation, contribution and balance calculations, transaction validation, ledger-ready domain, unit and integration tests) [PLANNED]
+- Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
+- Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
+- Phase 7: Production (security review, financial integrity testing, performance, deployment, documentation) [PLANNED]
+
+## Authentication (Mock)
+
+Authentication is currently implemented via an in-memory mock repository (`MockAuthRepository`) swappable via `authRepositoryProvider`.
+- Demo credentials: `nirvan@example.com` / `Demo@1234` (quick-fill button available in debug mode).
+- Security hygiene: Obscured password fields, zero credential logging/printing, and uniform password reset messaging preventing account enumeration.
+- Firebase Authentication and backend authorization will be swapped in during Phase 7 without modifying presentation screen contracts.
+
+## Groups (Mock)
+
+`MockGroupStore` is a shared in-memory store for group records and user memberships. A signed-in user without a group can create one; the creator is inferred from the session, and the mock `/auth/me` equivalent refreshes the user group id afterward.
+
+## Invitations (Mock)
+
+Owners can create and revoke single-use invitation credentials. Invitations expire after seven days; invalid, expired, revoked, and used credentials share the same response. The mock enforces owner-only invitation management and lockout after repeated failed attempts; a future server must enforce these rules authoritatively. The seeded Himalayan Crew demo invitation is `HIMA2345`.
+
+## Group settings (Mock)
+
+Owners can rename a group and change its monthly due day. The mock store records each changed field as an audit entry. Monthly contribution is not editable until Phase 4 provides a versioned effective-from schedule, so historical ledger amounts are never silently rewritten.
+
+## Roles and removal (Mock)
+
+Owners alone can assign or remove the Treasurer role and remove active members. Removal is soft: the member receives a `leftAt` timestamp, their recorded payments remain in the ledger, and an audit entry is retained. Pending payments, the owner, and the last active Treasurer cannot be removed. Obligation views count active members, while ledger views include all recorded history. Ownership transfer and leaving a group are not implemented yet.
+Removed members can be re-invited and receive a new roster entry; their old history keeps the original name.
 
 ## Known Limitations
 
-- No authentication or server-side persistence. All state resets on app restart.
+- Authentication and all persistence are mock-only; all state resets on app restart.
+- The default store is seeded with `g1` (Himalayan Crew); group creation and invitation joining remain local mock data only.
+- Mock repositories are group-scoped and derive the viewer from the authenticated session user id; a backend will derive membership from authenticated server-side identity instead.
 - Notification read state is held in memory via Riverpod and is not persisted across sessions.
 - Activity screen and Home recent-activity models are separate mock data structures; they will be consolidated into a single source of truth in a future phase.

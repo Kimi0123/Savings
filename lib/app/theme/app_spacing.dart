@@ -105,4 +105,13 @@ abstract final class AppSpacing {
   /// is 288 px (below threshold, chip stacks). The former `< 300` literal in
   /// MembersScreen was raised to 320 so both screens share the same breakpoint.
   static const double compactWidthBreakpoint = 320.0;
+
+  /// Focused border stroke width for text fields.
+  static const double borderWidthFocused = 2.0;
+
+  /// Maximum content width for authentication screens and forms.
+  static const double authContentMaxWidth = 480.0;
+
+  /// Diameter of the [AppMark] brand icon widget.
+  static const double appMarkSize = 48.0;
 }

@@ -4,6 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/error/member_removal_blocked_exception.dart';
+import '../../../../core/error/permission_denied_exception.dart';
+import '../../../../features/profile/presentation/providers/profile_providers.dart';
+import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
@@ -89,9 +94,162 @@ class MemberDetailScreen extends ConsumerWidget {
                 _SummaryCard(detail: detail),
                 const SizedBox(height: AppSpacing.s16),
                 _HistoryCard(history: detail.history),
+                const SizedBox(height: AppSpacing.s16),
+                _ManageMemberCard(member: detail.member),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _ManageMemberCard extends ConsumerStatefulWidget {
+  final GroupMember member;
+
+  const _ManageMemberCard({required this.member});
+
+  @override
+  ConsumerState<_ManageMemberCard> createState() => _ManageMemberCardState();
+}
+
+class _ManageMemberCardState extends ConsumerState<_ManageMemberCard> {
+  String? _error;
+
+  Future<void> _changeTreasurer(bool value) async {
+    final member = widget.member;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          value
+              ? 'Make ${member.displayName} a treasurer?'
+              : 'Remove treasurer role from ${member.displayName}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _error = null);
+    try {
+      await ref
+          .read(memberManagementControllerProvider.notifier)
+          .setTreasurerRole(memberId: member.id, isTreasurer: value);
+    } catch (error) {
+      if (mounted) setState(() => _error = _messageFor(error));
+    }
+  }
+
+  Future<void> _remove() async {
+    final member =
+        ref.watch(memberDetailProvider(widget.member.id)).value?.member ??
+        widget.member;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove ${member.displayName} from the group?'),
+        content: const Text(
+          "Their recorded payments stay in the group's records. Nothing is refunded or changed.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _error = null);
+    try {
+      await ref
+          .read(memberManagementControllerProvider.notifier)
+          .removeMember(member.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Member removed')));
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (mounted) setState(() => _error = _messageFor(error));
+    }
+  }
+
+  String _messageFor(Object error) {
+    if (error is MemberRemovalBlockedException) {
+      return switch (error.reason) {
+        MemberRemovalBlockReason.pendingPayments =>
+          'This member has payments waiting for verification. Resolve them before removing the member.',
+        MemberRemovalBlockReason.lastTreasurer =>
+          'Assign another treasurer first.',
+        MemberRemovalBlockReason.isOwner => "The owner can't be removed.",
+      };
+    }
+    if (error is PermissionDeniedException || error is GroupAccessException) {
+      return "You can't manage this group's members.";
+    }
+    return "We couldn't update the member. Please try again.";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileProvider);
+    if (!profile.hasValue ||
+        !profile.requireValue.roles.contains(GroupRole.owner)) {
+      return const SizedBox.shrink();
+    }
+    final member = widget.member;
+    final submitting = ref.watch(memberManagementControllerProvider);
+    final isTreasurer = member.roles.contains(GroupRole.treasurer);
+    final isOwner = member.roles.contains(GroupRole.owner);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Manage member',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: AppSpacing.s12),
+              Semantics(liveRegion: true, child: Text(_error!)),
+            ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Treasurer'),
+              subtitle: const Text(
+                'Treasurers verify payments and record transactions.',
+              ),
+              value: isTreasurer,
+              onChanged: submitting ? null : _changeTreasurer,
+            ),
+            if (!isOwner) ...[
+              const SizedBox(height: AppSpacing.s8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: submitting ? null : _remove,
+                  child: const Text('Remove from group'),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

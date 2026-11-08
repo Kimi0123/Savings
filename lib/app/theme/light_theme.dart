@@ -18,6 +18,9 @@ const AppThemePalette lightPalette = AppThemePalette(
   textSecondary: AppColors.lightTextSecondary,
   error: AppColors.lightError,
   onError: AppColors.lightOnError,
+  inputBorder: AppColors.lightInputBorder,
+  inputFocusedBorder: AppColors.lightPrimaryText,
+  inputErrorText: AppColors.lightError,
 );
 
 /// Builds the light [ThemeData] for Broke Travelers.

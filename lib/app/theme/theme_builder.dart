@@ -21,6 +21,9 @@ class AppThemePalette {
   final Color textSecondary;
   final Color error;
   final Color onError;
+  final Color inputBorder;
+  final Color inputFocusedBorder;
+  final Color inputErrorText;
 
   const AppThemePalette({
     required this.brightness,
@@ -36,6 +39,9 @@ class AppThemePalette {
     required this.textSecondary,
     required this.error,
     required this.onError,
+    required this.inputBorder,
+    required this.inputFocusedBorder,
+    required this.inputErrorText,
   });
 }
 
@@ -121,20 +127,34 @@ ThemeData buildThemeFromPalette(AppThemePalette palette) {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-        borderSide: BorderSide(color: palette.outline),
+        borderSide: BorderSide(color: palette.inputBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-        borderSide: BorderSide(color: palette.outline),
+        borderSide: BorderSide(color: palette.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(
+          color: palette.inputFocusedBorder,
+          width: AppSpacing.borderWidthFocused,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
         borderSide: BorderSide(color: palette.error),
       ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+        borderSide: BorderSide(
+          color: palette.error,
+          width: AppSpacing.borderWidthFocused,
+        ),
+      ),
+      labelStyle: TextStyle(color: palette.textSecondary),
+      floatingLabelStyle: TextStyle(color: palette.inputFocusedBorder),
+      hintStyle: TextStyle(color: palette.textSecondary),
+      errorStyle: TextStyle(color: palette.inputErrorText),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: palette.surface,

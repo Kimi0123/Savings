@@ -1,6 +1,4 @@
-/// Mock data; replaced by an API-backed repository later.
-library;
-
+import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/models/money.dart';
 import '../../domain/entities/transaction_record.dart';
@@ -12,14 +10,14 @@ class MockTransactionsRepository implements TransactionsRepository {
   /// Simulated latency before completing queries.
   final Duration latency;
 
-  /// Optional custom ledger entries for testing; falls back to [kMockDefaultEntries].
-  final List<MockLedgerEntry>? entries;
+  /// In-memory group data map.
+  final Map<String, MockGroupData> groups;
 
   /// Creates a [MockTransactionsRepository].
-  const MockTransactionsRepository({
+  MockTransactionsRepository({
     this.latency = const Duration(milliseconds: 400),
-    this.entries,
-  });
+    Map<String, MockGroupData>? groups,
+  }) : groups = groups ?? kMockGroups;
 
   static TransactionRecord _toRecord(
     MockLedgerEntry e,
@@ -40,13 +38,20 @@ class MockTransactionsRepository implements TransactionsRepository {
   }
 
   @override
-  Future<List<TransactionRecord>> getTransactions() async {
+  Future<List<TransactionRecord>> getTransactions({
+    required String groupId,
+  }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
     }
 
-    final ledger = entries ?? kMockDefaultEntries;
-    final rosterMap = {for (final r in kMockRoster) r.id: r.name};
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
+
+    final ledger = groupData.entries;
+    final rosterMap = {for (final r in groupData.roster) r.id: r.name};
 
     final records = ledger.map((e) => _toRecord(e, rosterMap)).toList();
     records.sort((a, b) {
@@ -59,16 +64,24 @@ class MockTransactionsRepository implements TransactionsRepository {
   }
 
   @override
-  Future<TransactionRecord?> getTransaction(String id) async {
+  Future<TransactionRecord?> getTransaction({
+    required String groupId,
+    required String transactionId,
+  }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
     }
 
-    final ledger = entries ?? kMockDefaultEntries;
-    final matches = ledger.where((e) => e.id == id).toList();
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
+
+    final ledger = groupData.entries;
+    final matches = ledger.where((e) => e.id == transactionId).toList();
     if (matches.isEmpty) return null;
 
-    final rosterMap = {for (final r in kMockRoster) r.id: r.name};
+    final rosterMap = {for (final r in groupData.roster) r.id: r.name};
 
     return _toRecord(matches.first, rosterMap);
   }

@@ -66,11 +66,14 @@ class MockRosterMember {
   /// Calendar date when the member joined the group.
   final DateTime joinedAt;
 
-  /// Whether this member corresponds to the logged-in user.
-  final bool isCurrentUser;
-
   /// Expected periodic contribution in paisa.
   final int expectedPaisa;
+
+  /// The authenticated user id for this roster member, or null for other members.
+  ///
+  /// This is a mock hack: the real API derives the current-user flag from the auth token.
+  final String? userId;
+  final DateTime? leftAt;
 
   /// Creates a [MockRosterMember].
   const MockRosterMember({
@@ -78,9 +81,73 @@ class MockRosterMember {
     required this.name,
     required this.roles,
     required this.joinedAt,
-    required this.isCurrentUser,
     required this.expectedPaisa,
+    this.userId,
+    this.leftAt,
   });
+
+  /// Returns this member with changed role or membership data.
+  MockRosterMember copyWith({
+    Set<GroupRole>? roles,
+    DateTime? leftAt,
+    bool clearLeftAt = false,
+  }) => MockRosterMember(
+    id: id,
+    name: name,
+    roles: roles ?? this.roles,
+    joinedAt: joinedAt,
+    expectedPaisa: expectedPaisa,
+    userId: userId,
+    leftAt: clearLeftAt ? null : (leftAt ?? this.leftAt),
+  );
+}
+
+/// Canonical group metadata and owned records for the mock data layer.
+///
+/// A single [MockGroupData] represents everything accessible to a member of that
+/// group: the roster, the ledger entries, and group-level settings.
+class MockGroupData {
+  /// Unique group identifier.
+  final String id;
+
+  /// Human-readable group name.
+  final String name;
+
+  /// Expected monthly contribution per member in paisa.
+  final int expectedPaisa;
+
+  /// Day of month when contributions are due.
+  final int dueDay;
+
+  /// Date the group was created.
+  final DateTime createdAt;
+
+  /// Roster members for this group.
+  final List<MockRosterMember> roster;
+
+  /// Ledger entries owned by this group.
+  final List<MockLedgerEntry> entries;
+
+  /// Creates a [MockGroupData].
+  const MockGroupData({
+    required this.id,
+    required this.name,
+    required this.expectedPaisa,
+    required this.dueDay,
+    required this.createdAt,
+    required this.roster,
+    required this.entries,
+  });
+
+  List<MockRosterMember> get activeRoster =>
+      roster.where((member) => member.leftAt == null).toList();
+
+  MockRosterMember? findMember(String id) {
+    for (final member in roster) {
+      if (member.id == id) return member;
+    }
+    return null;
+  }
 }
 
 /// Active period start date (first day of November 2026).
@@ -90,21 +157,20 @@ final DateTime kMockPeriodStart = DateTime(2026, 11, 1);
 final DateTime kMockDueDate = DateTime(2026, 11, 5);
 
 /// Canonical mock member roster for Himalayan Crew.
-final List<MockRosterMember> kMockRoster = [
+final List<MockRosterMember> kMockRoster = List.unmodifiable([
   MockRosterMember(
     id: 'm1',
     name: 'Nirvan',
     roles: const {GroupRole.owner, GroupRole.treasurer},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: true,
     expectedPaisa: 700 * 100,
+    userId: 'u-demo',
   ),
   MockRosterMember(
     id: 'm2',
     name: 'Sita',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
   MockRosterMember(
@@ -112,7 +178,6 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Ram',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
   MockRosterMember(
@@ -120,13 +185,12 @@ final List<MockRosterMember> kMockRoster = [
     name: 'Hari',
     roles: const {GroupRole.member},
     joinedAt: DateTime(2026, 9, 1),
-    isCurrentUser: false,
     expectedPaisa: 700 * 100,
   ),
-];
+]);
 
 /// Canonical mock ledger entries representing historical activity.
-final List<MockLedgerEntry> kMockDefaultEntries = [
+final List<MockLedgerEntry> kMockDefaultEntries = List.unmodifiable([
   // September 2026 — 4 contributions, all verified
   MockLedgerEntry(
     id: 'e01',
@@ -271,4 +335,17 @@ final List<MockLedgerEntry> kMockDefaultEntries = [
     memberId: 'm4',
     paymentMethod: PaymentMethod.cash,
   ),
-];
+]);
+
+/// Canonical mock groups map with the single default group 'g1'.
+final Map<String, MockGroupData> kMockGroups = {
+  'g1': MockGroupData(
+    id: 'g1',
+    name: 'Himalayan Crew',
+    expectedPaisa: 700 * 100,
+    dueDay: 5,
+    createdAt: DateTime(2026, 9, 1),
+    roster: kMockRoster,
+    entries: kMockDefaultEntries,
+  ),
+};

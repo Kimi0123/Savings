@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -10,27 +12,37 @@ import '../../domain/repositories/transactions_repository.dart';
 
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
-  return const MockTransactionsRepository();
+  return MockTransactionsRepository(
+    groups: ref.watch(mockGroupStoreProvider).groups,
+  );
 });
 
 /// Auto-disposing provider fetching all transactions.
 final transactionsProvider =
     FutureProvider.autoDispose<List<TransactionRecord>>((ref) async {
+      final groupId = requireGroupId(ref);
       final repository = ref.watch(transactionsRepositoryProvider);
-      return repository.getTransactions();
+      return repository.getTransactions(groupId: groupId);
     }, retry: noAutoRetry);
 
 /// Auto-disposing family provider fetching details for a transaction by its id.
 final transactionDetailProvider = FutureProvider.autoDispose
     .family<TransactionRecord?, String>((ref, transactionId) async {
+      final groupId = requireGroupId(ref);
       final repository = ref.watch(transactionsRepositoryProvider);
-      return repository.getTransaction(transactionId);
+      return repository.getTransaction(
+        groupId: groupId,
+        transactionId: transactionId,
+      );
     }, retry: noAutoRetry);
 
 /// In-memory notifier managing active activity filters.
 class ActivityFilterNotifier extends Notifier<ActivityFilter> {
   @override
-  ActivityFilter build() => const ActivityFilter.none();
+  ActivityFilter build() {
+    ref.watch(currentUserIdProvider);
+    return const ActivityFilter.none();
+  }
 
   /// Updates the filtered activity kind, or clears it if `null`.
   void setKind(ActivityKind? kind) {

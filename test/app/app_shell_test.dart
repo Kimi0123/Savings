@@ -17,23 +17,26 @@ import 'package:broke_travelers/features/profile/presentation/providers/profile_
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 
+import '../helpers/test_app.dart';
+
 Widget _buildApp({UpdatesRepository? updatesRepo}) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       dashboardRepositoryProvider.overrideWithValue(
-        const MockDashboardRepository(latency: Duration.zero),
+        MockDashboardRepository(latency: Duration.zero),
       ),
       membersRepositoryProvider.overrideWithValue(
-        const MockMembersRepository(latency: Duration.zero),
+        MockMembersRepository(latency: Duration.zero),
       ),
       transactionsRepositoryProvider.overrideWithValue(
-        const MockTransactionsRepository(latency: Duration.zero),
+        MockTransactionsRepository(latency: Duration.zero),
       ),
       updatesRepositoryProvider.overrideWithValue(
-        updatesRepo ?? const MockUpdatesRepository(latency: Duration.zero),
+        updatesRepo ?? MockUpdatesRepository(latency: Duration.zero),
       ),
       profileRepositoryProvider.overrideWithValue(
-        const MockProfileRepository(latency: Duration.zero),
+        MockProfileRepository(latency: Duration.zero),
       ),
     ],
     child: const BrokeTravelersApp(),

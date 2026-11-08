@@ -1,18 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/domain/entities/update_item.dart';
 import 'package:broke_travelers/features/notifications/domain/repositories/updates_repository.dart';
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
+
+import '../../helpers/test_app.dart';
 
 void main() {
   group('ReadUpdateIdsNotifier', () {
     ProviderContainer makeContainer() {
       return ProviderContainer(
         overrides: [
+          ...testAuthOverrides(
+            fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+          ),
           updatesRepositoryProvider.overrideWithValue(
-            const MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -108,7 +114,12 @@ void main() {
       );
 
       final container = ProviderContainer(
-        overrides: [updatesRepositoryProvider.overrideWithValue(allReadRepo)],
+        overrides: [
+          ...testAuthOverrides(
+            fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+          ),
+          updatesRepositoryProvider.overrideWithValue(allReadRepo),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -119,8 +130,11 @@ void main() {
     test('readId set overrides seeded isRead=false', () async {
       final container = ProviderContainer(
         overrides: [
+          ...testAuthOverrides(
+            fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+          ),
           updatesRepositoryProvider.overrideWithValue(
-            const MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -141,8 +155,11 @@ void main() {
       () async {
         final container = ProviderContainer(
           overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
             updatesRepositoryProvider.overrideWithValue(
-              const MockUpdatesRepository(latency: Duration(milliseconds: 50)),
+              MockUpdatesRepository(latency: const Duration(milliseconds: 50)),
             ),
           ],
         );
@@ -179,6 +196,9 @@ void main() {
     test('unreadCountProvider returns 0 on repository error', () async {
       final container = ProviderContainer(
         overrides: [
+          ...testAuthOverrides(
+            fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+          ),
           updatesRepositoryProvider.overrideWithValue(
             const _ThrowingUpdatesRepository(),
           ),
@@ -201,7 +221,7 @@ class _ThrowingUpdatesRepository implements UpdatesRepository {
   const _ThrowingUpdatesRepository();
 
   @override
-  Future<List<UpdateItem>> getUpdates() async {
+  Future<List<UpdateItem>> getUpdates({required String groupId}) async {
     throw Exception('Failed to load updates');
   }
 }

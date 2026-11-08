@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_updates_repository.dart';
 import '../../domain/entities/update_item.dart';
@@ -10,15 +12,18 @@ import '../../domain/repositories/updates_repository.dart';
 
 /// Provider exposing the active [UpdatesRepository] instance.
 final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
-  return const MockUpdatesRepository();
+  return MockUpdatesRepository(
+    groups: ref.watch(mockGroupStoreProvider).groups,
+  );
 });
 
 /// Auto-disposing provider fetching all update items, sorted newest first.
 final updatesProvider = FutureProvider.autoDispose<List<UpdateItem>>((
   ref,
 ) async {
+  final groupId = requireGroupId(ref);
   final repository = ref.watch(updatesRepositoryProvider);
-  return repository.getUpdates();
+  return repository.getUpdates(groupId: groupId);
 }, retry: noAutoRetry);
 
 /// In-memory notifier tracking which update item IDs have been read in this session.
@@ -26,7 +31,10 @@ final updatesProvider = FutureProvider.autoDispose<List<UpdateItem>>((
 /// NOT auto-disposing: read state must survive tab switches and screen rebuilds.
 class ReadUpdateIdsNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    ref.watch(currentUserIdProvider);
+    return {};
+  }
 
   /// Marks a single update item as read.
   void markRead(String id) {

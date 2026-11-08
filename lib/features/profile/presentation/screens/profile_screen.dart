@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/theme_mode_provider.dart';
@@ -11,6 +13,7 @@ import '../../../members/presentation/widgets/member_avatar.dart';
 import '../../../members/presentation/widgets/role_chip.dart';
 import '../../domain/entities/user_profile.dart';
 import '../providers/profile_providers.dart';
+import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../../shared/utils/day_ordinal.dart';
 
 /// Screen representing the user Profile and application settings.
@@ -138,7 +141,14 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
 
-          // ── 5. Footer (unchanged) ───────────────────────────────────
+          // ── 5. Sign Out Section ─────────────────────────────────────
+          const SizedBox(height: AppSpacing.s24),
+          FilledButton.tonal(
+            onPressed: () => _confirmSignOut(context, ref),
+            child: const Text('Sign out'),
+          ),
+
+          // ── 6. Footer ───────────────────────────────────────────────
           const SizedBox(height: AppSpacing.s32),
           Text(
             AppConstants.appName,
@@ -158,6 +168,30 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out of Broke Travelers?'),
+        content: const Text('You can sign back in at any time.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(authControllerProvider.notifier).signOut();
+    }
   }
 }
 
@@ -283,6 +317,38 @@ class _GroupCard extends StatelessWidget {
             _GroupRow(label: 'Members', value: '${profile.memberCount}'),
             const Divider(height: AppSpacing.dividerHeight),
             _GroupRow(label: 'Member since', value: memberSinceLabel),
+            const Divider(height: AppSpacing.dividerHeight),
+            Semantics(
+              label: 'Group details',
+              button: true,
+              child: InkWell(
+                onTap: () => context.push(RouteNames.groupDetailsPath),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSpacing.minTapTarget,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Group details',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: AppSpacing.s20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

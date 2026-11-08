@@ -14,23 +14,27 @@ import 'package:broke_travelers/features/profile/domain/repositories/profile_rep
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/profile/presentation/screens/profile_screen.dart';
 
+import '../../helpers/test_app.dart';
+
 class _CompleterProfileRepository implements ProfileRepository {
   final completer = Completer<UserProfile>();
 
   @override
-  Future<UserProfile> getProfile() => completer.future;
+  Future<UserProfile> getProfile({required String groupId}) => completer.future;
 }
 
 class _FlakyProfileRepository implements ProfileRepository {
   int callCount = 0;
 
   @override
-  Future<UserProfile> getProfile() async {
+  Future<UserProfile> getProfile({required String groupId}) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Network error');
     }
-    return const MockProfileRepository(latency: Duration.zero).getProfile();
+    return MockProfileRepository(
+      latency: Duration.zero,
+    ).getProfile(groupId: groupId);
   }
 }
 
@@ -58,6 +62,7 @@ Widget _buildProfileScreen({
 
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(),
       if (repository != null)
         profileRepositoryProvider.overrideWithValue(repository),
     ],
@@ -78,7 +83,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
         ),
       );
       await tester.pumpAndSettle();
@@ -133,8 +138,9 @@ void main() {
     testWidgets('toggles flip and keep state while mounted', (tester) async {
       final container = ProviderContainer(
         overrides: [
+          ...testAuthOverrides(),
           profileRepositoryProvider.overrideWithValue(
-            const MockProfileRepository(latency: Duration.zero),
+            MockProfileRepository(latency: Duration.zero),
           ),
         ],
       );
@@ -150,7 +156,13 @@ void main() {
       expect(prefs.paymentVerification, isTrue);
 
       // Tap Announcements switch
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Announcements'));
+      final announcements = find.widgetWithText(
+        SwitchListTile,
+        'Announcements',
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(announcements);
       await tester.pumpAndSettle();
 
       prefs = container.read(notificationPreferencesProvider);
@@ -195,8 +207,9 @@ void main() {
       (WidgetTester tester) async {
         final container = ProviderContainer(
           overrides: [
+            ...testAuthOverrides(),
             profileRepositoryProvider.overrideWithValue(
-              const MockProfileRepository(latency: Duration.zero),
+              MockProfileRepository(latency: Duration.zero),
             ),
           ],
         );
@@ -242,7 +255,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
           theme: AppTheme.light,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),
@@ -257,7 +270,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildProfileScreen(
-          repository: const MockProfileRepository(latency: Duration.zero),
+          repository: MockProfileRepository(latency: Duration.zero),
           theme: AppTheme.dark,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),

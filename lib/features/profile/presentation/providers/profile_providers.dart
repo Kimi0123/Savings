@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../data/repositories/mock_profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
@@ -10,13 +12,18 @@ import '../../domain/repositories/profile_repository.dart';
 
 /// Provider exposing the active [ProfileRepository] instance.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return const MockProfileRepository();
+  final userId = ref.watch(currentUserIdProvider);
+  return MockProfileRepository(
+    groups: ref.watch(mockGroupStoreProvider).groups,
+    currentUserId: () => userId,
+  );
 });
 
 /// Auto-disposing provider fetching the current user's profile.
 final profileProvider = FutureProvider.autoDispose<UserProfile>((ref) async {
+  final groupId = requireGroupId(ref);
   final repository = ref.watch(profileRepositoryProvider);
-  return repository.getProfile();
+  return repository.getProfile(groupId: groupId);
 }, retry: noAutoRetry);
 
 /// Immutable state class holding per-session notification preferences.
@@ -68,7 +75,10 @@ class NotificationPreferences {
 class NotificationPreferencesNotifier
     extends Notifier<NotificationPreferences> {
   @override
-  NotificationPreferences build() => const NotificationPreferences();
+  NotificationPreferences build() {
+    ref.watch(currentUserIdProvider);
+    return const NotificationPreferences();
+  }
 
   /// Sets whether announcements are enabled.
   void setAnnouncements(bool value) {

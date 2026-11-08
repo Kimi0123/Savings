@@ -10,15 +10,15 @@ import 'package:broke_travelers/shared/utils/day_ordinal.dart';
 
 void main() {
   group('MockUpdatesRepository', () {
-    const repo = MockUpdatesRepository(latency: Duration.zero);
+    final repo = MockUpdatesRepository(latency: Duration.zero);
 
     test('returns exactly 5 items', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       expect(items, hasLength(5));
     });
 
     test('items are sorted newest first by createdAt', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       for (int i = 0; i < items.length - 1; i++) {
         expect(
           items[i].createdAt.isAfter(items[i + 1].createdAt) ||
@@ -31,25 +31,25 @@ void main() {
     });
 
     test('first item is u1 (most recent, 2026-11-04)', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       expect(items.first.id, equals('u1'));
       expect(items.first.createdAt, equals(DateTime(2026, 11, 4)));
     });
 
     test('last item is u5 (oldest, 2026-09-01)', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       expect(items.last.id, equals('u5'));
       expect(items.last.createdAt, equals(DateTime(2026, 9, 1)));
     });
 
     test('default unread count is 2 (u1 and u2)', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       final unreadCount = items.where((item) => !item.isRead).length;
       expect(unreadCount, equals(2));
     });
 
     test('u1 and u2 are unread, u3/u4/u5 are read', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       final byId = {for (final item in items) item.id: item};
       expect(byId['u1']!.isRead, isFalse);
       expect(byId['u2']!.isRead, isFalse);
@@ -61,7 +61,7 @@ void main() {
     test(
       'u1 is paymentVerification kind mentioning pending member name and derived month',
       () async {
-        final items = await repo.getUpdates();
+        final items = await repo.getUpdates(groupId: 'g1');
         final u1 = items.firstWhere((e) => e.id == 'u1');
         expect(u1.kind, equals(UpdateKind.paymentVerification));
 
@@ -94,7 +94,7 @@ void main() {
     test(
       'u2 derives title and body from kMockDueDate via DateFormat',
       () async {
-        final items = await repo.getUpdates();
+        final items = await repo.getUpdates(groupId: 'g1');
         final u2 = items.firstWhere((e) => e.id == 'u2');
         expect(u2.kind, equals(UpdateKind.reminder));
 
@@ -121,7 +121,7 @@ void main() {
     );
 
     test('u3 body derives from e10 (Group dinner, NPR 500)', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       final u3 = items.firstWhere((e) => e.id == 'u3');
       // Cross-check: derived amount from e10 must equal "NPR 500".
       final e10 = kMockDefaultEntries.firstWhere((e) => e.id == 'e10');
@@ -131,7 +131,7 @@ void main() {
     });
 
     test('u4 body derives from e09 (Bank interest, NPR 100)', () async {
-      final items = await repo.getUpdates();
+      final items = await repo.getUpdates(groupId: 'g1');
       final u4 = items.firstWhere((e) => e.id == 'u4');
       // Cross-check: derived amount from e09 must equal "NPR 100".
       final e09 = kMockDefaultEntries.firstWhere((e) => e.id == 'e09');
@@ -143,11 +143,11 @@ void main() {
     test(
       'u5 body derives from current user expectedPaisa (NPR 700) and formatDayOrdinal(dueDay)',
       () async {
-        final items = await repo.getUpdates();
+        final items = await repo.getUpdates(groupId: 'g1');
         final u5 = items.firstWhere((e) => e.id == 'u5');
 
         // Cross-check: derived amount from current user roster must equal "NPR 700".
-        final currentUser = kMockRoster.firstWhere((m) => m.isCurrentUser);
+        final currentUser = kMockRoster.firstWhere((m) => m.userId == 'u-demo');
         final expectedAmount = Money.paisa(currentUser.expectedPaisa).formatted;
         final expectedOrdinal = formatDayOrdinal(kMockDueDate.day);
 
@@ -179,7 +179,7 @@ void main() {
         latency: Duration.zero,
         updates: custom,
       );
-      final items = await customRepo.getUpdates();
+      final items = await customRepo.getUpdates(groupId: 'g1');
       expect(items, hasLength(1));
       expect(items.first.id, equals('custom-1'));
     });
@@ -207,7 +207,7 @@ void main() {
         latency: Duration.zero,
         updates: custom,
       );
-      final items = await customRepo.getUpdates();
+      final items = await customRepo.getUpdates(groupId: 'g1');
       expect(items.first.id, equals('a')); // newer
       expect(items.last.id, equals('b')); // older
     });

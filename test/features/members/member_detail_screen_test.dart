@@ -1,46 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
+import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/domain/entities/group_member.dart';
 import 'package:broke_travelers/features/members/domain/entities/member_detail.dart';
 import 'package:broke_travelers/features/members/domain/repositories/members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/members/presentation/screens/member_detail_screen.dart';
+import 'package:broke_travelers/features/members/presentation/screens/members_screen.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
+import '../../helpers/test_app.dart';
+
 class _FlakyDetailRepository implements MembersRepository {
+  @override
+  Future<void> setTreasurerRole({
+    required String groupId,
+    required String memberId,
+    required bool isTreasurer,
+  }) async {}
+  @override
+  Future<void> removeMember({
+    required String groupId,
+    required String memberId,
+  }) async {}
   int callCount = 0;
 
   @override
-  Future<List<GroupMember>> getMembers() =>
-      const MockMembersRepository(latency: Duration.zero).getMembers();
+  Future<List<GroupMember>> getMembers({required String groupId}) =>
+      MockMembersRepository(
+        latency: Duration.zero,
+      ).getMembers(groupId: groupId);
 
   @override
-  Future<MemberDetail?> getMemberDetail(String memberId) async {
+  Future<MemberDetail?> getMemberDetail({
+    required String groupId,
+    required String memberId,
+  }) async {
     callCount++;
     if (callCount == 1) {
       throw Exception('Server error');
     }
-    return const MockMembersRepository(
+    return MockMembersRepository(
       latency: Duration.zero,
-    ).getMemberDetail(memberId);
+    ).getMemberDetail(groupId: groupId, memberId: memberId);
   }
 }
 
 Widget _buildDetailScreen({
   required String memberId,
   MembersRepository? repository,
+  List<Override>? authOverrides,
   ThemeData? theme,
   double textScaleFactor = 1.0,
   Size surfaceSize = const Size(390, 844),
 }) {
   return ProviderScope(
     overrides: [
+      ...authOverrides ?? testAuthOverrides(),
       if (repository != null)
         membersRepositoryProvider.overrideWithValue(repository),
     ],
@@ -68,7 +97,7 @@ void main() {
     testWidgets('renders Nirvan detail correctly with totals and history', (
       WidgetTester tester,
     ) async {
-      const repo = MockMembersRepository(latency: Duration.zero);
+      final repo = MockMembersRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(memberId: 'm1', repository: repo),
@@ -102,7 +131,7 @@ void main() {
     testWidgets(
       'renders Hari detail with pending note and non-zero pending total',
       (WidgetTester tester) async {
-        const repo = MockMembersRepository(latency: Duration.zero);
+        final repo = MockMembersRepository(latency: Duration.zero);
 
         await tester.pumpWidget(
           _buildDetailScreen(memberId: 'm4', repository: repo),
@@ -142,7 +171,7 @@ void main() {
       testWidgets(
         'pending note text color equals onSurfaceVariant in $themeName theme',
         (WidgetTester tester) async {
-          const repo = MockMembersRepository(latency: Duration.zero);
+          final repo = MockMembersRepository(latency: Duration.zero);
 
           await tester.pumpWidget(
             _buildDetailScreen(
@@ -167,7 +196,7 @@ void main() {
     testWidgets('shows AppEmptyState when member is not found', (
       WidgetTester tester,
     ) async {
-      const repo = MockMembersRepository(latency: Duration.zero);
+      final repo = MockMembersRepository(latency: Duration.zero);
 
       await tester.pumpWidget(
         _buildDetailScreen(memberId: 'unknown_id', repository: repo),
@@ -211,6 +240,89 @@ void main() {
       expect(find.text('Nirvan (you)'), findsOneWidget);
     });
 
+    testWidgets('refreshes Treasurer role after confirming a change', (
+      WidgetTester tester,
+    ) async {
+      final store = MockGroupStore();
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(
+        initialLocation: RouteNames.membersPath,
+        routes: [
+          GoRoute(
+            path: RouteNames.membersPath,
+            builder: (context, state) => const MembersScreen(),
+            routes: [
+              GoRoute(
+                path: ':memberId',
+                builder: (context, state) => MemberDetailScreen(
+                  memberId: state.pathParameters['memberId']!,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
+            mockGroupStoreProvider.overrideWithValue(store),
+            membersRepositoryProvider.overrideWithValue(
+              MockMembersRepository(
+                latency: Duration.zero,
+                groups: store.groups,
+                store: store,
+                currentUser: () => kDefaultTestAuthUser,
+                currentUserId: () => kDefaultTestAuthUser.id,
+              ),
+            ),
+            profileRepositoryProvider.overrideWithValue(
+              MockProfileRepository(
+                latency: Duration.zero,
+                groups: store.groups,
+                currentUserId: () => kDefaultTestAuthUser.id,
+              ),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sita'));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MemberDetailScreen)),
+      );
+      final profile = await container.read(profileProvider.future);
+      expect(profile.roles.map((role) => role.name), contains('owner'));
+      await tester.pumpAndSettle();
+
+      final treasurerSwitch = find.byType(SwitchListTile);
+      expect(tester.widget<SwitchListTile>(treasurerSwitch).value, isFalse);
+      await tester.tap(treasurerSwitch);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(treasurerSwitch).value, isTrue);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Sita, .*Treasurer')),
+        findsOneWidget,
+      );
+      expect(find.text('Treasurer'), findsNWidgets(2));
+    });
+
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final themeData = themeMode == ThemeMode.light
           ? AppTheme.light
@@ -228,7 +340,7 @@ void main() {
           await tester.pumpWidget(
             _buildDetailScreen(
               memberId: 'm1',
-              repository: const MockMembersRepository(latency: Duration.zero),
+              repository: MockMembersRepository(latency: Duration.zero),
               theme: themeData,
               textScaleFactor: 2.0,
               surfaceSize: const Size(360, 640),

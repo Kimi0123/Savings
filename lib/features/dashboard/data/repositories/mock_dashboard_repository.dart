@@ -1,3 +1,4 @@
+import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -11,37 +12,48 @@ import '../../domain/repositories/dashboard_repository.dart';
 export '../../../../core/mock/mock_ledger_data.dart' show MockLedgerEntry;
 
 /// Mock data; replaced by an API-backed repository later.
+///
+/// Obligation views (member statuses, contribution target, and period
+/// contribution progress) use the active roster. Ledger views retain every
+/// recorded entry, including contributions made by members who have left.
 class MockDashboardRepository implements DashboardRepository {
   /// Artificial delay simulating network latency.
   final Duration latency;
 
-  /// Optional ledger entry list override for testing.
-  ///
-  /// When omitted, [kMockDefaultEntries] are used. All derived values — balance,
-  /// member statuses, history — flow through the same single code path
-  /// regardless of which entry list is active.
-  final List<MockLedgerEntry>? entries;
+  /// In-memory group data map.
+  final Map<String, MockGroupData> groups;
+  final String? Function()? currentUserId;
 
   /// Creates a [MockDashboardRepository].
-  const MockDashboardRepository({
+  MockDashboardRepository({
     this.latency = const Duration(milliseconds: 400),
-    this.entries,
-  });
+    Map<String, MockGroupData>? groups,
+    String? Function()? currentUserId,
+  }) : groups = groups ?? kMockGroups,
+       currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
-  Future<DashboardSummary> getDashboardSummary() async {
+  Future<DashboardSummary> getDashboardSummary({
+    required String groupId,
+  }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);
     }
 
-    final ledger = entries ?? kMockDefaultEntries;
+    final groupData = groups[groupId];
+    if (groupData == null) {
+      throw const GroupAccessException();
+    }
+
+    final ledger = groupData.entries;
+    final roster = groupData.activeRoster;
 
     // -----------------------------------------------------------------------
     // 1. Member statuses for the current period — single derivation path.
     //    For each roster member, find their most recent contribution entry
     //    dated within the period. No entry -> notSubmitted.
     // -----------------------------------------------------------------------
-    final activeMembers = kMockRoster.map((r) {
+    final activeMembers = roster.map((r) {
       final periodEntry = ledger
           .where(
             (e) =>
@@ -54,7 +66,8 @@ class MockDashboardRepository implements DashboardRepository {
       final status = periodEntry.isEmpty
           ? PaymentStatus.notSubmitted
           : periodEntry.first.status;
-      final displayName = r.isCurrentUser ? '${r.name} (you)' : r.name;
+      final isViewer = r.userId != null && r.userId == currentUserId?.call();
+      final displayName = isViewer ? '${r.name} (you)' : r.name;
       return MemberPaymentStatus(
         memberId: r.id,
         displayName: displayName,
@@ -88,16 +101,18 @@ class MockDashboardRepository implements DashboardRepository {
 
     // verifiedThisPeriod: verified contribution inflows in the active period.
     var verifiedThisPeriodPaisa = 0;
+    final activeMemberIds = roster.map((member) => member.id).toSet();
     for (final e in ledger) {
       if (e.status == PaymentStatus.verified &&
           e.kind == ActivityKind.contribution &&
+          activeMemberIds.contains(e.memberId) &&
           !e.occurredAt.isBefore(kMockPeriodStart)) {
         verifiedThisPeriodPaisa += e.magnitudePaisa;
       }
     }
 
     // monthlyTarget: sum of all roster expected amounts.
-    final monthlyTargetPaisa = kMockRoster.fold<int>(
+    final monthlyTargetPaisa = roster.fold<int>(
       0,
       (acc, r) => acc + r.expectedPaisa,
     );
@@ -127,16 +142,25 @@ class MockDashboardRepository implements DashboardRepository {
     final novOutstanding = activeMembers
         .where((m) => m.status != PaymentStatus.verified)
         .length;
+    final dueDate = DateTime(
+      kMockPeriodStart.year,
+      kMockPeriodStart.month,
+      groupData.dueDay,
+    );
     final upcomingDeadlines = [
       UpcomingDeadline(
         title: 'November contributions',
-        dueDate: DateTime(2026, 11, 5),
+        dueDate: dueDate,
         outstandingMemberCount: novOutstanding,
       ),
       UpcomingDeadline(
         title: 'December contributions',
-        dueDate: DateTime(2026, 12, 5),
-        outstandingMemberCount: kMockRoster.length,
+        dueDate: DateTime(
+          kMockPeriodStart.year,
+          kMockPeriodStart.month + 1,
+          groupData.dueDay,
+        ),
+        outstandingMemberCount: roster.length,
       ),
     ];
 
@@ -147,9 +171,9 @@ class MockDashboardRepository implements DashboardRepository {
     final balanceHistory = _buildBalanceHistory(ledger);
 
     return DashboardSummary(
-      groupName: 'Himalayan Crew',
+      groupName: groupData.name,
       periodStart: kMockPeriodStart,
-      dueDate: kMockDueDate,
+      dueDate: dueDate,
       verifiedBalance: Money.paisa(totalVerifiedPaisa),
       pendingAmount: Money.paisa(pendingPaisa),
       monthlyTarget: Money.paisa(monthlyTargetPaisa),

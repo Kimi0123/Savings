@@ -10,6 +10,8 @@ import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
+import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
@@ -17,7 +19,10 @@ import 'package:broke_travelers/features/notifications/presentation/providers/up
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
+
+import '../helpers/test_app.dart';
 
 /// Notifier allowing deterministic theme mode injection in tests.
 class _FixedThemeModeNotifier extends ThemeModeNotifier {
@@ -34,28 +39,33 @@ class _FixedThemeModeNotifier extends ThemeModeNotifier {
 Widget _buildTestApp({
   required String initialRoute,
   required ThemeMode themeMode,
+  required AuthState authState,
 }) {
   return ProviderScope(
     overrides: [
+      ...testAuthOverrides(fixedState: authState),
       themeModeProvider.overrideWith(() => _FixedThemeModeNotifier(themeMode)),
       routerProvider.overrideWithValue(
         createRouter(initialLocation: initialRoute),
       ),
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 6)),
       dashboardRepositoryProvider.overrideWithValue(
-        const MockDashboardRepository(latency: Duration.zero),
+        MockDashboardRepository(latency: Duration.zero),
       ),
       membersRepositoryProvider.overrideWithValue(
-        const MockMembersRepository(latency: Duration.zero),
+        MockMembersRepository(latency: Duration.zero),
       ),
       transactionsRepositoryProvider.overrideWithValue(
-        const MockTransactionsRepository(latency: Duration.zero),
+        MockTransactionsRepository(latency: Duration.zero),
       ),
       updatesRepositoryProvider.overrideWithValue(
-        const MockUpdatesRepository(latency: Duration.zero),
+        MockUpdatesRepository(latency: Duration.zero),
       ),
       profileRepositoryProvider.overrideWithValue(
-        const MockProfileRepository(latency: Duration.zero),
+        MockProfileRepository(latency: Duration.zero),
+      ),
+      groupsRepositoryProvider.overrideWithValue(
+        MockGroupsRepository(latency: Duration.zero),
       ),
     ],
     child: const BrokeTravelersApp(),
@@ -69,23 +79,110 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // Table of 7 canonical screens to verify
+  // Table of 17 canonical screens to verify.
   final screens = [
-    (name: 'Home', route: RouteNames.homePath, title: 'Himalayan Crew'),
-    (name: 'Members list', route: RouteNames.membersPath, title: 'Members'),
+    (
+      name: 'Splash',
+      route: RouteNames.splashPath,
+      title: 'Broke Travelers',
+      auth: const AuthState.initializing(),
+    ),
+    (
+      name: 'Welcome',
+      route: RouteNames.welcomePath,
+      title: 'Broke Travelers',
+      auth: const AuthState.unauthenticated(),
+    ),
+    (
+      name: 'Login',
+      route: RouteNames.loginPath,
+      title: 'Welcome back',
+      auth: const AuthState.unauthenticated(),
+    ),
+    (
+      name: 'Register',
+      route: RouteNames.registerPath,
+      title: 'Create your account',
+      auth: const AuthState.unauthenticated(),
+    ),
+    (
+      name: 'Forgot password',
+      route: RouteNames.forgotPasswordPath,
+      title: 'Reset password',
+      auth: const AuthState.unauthenticated(),
+    ),
+    (
+      name: 'Group setup',
+      route: RouteNames.groupSetupPath,
+      title: 'Set up your group',
+      auth: const AuthState.authenticated(kTestUserNoGroup),
+    ),
+    (
+      name: 'Create group',
+      route: RouteNames.createGroupPath,
+      title: 'Create a group',
+      auth: const AuthState.authenticated(kTestUserNoGroup),
+    ),
+    (
+      name: 'Home',
+      route: RouteNames.homePath,
+      title: 'Himalayan Crew',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Members list',
+      route: RouteNames.membersPath,
+      title: 'Members',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
     (
       name: 'Member detail (Hari)',
       route: RouteNames.memberDetailPath('m4'),
       title: 'Hari',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
-    (name: 'Activity list', route: RouteNames.activityPath, title: 'Activity'),
+    (
+      name: 'Member detail (owner viewing Sita)',
+      route: RouteNames.memberDetailPath('m2'),
+      title: 'Sita',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Activity list',
+      route: RouteNames.activityPath,
+      title: 'Activity',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
     (
       name: 'Transaction detail (Hari pending)',
       route: RouteNames.activityDetailPath('e14'),
       title: 'Transaction',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
-    (name: 'Updates', route: RouteNames.updatesPath, title: 'Updates'),
-    (name: 'Profile', route: RouteNames.profilePath, title: 'Profile'),
+    (
+      name: 'Updates',
+      route: RouteNames.updatesPath,
+      title: 'Updates',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Profile',
+      route: RouteNames.profilePath,
+      title: 'Profile',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Group details',
+      route: RouteNames.groupDetailsPath,
+      title: 'Group details',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Group settings',
+      route: RouteNames.groupSettingsPath,
+      title: 'Group settings',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
   ];
 
   final themes = [
@@ -102,7 +199,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 7 screens x 2 themes x 2 surfaces x 2 text scales = 56 matrix cases
+  // 17 screens x 2 themes x 2 surfaces x 2 text scales = 136 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -126,9 +223,14 @@ void main() {
                   _buildTestApp(
                     initialRoute: screen.route,
                     themeMode: theme.mode,
+                    authState: screen.auth,
                   ),
                 );
-                await tester.pumpAndSettle();
+                if (screen.route == RouteNames.splashPath) {
+                  await tester.pump();
+                } else {
+                  await tester.pumpAndSettle();
+                }
 
                 // 1. Assert no layout or rendering exceptions
                 expect(tester.takeException(), isNull);
@@ -150,7 +252,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 7 screens x 2 themes at 360x640, text scale 1.0 = 14 guideline evaluations
+  // 17 screens x 2 themes at 360x640, text scale 1.0 = 34 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
@@ -166,9 +268,17 @@ void main() {
             final handle = tester.ensureSemantics();
 
             await tester.pumpWidget(
-              _buildTestApp(initialRoute: screen.route, themeMode: theme.mode),
+              _buildTestApp(
+                initialRoute: screen.route,
+                themeMode: theme.mode,
+                authState: screen.auth,
+              ),
             );
-            await tester.pumpAndSettle();
+            if (screen.route == RouteNames.splashPath) {
+              await tester.pump();
+            } else {
+              await tester.pumpAndSettle();
+            }
 
             // Run Flutter built-in accessibility guidelines
             await expectLater(

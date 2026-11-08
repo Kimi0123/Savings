@@ -328,5 +328,116 @@ void main() {
         expect(darkReducedRatio, greaterThanOrEqualTo(3.0));
       },
     );
+
+    test('Input decoration border and text contrast in Light theme', () {
+      // 1. Enabled border >= 3.0:1 vs field fill (lightSurfaceContainer) and page background (lightBackground)
+      expect(
+        _contrastRatio(
+          AppColors.lightInputBorder,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.lightInputBorder, AppColors.lightBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 2. Focused border >= 3.0:1 vs field fill and page background
+      expect(
+        _contrastRatio(
+          AppColors.lightPrimaryText,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.lightPrimaryText, AppColors.lightBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 3. Error border >= 3.0:1 vs field fill and page background
+      expect(
+        _contrastRatio(AppColors.lightError, AppColors.lightSurfaceContainer),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.lightError, AppColors.lightBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 4. Error text >= 4.5:1 vs field fill and page background
+      expect(
+        _contrastRatio(AppColors.lightError, AppColors.lightSurfaceContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.lightError, AppColors.lightBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // 5. Hint text and label text >= 4.5:1 vs field fill
+      expect(
+        _contrastRatio(
+          AppColors.lightTextSecondary,
+          AppColors.lightSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('Input decoration border and text contrast in Dark theme', () {
+      // 1. Enabled border >= 3.0:1 vs field fill (darkSurfaceContainer) and page background (darkBackground)
+      expect(
+        _contrastRatio(
+          AppColors.darkInputBorder,
+          AppColors.darkSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.darkInputBorder, AppColors.darkBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 2. Focused border >= 3.0:1 vs field fill and page background
+      expect(
+        _contrastRatio(AppColors.primary, AppColors.darkSurfaceContainer),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.primary, AppColors.darkBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 3. Error border >= 3.0:1 vs field fill and page background
+      expect(
+        _contrastRatio(AppColors.darkError, AppColors.darkSurfaceContainer),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        _contrastRatio(AppColors.darkError, AppColors.darkBackground),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      // 4. Error text >= 4.5:1 vs field fill and page background
+      expect(
+        _contrastRatio(AppColors.darkErrorText, AppColors.darkSurfaceContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrastRatio(AppColors.darkErrorText, AppColors.darkBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // 5. Hint text and label text >= 4.5:1 vs field fill
+      expect(
+        _contrastRatio(
+          AppColors.darkTextSecondary,
+          AppColors.darkSurfaceContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
   });
 }

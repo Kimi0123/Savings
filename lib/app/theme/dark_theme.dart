@@ -18,6 +18,9 @@ const AppThemePalette darkPalette = AppThemePalette(
   textSecondary: AppColors.darkTextSecondary,
   error: AppColors.darkError,
   onError: AppColors.darkOnError,
+  inputBorder: AppColors.darkInputBorder,
+  inputFocusedBorder: AppColors.primary,
+  inputErrorText: AppColors.darkErrorText,
 );
 
 /// Builds the dark [ThemeData] for Broke Travelers.
