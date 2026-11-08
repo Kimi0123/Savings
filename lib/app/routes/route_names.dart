@@ -24,6 +24,15 @@ abstract final class RouteNames {
 
   static const String home = 'home';
   static const String homePath = '/home';
+  static const String contributions = 'contributions';
+  static const String contributionsPath = '/home/contributions';
+  static const String contributionPeriod = 'contribution-period';
+  static const String contributionPeriodPathPattern =
+      '/home/contributions/:periodId';
+
+  /// Builds the concrete path for a contribution period.
+  static String contributionPeriodPath(String periodId) =>
+      '/home/contributions/$periodId';
 
   static const String members = 'members';
   static const String membersPath = '/members';

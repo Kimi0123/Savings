@@ -114,6 +114,26 @@ GoRouter createRouter({
                 name: RouteNames.home,
                 path: RouteNames.homePath,
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.contributions,
+                    path: 'contributions',
+                    builder: (context, state) => Scaffold(
+                      appBar: AppBar(title: const Text('Contributions')),
+                      body: const SizedBox.shrink(),
+                    ),
+                    routes: [
+                      GoRoute(
+                        name: RouteNames.contributionPeriod,
+                        path: ':periodId',
+                        builder: (context, state) => Scaffold(
+                          appBar: AppBar(title: const Text('Contributions')),
+                          body: const SizedBox.shrink(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

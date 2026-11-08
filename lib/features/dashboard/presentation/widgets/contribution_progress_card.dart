@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_semantic_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -39,58 +41,69 @@ class ContributionProgressCard extends ConsumerWidget {
     final dueDateText =
         'Due ${DateFormat('d MMM y').format(summary.dueDate)} · $relativeDue';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Semantics(
+      button: true,
+      hint: 'opens contributions',
+      child: Card(
+        child: InkWell(
+          onTap: () => context.push(RouteNames.contributionsPath),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(periodTitle, style: theme.textTheme.titleMedium),
-                ),
-                if (summary.remainingToTarget.paisa > 0)
-                  Text(
-                    '${summary.remainingToTarget.formatted} to go',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: semantic.brandText,
-                      fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        periodTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
+                    if (summary.remainingToTarget.paisa > 0)
+                      Text(
+                        '${summary.remainingToTarget.formatted} to go',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: semantic.brandText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                Text(
+                  progressAmountText,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: AppSpacing.progressBarHeight,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                Text(
+                  membersVerifiedText,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                Text(
+                  dueDateText,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: AppSpacing.s12),
-            Text(
-              progressAmountText,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: AppSpacing.progressBarHeight,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            Text(
-              membersVerifiedText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            Text(
-              dueDateText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

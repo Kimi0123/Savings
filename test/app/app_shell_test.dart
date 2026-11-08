@@ -191,6 +191,53 @@ void main() {
   );
 
   testWidgets(
+    'Home contribution card opens nested contributions route and system back returns Home',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('November 2026 contributions'),
+        250,
+      );
+      await tester.tap(find.text('November 2026 contributions'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Contributions'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Contributions'), findsNothing);
+      expect(await tester.binding.handlePopRoute(), isFalse);
+    },
+  );
+
+  testWidgets(
+    're-tapping Home while on Contributions returns to the Home root',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('November 2026 contributions'),
+        250,
+      );
+      await tester.tap(find.text('November 2026 contributions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Contributions'), findsOneWidget);
+
+      final homeTab = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      );
+      await tester.tap(homeTab);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Contributions'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'Re-tapping active Members tab while on detail screen returns to members list root',
     (WidgetTester tester) async {
       await tester.pumpWidget(_buildApp());
