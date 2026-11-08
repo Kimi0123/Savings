@@ -108,6 +108,37 @@ void main() {
     );
 
     test(
+      'assigns catch-up contributions to their explicit period, not occurrence month',
+      () async {
+        final group = kMockGroups['g1']!;
+        final entries = [
+          ...group.entries,
+          MockLedgerEntry(
+            id: 'october-catch-up',
+            kind: ActivityKind.contribution,
+            title: "Nirvan's October contribution",
+            occurredAt: DateTime(2026, 11, 8),
+            periodMonth: DateTime(2026, 10, 1),
+            magnitudePaisa: 70000,
+            status: PaymentStatus.verified,
+            memberId: 'm1',
+          ),
+        ];
+        final repo = MockContributionsRepository(
+          latency: Duration.zero,
+          groups: _groupsWith(_copyGroup(group, entries: entries)),
+        );
+
+        final october = await _period(repo, '2026-10');
+        final november = await _period(repo, '2026-11');
+        expect(october.summary.verifiedReceived, Money.rupees(3500));
+        expect(_obligation(october, 'm1').status, PaymentStatus.verified);
+        expect(november.summary.verifiedReceived, Money.rupees(2100));
+        expect(_obligation(november, 'm1').status, PaymentStatus.verified);
+      },
+    );
+
+    test(
       'September and October obligations reconcile to four verified payments',
       () async {
         for (final periodId in ['2026-09', '2026-10']) {

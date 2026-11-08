@@ -11,6 +11,7 @@ MockLedgerEntry _entry({
   required PaymentStatus status,
   String memberId = 'm1',
   ActivityKind kind = ActivityKind.contribution,
+  DateTime? periodMonth,
 }) => MockLedgerEntry(
   id: id,
   kind: kind,
@@ -19,6 +20,7 @@ MockLedgerEntry _entry({
   magnitudePaisa: 70000,
   status: status,
   memberId: memberId,
+  periodMonth: periodMonth,
 );
 
 void main() {
@@ -81,6 +83,23 @@ void main() {
           ),
         ]),
         PaymentStatus.pendingVerification,
+      );
+    });
+
+    test('uses the explicit period month rather than occurrence month', () {
+      final catchUp = _entry(
+        id: 'october-catch-up',
+        date: DateTime(2026, 11, 8),
+        periodMonth: DateTime(2026, 10, 1),
+        status: PaymentStatus.verified,
+      );
+      expect(
+        derive([catchUp], period: DateTime(2026, 10, 1)),
+        PaymentStatus.verified,
+      );
+      expect(
+        derive([catchUp], period: DateTime(2026, 11, 1)),
+        PaymentStatus.notSubmitted,
       );
     });
 

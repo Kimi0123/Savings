@@ -51,22 +51,15 @@ class MockDashboardRepository implements DashboardRepository {
 
     // -----------------------------------------------------------------------
     // 1. Member statuses for the current period — single derivation path.
-    //    For each roster member, find their most recent contribution entry
-    //    dated within the period. No entry -> notSubmitted.
+    //    Contribution status uses the shared period derivation rules.
     // -----------------------------------------------------------------------
     final activeMembers = roster.map((r) {
-      final periodEntry = ledger
-          .where(
-            (e) =>
-                e.memberId == r.id &&
-                e.kind == ActivityKind.contribution &&
-                !e.occurredAt.isBefore(kMockPeriodStart),
-          )
-          .toList();
-      periodEntry.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-      final status = periodEntry.isEmpty
-          ? PaymentStatus.notSubmitted
-          : periodEntry.first.status;
+      final status = deriveObligationStatus(
+        entries: ledger,
+        memberId: r.id,
+        periodStart: kMockPeriodStart,
+        anchorPeriodStart: kMockPeriodStart,
+      );
       final isViewer = r.userId != null && r.userId == currentUserId?.call();
       final displayName = isViewer ? '${r.name} (you)' : r.name;
       return MemberPaymentStatus(
@@ -107,7 +100,7 @@ class MockDashboardRepository implements DashboardRepository {
       if (e.status == PaymentStatus.verified &&
           e.kind == ActivityKind.contribution &&
           activeMemberIds.contains(e.memberId) &&
-          !e.occurredAt.isBefore(kMockPeriodStart)) {
+          e.effectivePeriodMonth == monthStart(kMockPeriodStart)) {
         verifiedThisPeriodPaisa += e.magnitudePaisa;
       }
     }
@@ -213,7 +206,8 @@ class MockDashboardRepository implements DashboardRepository {
       cursor = nextMonthStart(cursor);
     }
 
-    // Cumulative scan of verified entries sorted by date.
+    // Cumulative scan by occurredAt: balance history is a ledger timeline,
+    // not a contribution-period view.
     final verifiedSorted =
         ledger.where((e) => e.status == PaymentStatus.verified).toList()
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));

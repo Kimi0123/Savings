@@ -44,7 +44,9 @@ class MockContributionsRepository implements ContributionsRepository {
     final anchor = monthStart(kMockPeriodStart);
     if (anchor.isBefore(earliest)) earliest = anchor;
     for (final entry in group.entries) {
-      final entryMonth = monthStart(entry.occurredAt);
+      final entryMonth = entry.kind == ActivityKind.contribution
+          ? entry.effectivePeriodMonth
+          : monthStart(entry.occurredAt);
       if (entryMonth.isBefore(earliest)) earliest = entryMonth;
     }
     return earliest;
@@ -77,8 +79,8 @@ class MockContributionsRepository implements ContributionsRepository {
               (entry) =>
                   entry.memberId == memberId &&
                   entry.kind == ActivityKind.contribution &&
-                  !entry.occurredAt.isBefore(month) &&
-                  entry.occurredAt.isBefore(nextMonth),
+                  !entry.effectivePeriodMonth.isBefore(month) &&
+                  entry.effectivePeriodMonth.isBefore(nextMonth),
             )
             .toList()
           ..sort((first, second) {
@@ -132,8 +134,8 @@ class MockContributionsRepository implements ContributionsRepository {
     var pendingPaisa = 0;
     for (final entry in group.entries) {
       if (entry.kind != ActivityKind.contribution ||
-          entry.occurredAt.isBefore(month) ||
-          !entry.occurredAt.isBefore(nextMonthStart(month))) {
+          entry.effectivePeriodMonth.isBefore(month) ||
+          !entry.effectivePeriodMonth.isBefore(nextMonthStart(month))) {
         continue;
       }
       if (entry.status == PaymentStatus.verified) {

@@ -276,9 +276,15 @@ class MockMembersRepository implements MembersRepository {
     // 2. Earliest entry month determination
     var earliest = kMockPeriodStart;
     if (ledger.isNotEmpty) {
-      earliest = ledger.first.occurredAt;
+      final firstEntry = ledger.first;
+      earliest = firstEntry.kind == ActivityKind.contribution
+          ? firstEntry.effectivePeriodMonth
+          : firstEntry.occurredAt;
       for (final e in ledger) {
-        if (e.occurredAt.isBefore(earliest)) earliest = e.occurredAt;
+        final entryMonth = e.kind == ActivityKind.contribution
+            ? e.effectivePeriodMonth
+            : e.occurredAt;
+        if (entryMonth.isBefore(earliest)) earliest = entryMonth;
       }
     }
     final startMonth = monthStart(earliest);
@@ -306,8 +312,8 @@ class MockMembersRepository implements MembersRepository {
       final monthEntries = memberContributions
           .where(
             (e) =>
-                !e.occurredAt.isBefore(month) &&
-                e.occurredAt.isBefore(nextMonth),
+                !e.effectivePeriodMonth.isBefore(month) &&
+                e.effectivePeriodMonth.isBefore(nextMonth),
           )
           .toList();
       monthEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));

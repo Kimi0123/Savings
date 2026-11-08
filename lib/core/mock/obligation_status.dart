@@ -1,12 +1,9 @@
 import '../../shared/enums/activity_kind.dart';
 import '../../shared/enums/payment_status.dart';
+import 'month_math.dart';
 import 'mock_ledger_data.dart';
 
-/// Returns the first day of [date]'s calendar month.
-DateTime monthStart(DateTime date) => DateTime(date.year, date.month);
-
-/// Returns the first day of the calendar month after [date]'s month.
-DateTime nextMonthStart(DateTime date) => DateTime(date.year, date.month + 1);
+export 'month_math.dart';
 
 /// Derives a member's contribution status for the month containing
 /// [periodStart].
@@ -28,8 +25,8 @@ PaymentStatus deriveObligationStatus({
             (entry) =>
                 entry.memberId == memberId &&
                 entry.kind == ActivityKind.contribution &&
-                !entry.occurredAt.isBefore(start) &&
-                entry.occurredAt.isBefore(end),
+                !entry.effectivePeriodMonth.isBefore(start) &&
+                entry.effectivePeriodMonth.isBefore(end),
           )
           .toList()
         ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
