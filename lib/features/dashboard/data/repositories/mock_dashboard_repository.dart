@@ -1,5 +1,6 @@
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../core/mock/obligation_status.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
@@ -200,8 +201,8 @@ class MockDashboardRepository implements DashboardRepository {
     for (final e in ledger) {
       if (e.occurredAt.isBefore(earliest)) earliest = e.occurredAt;
     }
-    final startMonth = DateTime(earliest.year, earliest.month);
-    final endMonth = DateTime(kMockPeriodStart.year, kMockPeriodStart.month);
+    final startMonth = monthStart(earliest);
+    final endMonth = monthStart(kMockPeriodStart);
 
     // Build a sorted list of months from startMonth to endMonth (inclusive).
     final months = <DateTime>[];
@@ -209,10 +210,7 @@ class MockDashboardRepository implements DashboardRepository {
     while (!cursor.isAfter(endMonth)) {
       months.add(cursor);
       // Advance by one month.
-      final next = cursor.month == 12
-          ? DateTime(cursor.year + 1, 1)
-          : DateTime(cursor.year, cursor.month + 1);
-      cursor = next;
+      cursor = nextMonthStart(cursor);
     }
 
     // Cumulative scan of verified entries sorted by date.
@@ -225,9 +223,7 @@ class MockDashboardRepository implements DashboardRepository {
     final history = <BalanceHistoryPoint>[];
 
     for (final month in months) {
-      final nextMonth = month.month == 12
-          ? DateTime(month.year + 1, 1)
-          : DateTime(month.year, month.month + 1);
+      final nextMonth = nextMonthStart(month);
 
       // Accumulate all verified entries that fall within this month.
       while (entryIdx < verifiedSorted.length &&

@@ -6,6 +6,7 @@ import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/error/member_removal_blocked_exception.dart';
 import '../../../../core/mock/mock_group_store.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../core/mock/obligation_status.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/enums/group_role.dart';
@@ -199,31 +200,6 @@ class MockMembersRepository implements MembersRepository {
     );
   }
 
-  static PaymentStatus _deriveCurrentPeriodStatus(
-    List<MockLedgerEntry> ledger,
-    String memberId,
-  ) {
-    final periodEntries = ledger
-        .where(
-          (e) =>
-              e.memberId == memberId &&
-              e.kind == ActivityKind.contribution &&
-              !e.occurredAt.isBefore(kMockPeriodStart),
-        )
-        .toList();
-    periodEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-
-    return periodEntries.isEmpty
-        ? PaymentStatus.notSubmitted
-        : periodEntries.first.status;
-  }
-
-  static DateTime _nextMonth(DateTime date) {
-    return date.month == 12
-        ? DateTime(date.year + 1, 1)
-        : DateTime(date.year, date.month + 1);
-  }
-
   @override
   Future<List<GroupMember>> getMembers({required String groupId}) async {
     if (latency > Duration.zero) {
@@ -238,7 +214,12 @@ class MockMembersRepository implements MembersRepository {
     final ledger = groupData.entries;
 
     return groupData.activeRoster.map((r) {
-      final currentStatus = _deriveCurrentPeriodStatus(ledger, r.id);
+      final currentStatus = deriveObligationStatus(
+        entries: ledger,
+        memberId: r.id,
+        periodStart: kMockPeriodStart,
+        anchorPeriodStart: kMockPeriodStart,
+      );
 
       return GroupMember(
         id: r.id,
@@ -274,7 +255,12 @@ class MockMembersRepository implements MembersRepository {
     final ledger = groupData.entries;
 
     // 1. Current period status
-    final currentStatus = _deriveCurrentPeriodStatus(ledger, memberId);
+    final currentStatus = deriveObligationStatus(
+      entries: ledger,
+      memberId: memberId,
+      periodStart: kMockPeriodStart,
+      anchorPeriodStart: kMockPeriodStart,
+    );
 
     final groupMember = GroupMember(
       id: rosterMember.id,
@@ -295,18 +281,15 @@ class MockMembersRepository implements MembersRepository {
         if (e.occurredAt.isBefore(earliest)) earliest = e.occurredAt;
       }
     }
-    final startMonth = DateTime(earliest.year, earliest.month);
-    final currentMonth = DateTime(
-      kMockPeriodStart.year,
-      kMockPeriodStart.month,
-    );
+    final startMonth = monthStart(earliest);
+    final currentMonth = monthStart(kMockPeriodStart);
 
     // Build calendar months from startMonth through currentMonth
     final months = <DateTime>[];
     var cursor = startMonth;
     while (!cursor.isAfter(currentMonth)) {
       months.add(cursor);
-      cursor = _nextMonth(cursor);
+      cursor = nextMonthStart(cursor);
     }
 
     // 3. Member contribution history (newest month first)
@@ -318,7 +301,7 @@ class MockMembersRepository implements MembersRepository {
 
     final history = <MemberContributionRecord>[];
     for (final month in months.reversed) {
-      final nextMonth = _nextMonth(month);
+      final nextMonth = nextMonthStart(month);
 
       final monthEntries = memberContributions
           .where(
@@ -329,11 +312,17 @@ class MockMembersRepository implements MembersRepository {
           .toList();
       monthEntries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 
+      final status = deriveObligationStatus(
+        entries: ledger,
+        memberId: memberId,
+        periodStart: month,
+        anchorPeriodStart: kMockPeriodStart,
+      );
       if (monthEntries.isNotEmpty) {
         final entry = monthEntries.first;
         final isPaidStatus =
-            entry.status == PaymentStatus.verified ||
-            entry.status == PaymentStatus.pendingVerification;
+            status == PaymentStatus.verified ||
+            status == PaymentStatus.pendingVerification;
         final paid = isPaidStatus
             ? Money.paisa(entry.magnitudePaisa)
             : const Money.zero();
@@ -342,22 +331,17 @@ class MockMembersRepository implements MembersRepository {
             month: month,
             expected: Money.paisa(rosterMember.expectedPaisa),
             paid: paid,
-            status: entry.status,
+            status: status,
             recordedAt: entry.occurredAt,
           ),
         );
       } else {
-        final isCurrent =
-            month.year == currentMonth.year &&
-            month.month == currentMonth.month;
         history.add(
           MemberContributionRecord(
             month: month,
             expected: Money.paisa(rosterMember.expectedPaisa),
             paid: const Money.zero(),
-            status: isCurrent
-                ? PaymentStatus.notSubmitted
-                : PaymentStatus.overdue,
+            status: status,
             recordedAt: null,
           ),
         );
