@@ -116,13 +116,13 @@ class MockGroupsRepository implements GroupsRepository {
     if (user == null || groupStore == null || data == null) {
       throw const GroupAccessException();
     }
-    final matchingMembers = data.roster
+    final member = data.activeRoster
         .where((member) => member.userId == user.id)
-        .toList();
-    if (matchingMembers.isEmpty) {
+        .firstOrNull;
+    if (member == null) {
       throw const GroupAccessException();
     }
-    if (!matchingMembers.single.roles.contains(GroupRole.owner)) {
+    if (!member.roles.contains(GroupRole.owner)) {
       throw const PermissionDeniedException();
     }
     final trimmedName = name.trim();

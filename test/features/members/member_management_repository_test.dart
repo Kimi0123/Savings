@@ -1,14 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/error/member_removal_blocked_exception.dart';
 import 'package:broke_travelers/core/error/permission_denied_exception.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
+import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
+import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/shared/enums/group_role.dart';
 import 'package:broke_travelers/shared/models/money.dart';
+
+import '../../helpers/test_app.dart';
 
 void main() {
   const owner = AuthUser(
@@ -174,5 +180,30 @@ void main() {
       ),
     );
     expect(store.auditLog, isEmpty);
+  });
+
+  test('provider wiring exposes a role change through getMembers', () async {
+    final store = MockGroupStore();
+    final container = ProviderContainer(
+      overrides: [
+        ...testAuthOverrides(
+          fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+        ),
+        mockGroupStoreProvider.overrideWithValue(store),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final before = await container.read(membersProvider.future);
+    final sitaBefore = before.singleWhere((member) => member.id == 'm2');
+    expect(sitaBefore.roles, isNot(contains(GroupRole.treasurer)));
+
+    await container
+        .read(memberManagementControllerProvider.notifier)
+        .setTreasurerRole(memberId: 'm2', isTreasurer: true);
+
+    final after = await container.read(membersProvider.future);
+    final sitaAfter = after.singleWhere((member) => member.id == 'm2');
+    expect(sitaAfter.roles, contains(GroupRole.treasurer));
   });
 }

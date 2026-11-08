@@ -53,6 +53,7 @@ class MockMembersRepository implements MembersRepository {
     return caller;
   }
 
+  /// The repository's [groups] map must be the same instance as [store]'s groups map.
   void _replace(String groupId, MockRosterMember member) {
     final s = store;
     final g = groups[groupId]!;

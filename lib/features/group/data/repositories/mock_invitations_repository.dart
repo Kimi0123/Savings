@@ -46,11 +46,13 @@ class MockInvitationsRepository implements InvitationsRepository {
     if (user == null || group == null) {
       throw const GroupAccessException();
     }
-    final member = group.roster.where((m) => m.userId == user.id).toList();
-    if (member.isEmpty) {
+    final member = group.activeRoster
+        .where((m) => m.userId == user.id)
+        .firstOrNull;
+    if (member == null) {
       throw const GroupAccessException();
     }
-    if (!member.single.roles.contains(GroupRole.owner)) {
+    if (!member.roles.contains(GroupRole.owner)) {
       throw const PermissionDeniedException();
     }
     return user;
@@ -158,7 +160,7 @@ class MockInvitationsRepository implements InvitationsRepository {
       monthlyContribution: Money.paisa(data.expectedPaisa),
       dueDay: data.dueDay,
       createdAt: data.createdAt,
-      memberCount: data.roster.length,
+      memberCount: data.activeRoster.length,
     );
   }
 

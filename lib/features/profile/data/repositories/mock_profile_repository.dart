@@ -38,11 +38,12 @@ class MockProfileRepository implements ProfileRepository {
     }
 
     final viewerId = currentUserId?.call();
-    final matches = groupData.activeRoster
+    final currentUser = groupData.activeRoster
         .where((m) => m.userId == viewerId)
-        .toList();
-    if (viewerId == null || matches.isEmpty) throw const GroupAccessException();
-    final currentUser = matches.single;
+        .firstOrNull;
+    if (viewerId == null || currentUser == null) {
+      throw const GroupAccessException();
+    }
 
     return UserProfile(
       name: currentUser.name,
