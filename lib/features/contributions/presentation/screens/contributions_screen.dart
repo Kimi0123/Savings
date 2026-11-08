@@ -98,6 +98,8 @@ class _ContributionsContent extends StatelessWidget {
           _ViewerContributionsCard(viewer: viewer!),
           const SizedBox(height: AppSpacing.s16),
         ],
+        const _MyPaymentsButton(),
+        const SizedBox(height: AppSpacing.s16),
         for (final period in periods) ...[
           _PeriodCard(period: period),
           const SizedBox(height: AppSpacing.s12),
@@ -105,6 +107,34 @@ class _ContributionsContent extends StatelessWidget {
       ],
     );
   }
+}
+
+class _MyPaymentsButton extends StatelessWidget {
+  const _MyPaymentsButton();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Semantics(
+      button: true,
+      label: 'My payments',
+      child: InkWell(
+        onTap: () => context.push(RouteNames.myPaymentsPath),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+        child: const Padding(
+          padding: EdgeInsets.all(AppSpacing.s16),
+          child: SizedBox(
+            height: AppSpacing.minTapTarget,
+            child: Row(
+              children: [
+                Expanded(child: Text('My payments')),
+                Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _ViewerContributionsCard extends StatelessWidget {

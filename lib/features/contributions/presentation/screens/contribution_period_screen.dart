@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/providers/clock_provider.dart';
+import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
 import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
@@ -93,6 +96,10 @@ class _PeriodContent extends ConsumerWidget {
                   dueLabel:
                       'Due ${DateFormat('d MMM y').format(summary.dueDate)}$relativeDue',
                 ),
+                _ViewerPaymentAction(
+                  periodId: summary.id,
+                  obligations: detail.obligations,
+                ),
                 const SizedBox(height: AppSpacing.s16),
                 Text(
                   'Member obligations',
@@ -123,6 +130,49 @@ class _PeriodContent extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+class _ViewerPaymentAction extends StatelessWidget {
+  final String periodId;
+  final List<ContributionObligation> obligations;
+
+  const _ViewerPaymentAction({
+    required this.periodId,
+    required this.obligations,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    ContributionObligation? viewerObligation;
+    for (final obligation in obligations) {
+      if (obligation.isCurrentUser) {
+        viewerObligation = obligation;
+        break;
+      }
+    }
+    if (viewerObligation == null) return const SizedBox.shrink();
+
+    return switch (viewerObligation.status) {
+      PaymentStatus.notSubmitted ||
+      PaymentStatus.overdue ||
+      PaymentStatus.rejected => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s16),
+        child: SizedBox(
+          height: AppSpacing.minTapTarget,
+          child: FilledButton(
+            onPressed: () =>
+                context.push(RouteNames.submitPaymentPath(periodId)),
+            child: const Text('Submit payment'),
+          ),
+        ),
+      ),
+      PaymentStatus.pendingVerification => const Padding(
+        padding: EdgeInsets.only(top: AppSpacing.s16),
+        child: Text('Your payment is waiting for verification.'),
+      ),
+      PaymentStatus.verified => const SizedBox.shrink(),
+    };
   }
 }
 
