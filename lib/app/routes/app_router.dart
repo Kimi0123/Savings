@@ -123,11 +123,31 @@ GoRouter createRouter({
                     builder: (context, state) => const ContributionsScreen(),
                     routes: [
                       GoRoute(
+                        name: RouteNames.myPayments,
+                        path: 'payments',
+                        builder: (context, state) => Scaffold(
+                          appBar: AppBar(title: const Text('My payments')),
+                          body: const SizedBox.shrink(),
+                        ),
+                      ),
+                      GoRoute(
                         name: RouteNames.contributionPeriod,
                         path: ':periodId',
                         builder: (context, state) => ContributionPeriodScreen(
                           periodId: state.pathParameters['periodId'] ?? '',
                         ),
+                        routes: [
+                          GoRoute(
+                            name: RouteNames.submitPayment,
+                            path: 'pay',
+                            builder: (context, state) => Scaffold(
+                              appBar: AppBar(
+                                title: const Text('Submit payment'),
+                              ),
+                              body: const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

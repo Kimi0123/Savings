@@ -26,6 +26,8 @@ abstract final class RouteNames {
   static const String homePath = '/home';
   static const String contributions = 'contributions';
   static const String contributionsPath = '/home/contributions';
+  static const String myPayments = 'my-payments';
+  static const String myPaymentsPath = '/home/contributions/payments';
   static const String contributionPeriod = 'contribution-period';
   static const String contributionPeriodPathPattern =
       '/home/contributions/:periodId';
@@ -33,6 +35,11 @@ abstract final class RouteNames {
   /// Builds the concrete path for a contribution period.
   static String contributionPeriodPath(String periodId) =>
       '/home/contributions/$periodId';
+  static const String submitPayment = 'submit-payment';
+
+  /// Builds the concrete path for submitting a payment for [periodId].
+  static String submitPaymentPath(String periodId) =>
+      '/home/contributions/$periodId/pay';
 
   static const String members = 'members';
   static const String membersPath = '/members';
