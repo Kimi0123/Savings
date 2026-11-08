@@ -93,6 +93,7 @@ Owners can rename a group and change its monthly due day. The mock store records
 ## Roles and removal (Mock)
 
 Owners alone can assign or remove the Treasurer role and remove active members. Removal is soft: the member receives a `leftAt` timestamp, their recorded payments remain in the ledger, and an audit entry is retained. Pending payments, the owner, and the last active Treasurer cannot be removed. Obligation views count active members, while ledger views include all recorded history. Ownership transfer and leaving a group are not implemented yet.
+Removed members can be re-invited and receive a new roster entry; their old history keeps the original name.
 
 ## Known Limitations
 
