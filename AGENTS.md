@@ -19,6 +19,7 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - Mock data lives in lib/core/mock (per-group MockGroupData keyed by group id; seeded group 'g1').
 - Group-owned repository calls take a required groupId (mirrors /groups/:id). Unknown/inaccessible group -> GroupAccessException (no ids or messages in it). A known group with no data is a valid empty state. Never pass a viewer/user id from the client.
 - Providers for failing reads use retry: noAutoRetry (manual retry only).
+- Contribution periods and obligations derive from roster and ledger through deriveObligationStatus; do not duplicate status rules.
 
 ## Financial rules (critical)
 - Money is integer paisa (Money in lib/shared/models/money.dart). NEVER use double for money. The only allowed money-derived double is display-only chart plotting in savings_growth_chart.dart.

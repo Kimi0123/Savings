@@ -65,7 +65,7 @@ Repository interfaces decouple UI from data sources, allowing seamless substitut
 
 - Phase 1: Flutter foundation [DONE]
 - Phase 2: Main interface (navigation shell, Home, Members, Activity, Updates, Profile, on mock data) [DONE]
-- Phase 3: Functional mobile features (mock authentication flow, group management, contributions, payment submissions, transactions, approvals, notifications, reports) [IN PROGRESS]
+- Phase 3: Functional mobile features (mock authentication, group management, invitations, roles and contributions periods done; payment submission, verification, approvals, notifications and reports in progress)
 - Phase 4: Financial logic (monetary representation, contribution and balance calculations, transaction validation, ledger-ready domain, unit and integration tests) [PLANNED]
 - Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
 - Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
@@ -94,6 +94,10 @@ Owners can rename a group and change its monthly due day. The mock store records
 
 Owners alone can assign or remove the Treasurer role and remove active members. Removal is soft: the member receives a `leftAt` timestamp, their recorded payments remain in the ledger, and an audit entry is retained. Pending payments, the owner, and the last active Treasurer cannot be removed. Obligation views count active members, while ledger views include all recorded history. Ownership transfer and leaving a group are not implemented yet.
 Removed members can be re-invited and receive a new roster entry; their old history keeps the original name.
+
+## Contributions (Mock)
+
+Monthly periods are derived from the ledger and roster. A member is obligated for a period when they joined before its end and have not left before its end; ledger totals retain former members' recorded payments while obligation totals include only members active for that period. The group's current monthly contribution applies to every period until Phase 4 adds a versioned effective-from schedule. Contributions are read-only until payment submission and verification are implemented.
 
 ## Known Limitations
 
