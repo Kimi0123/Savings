@@ -8,6 +8,8 @@ import 'package:broke_travelers/app/routes/app_router.dart';
 import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
+import 'package:broke_travelers/features/contributions/data/repositories/mock_contributions_repository.dart';
+import 'package:broke_travelers/features/contributions/presentation/providers/contributions_providers.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
@@ -52,6 +54,9 @@ Widget _buildTestApp({
       dashboardRepositoryProvider.overrideWithValue(
         MockDashboardRepository(latency: Duration.zero),
       ),
+      contributionsRepositoryProvider.overrideWithValue(
+        MockContributionsRepository(latency: Duration.zero),
+      ),
       membersRepositoryProvider.overrideWithValue(
         MockMembersRepository(latency: Duration.zero),
       ),
@@ -79,7 +84,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // Table of 17 canonical screens to verify.
+  // Table of 19 canonical screens to verify.
   final screens = [
     (
       name: 'Splash',
@@ -127,6 +132,18 @@ void main() {
       name: 'Home',
       route: RouteNames.homePath,
       title: 'Himalayan Crew',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Contributions',
+      route: RouteNames.contributionsPath,
+      title: 'Contributions',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Contribution period (November)',
+      route: RouteNames.contributionPeriodPath('2026-11'),
+      title: 'November 2026',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
     (
@@ -199,7 +216,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 17 screens x 2 themes x 2 surfaces x 2 text scales = 136 matrix cases
+  // 19 screens x 2 themes x 2 surfaces x 2 text scales = 152 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -252,7 +269,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 17 screens x 2 themes at 360x640, text scale 1.0 = 34 guideline evaluations
+  // 19 screens x 2 themes at 360x640, text scale 1.0 = 38 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
