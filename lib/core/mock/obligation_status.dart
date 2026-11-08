@@ -19,6 +19,10 @@ PaymentStatus deriveObligationStatus({
 }) {
   final start = monthStart(periodStart);
   final end = nextMonthStart(start);
+  final entryIndexes = {
+    for (var index = 0; index < entries.length; index++)
+      entries[index].id: index,
+  };
   final matchingEntries =
       entries
           .where(
@@ -29,7 +33,11 @@ PaymentStatus deriveObligationStatus({
                 entry.effectivePeriodMonth.isBefore(end),
           )
           .toList()
-        ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+        ..sort((first, second) {
+          final byTime = second.occurredAt.compareTo(first.occurredAt);
+          if (byTime != 0) return byTime;
+          return entryIndexes[second.id]!.compareTo(entryIndexes[first.id]!);
+        });
 
   if (matchingEntries.isNotEmpty) return matchingEntries.first.status;
   return start.isBefore(monthStart(anchorPeriodStart))

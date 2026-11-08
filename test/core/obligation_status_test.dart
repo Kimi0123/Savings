@@ -86,6 +86,25 @@ void main() {
       );
     });
 
+    test('later appended entry wins when occurrence times are equal', () {
+      final submittedAt = DateTime(2026, 11, 8);
+      expect(
+        derive([
+          _entry(
+            id: 'rejected-at-same-time',
+            date: submittedAt,
+            status: PaymentStatus.rejected,
+          ),
+          _entry(
+            id: 'pending-at-same-time',
+            date: submittedAt,
+            status: PaymentStatus.pendingVerification,
+          ),
+        ]),
+        PaymentStatus.pendingVerification,
+      );
+    });
+
     test('uses the explicit period month rather than occurrence month', () {
       final catchUp = _entry(
         id: 'october-catch-up',

@@ -1,3 +1,4 @@
+import '../../shared/enums/payment_method.dart';
 import 'mock_ledger_data.dart';
 
 enum MockInvitationStatus { pending, accepted, revoked }
@@ -36,6 +37,45 @@ class MockAuditEntry {
   });
 }
 
+/// Mock record linking a payment submission to its ledger entry.
+class MockPaymentSubmission {
+  /// Unique submission identifier.
+  final String id;
+
+  /// Group that owns the submission.
+  final String groupId;
+
+  /// Ledger entry created by the submission.
+  final String ledgerEntryId;
+
+  /// Roster member who submitted the payment.
+  final String memberId;
+
+  /// Payment channel used for the submission.
+  final PaymentMethod method;
+
+  /// Optional normalized payment reference.
+  final String? reference;
+
+  /// Optional member-provided note.
+  final String? note;
+
+  /// Time the payment was submitted.
+  final DateTime submittedAt;
+
+  /// Creates a [MockPaymentSubmission].
+  const MockPaymentSubmission({
+    required this.id,
+    required this.groupId,
+    required this.ledgerEntryId,
+    required this.memberId,
+    required this.method,
+    required this.reference,
+    required this.note,
+    required this.submittedAt,
+  });
+}
+
 /// Mutable mock-only group store; replaced by the API-backed data source later.
 class MockGroupStore {
   /// Creates a store seeded with the default mock group and demo membership.
@@ -44,6 +84,7 @@ class MockGroupStore {
     Map<String, String>? membershipByUserId,
     List<MockInvitation>? invitations,
     List<MockAuditEntry>? auditLog,
+    List<MockPaymentSubmission>? submissions,
   }) : groups = _copyGroups(groups ?? kMockGroups),
        membershipByUserId = Map<String, String>.of(
          membershipByUserId ?? const {'u-demo': 'g1'},
@@ -62,7 +103,21 @@ class MockGroupStore {
                    ])
                .map(_copyInvitation)
                .toList(),
-       auditLog = List.of(auditLog ?? const []);
+       auditLog = List.of(auditLog ?? const []),
+       submissions = (submissions ?? const [])
+           .map(
+             (submission) => MockPaymentSubmission(
+               id: submission.id,
+               groupId: submission.groupId,
+               ledgerEntryId: submission.ledgerEntryId,
+               memberId: submission.memberId,
+               method: submission.method,
+               reference: submission.reference,
+               note: submission.note,
+               submittedAt: submission.submittedAt,
+             ),
+           )
+           .toList();
 
   static Map<String, MockGroupData> _copyGroups(
     Map<String, MockGroupData> source,
@@ -101,6 +156,9 @@ class MockGroupStore {
 
   final List<MockInvitation> invitations;
   final List<MockAuditEntry> auditLog;
+
+  /// Mutable payment submission metadata keyed by group and ledger entry.
+  final List<MockPaymentSubmission> submissions;
 
   int _groupCounter = 0;
 
