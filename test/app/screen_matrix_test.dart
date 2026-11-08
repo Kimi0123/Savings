@@ -6,18 +6,24 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/app/routes/app_router.dart';
 import 'package:broke_travelers/app/routes/route_names.dart';
+import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
+import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
 import 'package:broke_travelers/features/contributions/data/repositories/mock_contributions_repository.dart';
 import 'package:broke_travelers/features/contributions/presentation/providers/contributions_providers.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
+import 'package:broke_travelers/features/group/data/repositories/mock_invitations_repository.dart';
 import 'package:broke_travelers/features/group/presentation/providers/group_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
+import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
+import 'package:broke_travelers/features/payments/presentation/providers/payments_providers.dart';
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
@@ -42,10 +48,17 @@ Widget _buildTestApp({
   required String initialRoute,
   required ThemeMode themeMode,
   required AuthState authState,
+  MockGroupStore? store,
 }) {
+  final resolvedStore = store ?? MockGroupStore();
+  final user = switch (authState) {
+    Authenticated(:final user) => user,
+    _ => null,
+  };
   return ProviderScope(
     overrides: [
       ...testAuthOverrides(fixedState: authState),
+      mockGroupStoreProvider.overrideWithValue(resolvedStore),
       themeModeProvider.overrideWith(() => _FixedThemeModeNotifier(themeMode)),
       routerProvider.overrideWithValue(
         createRouter(initialLocation: initialRoute),
@@ -55,7 +68,11 @@ Widget _buildTestApp({
         MockDashboardRepository(latency: Duration.zero),
       ),
       contributionsRepositoryProvider.overrideWithValue(
-        MockContributionsRepository(latency: Duration.zero),
+        MockContributionsRepository(
+          latency: Duration.zero,
+          groups: resolvedStore.groups,
+          currentUserId: () => user?.id,
+        ),
       ),
       membersRepositoryProvider.overrideWithValue(
         MockMembersRepository(latency: Duration.zero),
@@ -67,10 +84,26 @@ Widget _buildTestApp({
         MockUpdatesRepository(latency: Duration.zero),
       ),
       profileRepositoryProvider.overrideWithValue(
-        MockProfileRepository(latency: Duration.zero),
+        MockProfileRepository(
+          latency: Duration.zero,
+          groups: resolvedStore.groups,
+          currentUserId: () => user?.id,
+        ),
       ),
       groupsRepositoryProvider.overrideWithValue(
-        MockGroupsRepository(latency: Duration.zero),
+        MockGroupsRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          groups: resolvedStore.groups,
+          currentUser: () => user,
+        ),
+      ),
+      paymentsRepositoryProvider.overrideWithValue(
+        MockPaymentsRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          currentUser: () => user,
+        ),
       ),
     ],
     child: const BrokeTravelersApp(),
@@ -84,7 +117,30 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // Table of 19 canonical screens to verify.
+  Future<({MockGroupStore store, AuthState authState})>
+  joinedMemberFixture() async {
+    final store = MockGroupStore();
+    final authRepository = MockAuthRepository(
+      latency: Duration.zero,
+      store: store,
+    );
+    final user = await authRepository.register(
+      name: 'Member B',
+      email: 'member-b@example.com',
+      password: 'ValidPassword1',
+    );
+    await MockInvitationsRepository(
+      store: store,
+      currentUser: () => user,
+      now: () => DateTime(2026, 11, 6),
+      latency: Duration.zero,
+    ).acceptInvitation(code: 'HIMA2345');
+    final joinedUser = user.copyWith(groupId: 'g1');
+    await authRepository.signOut();
+    return (store: store, authState: AuthState.authenticated(joinedUser));
+  }
+
+  // Table of 21 canonical screens to verify.
   final screens = [
     (
       name: 'Splash',
@@ -144,6 +200,18 @@ void main() {
       name: 'Contribution period (November)',
       route: RouteNames.contributionPeriodPath('2026-11'),
       title: 'November 2026',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Submit payment (user B, November)',
+      route: RouteNames.submitPaymentPath('2026-11'),
+      title: 'Submit payment',
+      auth: const AuthState.authenticated(kTestUserNoGroup),
+    ),
+    (
+      name: 'My payments',
+      route: RouteNames.myPaymentsPath,
+      title: 'My payments',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
     (
@@ -216,7 +284,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 19 screens x 2 themes x 2 surfaces x 2 text scales = 152 matrix cases
+  // 21 screens x 2 themes x 2 surfaces x 2 text scales = 168 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -227,6 +295,10 @@ void main() {
               testWidgets('${theme.name} | ${surface.name} | scale $scale', (
                 WidgetTester tester,
               ) async {
+                final memberFixture =
+                    screen.name == 'Submit payment (user B, November)'
+                    ? await joinedMemberFixture()
+                    : null;
                 tester.view.physicalSize =
                     surface.size * tester.view.devicePixelRatio;
                 addTearDown(tester.view.resetPhysicalSize);
@@ -240,7 +312,8 @@ void main() {
                   _buildTestApp(
                     initialRoute: screen.route,
                     themeMode: theme.mode,
-                    authState: screen.auth,
+                    authState: memberFixture?.authState ?? screen.auth,
+                    store: memberFixture?.store,
                   ),
                 );
                 if (screen.route == RouteNames.splashPath) {
@@ -269,7 +342,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 19 screens x 2 themes at 360x640, text scale 1.0 = 38 guideline evaluations
+  // 21 screens x 2 themes at 360x640, text scale 1.0 = 42 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
@@ -277,6 +350,10 @@ void main() {
         testWidgets(
           '${screen.name} - ${theme.name} passes Flutter accessibility guidelines',
           (WidgetTester tester) async {
+            final memberFixture =
+                screen.name == 'Submit payment (user B, November)'
+                ? await joinedMemberFixture()
+                : null;
             tester.view.physicalSize = const Size(360, 640);
             tester.view.devicePixelRatio = 1.0;
             addTearDown(tester.view.resetPhysicalSize);
@@ -288,7 +365,8 @@ void main() {
               _buildTestApp(
                 initialRoute: screen.route,
                 themeMode: theme.mode,
-                authState: screen.auth,
+                authState: memberFixture?.authState ?? screen.auth,
+                store: memberFixture?.store,
               ),
             );
             if (screen.route == RouteNames.splashPath) {
