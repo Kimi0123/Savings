@@ -150,7 +150,7 @@ void main() {
 
     await tester.tap(find.text('November 2026'));
     await tester.pumpAndSettle();
-    final router = GoRouter.of(tester.element(find.text('Contributions')));
+    final router = GoRouter.of(tester.element(find.text('November 2026')));
     expect(router.canPop(), isTrue);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
