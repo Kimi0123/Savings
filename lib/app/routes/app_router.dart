@@ -11,6 +11,7 @@ import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/contributions/presentation/screens/contribution_period_screen.dart';
 import '../../features/contributions/presentation/screens/contributions_screen.dart';
+import '../../features/payments/presentation/screens/submit_payment_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/group/presentation/screens/group_setup_screen.dart';
@@ -140,11 +141,8 @@ GoRouter createRouter({
                           GoRoute(
                             name: RouteNames.submitPayment,
                             path: 'pay',
-                            builder: (context, state) => Scaffold(
-                              appBar: AppBar(
-                                title: const Text('Submit payment'),
-                              ),
-                              body: const SizedBox.shrink(),
+                            builder: (context, state) => SubmitPaymentScreen(
+                              periodId: state.pathParameters['periodId'] ?? '',
                             ),
                           ),
                         ],
