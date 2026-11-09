@@ -1,10 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../authentication/domain/entities/auth_state.dart';
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../../shared/enums/activity_kind.dart';
+import '../../../../shared/enums/payment_method.dart';
 import '../../../../shared/enums/payment_status.dart';
+import '../../../../shared/models/money.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../notifications/presentation/providers/updates_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../data/repositories/mock_transactions_repository.dart';
 import '../../domain/entities/activity_filter.dart';
 import '../../domain/entities/transaction_record.dart';
@@ -12,8 +19,16 @@ import '../../domain/repositories/transactions_repository.dart';
 
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
+  final store = ref.watch(mockGroupStoreProvider);
+  final authState = ref.watch(authControllerProvider);
   return MockTransactionsRepository(
-    groups: ref.watch(mockGroupStoreProvider).groups,
+    store: store,
+    groups: store.groups,
+    currentUser: () => switch (authState) {
+      Authenticated(:final user) => user,
+      _ => null,
+    },
+    now: ref.watch(clockProvider),
   );
 });
 
@@ -64,4 +79,99 @@ class ActivityFilterNotifier extends Notifier<ActivityFilter> {
 final activityFilterProvider =
     NotifierProvider<ActivityFilterNotifier, ActivityFilter>(
       ActivityFilterNotifier.new,
+    );
+
+void _invalidateTransactionReads(
+  Ref ref, {
+  required TransactionRecord changed,
+  String? alsoChangedId,
+}) {
+  ref.invalidate(dashboardSummaryProvider);
+  ref.invalidate(transactionsProvider);
+  ref.invalidate(transactionDetailProvider(changed.id));
+  if (alsoChangedId != null) {
+    ref.invalidate(transactionDetailProvider(alsoChangedId));
+  }
+  ref.invalidate(updatesProvider);
+  ref.invalidate(profileProvider);
+}
+
+/// Records ledger entries while preventing duplicate in-flight requests.
+class RecordTransactionController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Records a Treasurer-approved interest or expense entry.
+  Future<void> record({
+    required ActivityKind kind,
+    required Money amount,
+    required DateTime occurredAt,
+    required String title,
+    String? note,
+    PaymentMethod? method,
+  }) async {
+    if (state) return;
+    state = true;
+    try {
+      final result = await ref
+          .read(transactionsRepositoryProvider)
+          .recordTransaction(
+            groupId: requireGroupId(ref),
+            kind: kind,
+            amount: amount,
+            occurredAt: occurredAt,
+            title: title,
+            note: note,
+            method: method,
+          );
+      if (ref.mounted) _invalidateTransactionReads(ref, changed: result);
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+/// Provider exposing the in-flight state for transaction recording.
+final recordTransactionControllerProvider =
+    NotifierProvider<RecordTransactionController, bool>(
+      RecordTransactionController.new,
+    );
+
+/// Reverses ledger entries while preventing duplicate in-flight requests.
+class ReverseTransactionController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Appends a linked reversal and invalidates both affected transaction details.
+  Future<void> reverse({
+    required String transactionId,
+    required String reason,
+  }) async {
+    if (state) return;
+    state = true;
+    try {
+      final result = await ref
+          .read(transactionsRepositoryProvider)
+          .reverseTransaction(
+            groupId: requireGroupId(ref),
+            transactionId: transactionId,
+            reason: reason,
+          );
+      if (ref.mounted) {
+        _invalidateTransactionReads(
+          ref,
+          changed: result,
+          alsoChangedId: transactionId,
+        );
+      }
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+/// Provider exposing the in-flight state for transaction reversals.
+final reverseTransactionControllerProvider =
+    NotifierProvider<ReverseTransactionController, bool>(
+      ReverseTransactionController.new,
     );

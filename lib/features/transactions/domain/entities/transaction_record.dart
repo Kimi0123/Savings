@@ -73,4 +73,39 @@ class TransactionRecord {
 
   /// Whether this transaction is verified and contributes to the active verified balance.
   bool get countsTowardVerifiedBalance => status == PaymentStatus.verified;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransactionRecord &&
+          other.id == id &&
+          other.kind == kind &&
+          other.title == title &&
+          other.occurredAt == occurredAt &&
+          other.amount == amount &&
+          other.status == status &&
+          other.memberId == memberId &&
+          other.memberName == memberName &&
+          other.paymentMethod == paymentMethod &&
+          other.note == note &&
+          other.reversesTransactionId == reversesTransactionId &&
+          other.reversedByTransactionId == reversedByTransactionId &&
+          other.signedAmountValue == signedAmountValue;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    title,
+    occurredAt,
+    amount,
+    status,
+    memberId,
+    memberName,
+    paymentMethod,
+    note,
+    reversesTransactionId,
+    reversedByTransactionId,
+    signedAmountValue,
+  );
 }

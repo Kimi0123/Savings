@@ -134,6 +134,21 @@ void main() {
       },
     );
 
+    test(
+      'transaction records use value equality including reversal metadata',
+      () async {
+        final first = await MockTransactionsRepository(
+          latency: Duration.zero,
+        ).getTransaction(groupId: 'g1', transactionId: 'e10');
+        final second = await MockTransactionsRepository(
+          latency: Duration.zero,
+        ).getTransaction(groupId: 'g1', transactionId: 'e10');
+
+        expect(first, equals(second));
+        expect(first.hashCode, equals(second.hashCode));
+      },
+    );
+
     test('injected entries work through the real repository path', () async {
       final customEntries = [
         MockLedgerEntry(
