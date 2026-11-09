@@ -38,6 +38,9 @@ class MockPaymentsRepository implements PaymentsRepository {
   int _entryCounter = 0;
 
   /// Creates a [MockPaymentsRepository].
+  ///
+  /// Pass [store] when providing [groups]; stores deep-copy group maps, so a
+  /// groups-only constructor would detach this repository from its writers.
   factory MockPaymentsRepository({
     Duration latency = const Duration(milliseconds: 400),
     MockGroupStore? store,
@@ -45,7 +48,13 @@ class MockPaymentsRepository implements PaymentsRepository {
     AuthUser? Function()? currentUser,
     DateTime Function()? now,
   }) {
-    final resolvedStore = store ?? MockGroupStore(groups: groups);
+    if (store == null && groups != null) {
+      throw ArgumentError(
+        'Pass store: (a MockGroupStore) instead of groups: so repositories share '
+        'one data set; a groups map would be copied.',
+      );
+    }
+    final resolvedStore = store ?? MockGroupStore();
     if (store != null &&
         groups != null &&
         !identical(groups, resolvedStore.groups)) {

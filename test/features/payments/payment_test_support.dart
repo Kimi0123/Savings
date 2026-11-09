@@ -71,7 +71,11 @@ class PaymentTestSession {
           ),
     ),
     transactionsRepositoryProvider.overrideWithValue(
-      MockTransactionsRepository(latency: Duration.zero, groups: store.groups),
+      MockTransactionsRepository(
+        latency: Duration.zero,
+        store: store,
+        groups: store.groups,
+      ),
     ),
     updatesRepositoryProvider.overrideWithValue(
       MockUpdatesRepository(latency: Duration.zero, groups: store.groups),

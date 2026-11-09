@@ -249,6 +249,7 @@ void main() {
           transactionsRepositoryProvider.overrideWithValue(
             MockTransactionsRepository(
               latency: Duration.zero,
+              store: store,
               groups: store.groups,
             ),
           ),

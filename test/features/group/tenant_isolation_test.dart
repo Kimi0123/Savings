@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/error/group_access_exception.dart';
+import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
@@ -33,6 +34,7 @@ void main() {
   final groups = {...kMockGroups, 'g2': g2};
 
   group('tenant isolation', () {
+    final store = MockGroupStore(groups: groups);
     final dashboard = MockDashboardRepository(
       latency: Duration.zero,
       groups: groups,
@@ -43,6 +45,7 @@ void main() {
     );
     final transactions = MockTransactionsRepository(
       latency: Duration.zero,
+      store: store,
       groups: groups,
     );
     final updates = MockUpdatesRepository(

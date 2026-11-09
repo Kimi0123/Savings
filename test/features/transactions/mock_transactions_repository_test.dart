@@ -1,9 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/error/group_access_exception.dart';
+import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
+import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
+import 'package:broke_travelers/shared/enums/group_role.dart';
 import 'package:broke_travelers/shared/enums/payment_method.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
 import 'package:broke_travelers/shared/models/money.dart';
@@ -12,6 +17,65 @@ import '../../helpers/mock_group_helpers.dart';
 
 void main() {
   group('MockTransactionsRepository', () {
+    test('rejects detached maps and shares a supplied store', () async {
+      final groups = groupsWith(
+        roster: [
+          ...kMockRoster,
+          MockRosterMember(
+            id: 'm5',
+            name: 'Member B',
+            roles: {GroupRole.member},
+            joinedAt: DateTime(2026, 9, 1),
+            expectedPaisa: 70000,
+            userId: 'u-b',
+          ),
+        ],
+      );
+      final store = MockGroupStore(groups: groups);
+      expect(
+        () =>
+            MockTransactionsRepository(latency: Duration.zero, groups: groups),
+        throwsArgumentError,
+      );
+
+      final transactions = MockTransactionsRepository(
+        latency: Duration.zero,
+        store: store,
+        groups: store.groups,
+      );
+      final payments = MockPaymentsRepository(
+        latency: Duration.zero,
+        store: store,
+        currentUser: () => const AuthUser(
+          id: 'u-b',
+          name: 'Member B',
+          email: 'member-b@example.com',
+          groupId: 'g1',
+        ),
+        now: () => DateTime(2026, 11, 9),
+      );
+      await payments.submitPayment(
+        groupId: 'g1',
+        periodId: '2026-11',
+        method: PaymentMethod.cash,
+        reference: 'B-REFERENCE',
+      );
+      expect(
+        (await transactions.getTransactions(
+          groupId: 'g1',
+        )).any((entry) => entry.memberName == 'Member B'),
+        isTrue,
+      );
+      expect(
+        () => MockTransactionsRepository(
+          latency: Duration.zero,
+          store: store,
+          groups: groupsWith(entries: const []),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('throws GroupAccessException for unknown groupId', () async {
       final repo = MockTransactionsRepository(latency: Duration.zero);
       expect(
@@ -107,9 +171,12 @@ void main() {
           status: PaymentStatus.verified,
           reversesEntryId: original.id,
         );
+        final customStore = MockGroupStore(
+          groups: groupsWith(entries: [original, reversal]),
+        );
         final repo = MockTransactionsRepository(
           latency: Duration.zero,
-          groups: groupsWith(entries: [original, reversal]),
+          store: customStore,
         );
 
         final records = await repo.getTransactions(groupId: 'g1');
@@ -162,9 +229,12 @@ void main() {
         ),
       ];
 
+      final customStore = MockGroupStore(
+        groups: groupsWith(entries: customEntries),
+      );
       final repo = MockTransactionsRepository(
         latency: Duration.zero,
-        groups: groupsWith(entries: customEntries),
+        store: customStore,
       );
 
       final list = await repo.getTransactions(groupId: 'g1');
@@ -173,9 +243,10 @@ void main() {
       expect(list.first.countsTowardVerifiedBalance, isFalse);
       expect(list.first.memberName, equals('Nirvan'));
 
+      final emptyStore = MockGroupStore(groups: groupsWith(entries: []));
       final emptyRepo = MockTransactionsRepository(
         latency: Duration.zero,
-        groups: groupsWith(entries: []),
+        store: emptyStore,
       );
       final emptyList = await emptyRepo.getTransactions(groupId: 'g1');
       expect(emptyList, isEmpty);

@@ -154,6 +154,7 @@ void main() {
         );
         final activity = await MockTransactionsRepository(
           latency: Duration.zero,
+          store: store,
           groups: store.groups,
         ).getTransactions(groupId: 'g1');
         expect(
