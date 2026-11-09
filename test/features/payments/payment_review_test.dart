@@ -225,6 +225,11 @@ void main() {
           email: 'hari@example.com',
           groupId: 'g1',
         );
+        final rejectedPayment = (await repository().getMyPayments(
+          groupId: 'g1',
+        )).singleWhere((payment) => payment.id == 'e14');
+        expect(rejectedPayment.rejectionReason, RejectionReason.wrongAmount);
+        expect(rejectedPayment.rejectionNote, 'Received a different amount');
         final resubmission = await repository().submitPayment(
           groupId: 'g1',
           periodId: '2026-11',

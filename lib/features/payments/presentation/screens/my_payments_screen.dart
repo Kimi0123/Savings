@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
@@ -95,6 +96,12 @@ class _PaymentRow extends StatelessWidget {
       ...?referenceLabels,
       submittedDate,
       payment.status.label,
+      if (payment.status == PaymentStatus.rejected &&
+          payment.rejectionReason != null)
+        'Rejected: ${payment.rejectionReason!.label}',
+      if (payment.status == PaymentStatus.rejected &&
+          payment.rejectionNote != null)
+        payment.rejectionNote!,
     ].join(', ');
 
     return Semantics(
@@ -129,6 +136,16 @@ class _PaymentRow extends StatelessWidget {
               },
               const SizedBox(height: AppSpacing.s4),
               Text(submittedDate),
+              if (payment.status == PaymentStatus.rejected &&
+                  payment.rejectionReason != null) ...[
+                const SizedBox(height: AppSpacing.s8),
+                Text('Rejected: ${payment.rejectionReason!.label}'),
+              ],
+              if (payment.status == PaymentStatus.rejected &&
+                  payment.rejectionNote != null) ...[
+                const SizedBox(height: AppSpacing.s4),
+                Text(payment.rejectionNote!),
+              ],
             ],
           ),
         ),

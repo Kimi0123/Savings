@@ -433,6 +433,15 @@ class MockPaymentsRepository implements PaymentsRepository {
         note: metadata?.note ?? entry.note,
         submittedAt: metadata?.submittedAt ?? entry.occurredAt,
         status: entry.status,
+        rejectionReason: switch (metadata?.rejectionReason) {
+          null => null,
+          MockRejectionReason.notReceived => RejectionReason.notReceived,
+          MockRejectionReason.wrongAmount => RejectionReason.wrongAmount,
+          MockRejectionReason.referenceNotFound =>
+            RejectionReason.referenceNotFound,
+          MockRejectionReason.other => RejectionReason.other,
+        },
+        rejectionNote: metadata?.rejectionNote,
       );
     }).toList();
   }

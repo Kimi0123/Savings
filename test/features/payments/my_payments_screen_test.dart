@@ -206,6 +206,43 @@ void main() {
     expect(find.text('Pending verification'), findsOneWidget);
   });
 
+  testWidgets('member sees rejection reason and reviewer note', (tester) async {
+    final session = await createPaymentMemberSession();
+    final payment =
+        await MockPaymentsRepository(
+          latency: Duration.zero,
+          store: session.store,
+          currentUser: () => session.user,
+          now: () => DateTime(2026, 11, 6),
+        ).submitPayment(
+          groupId: 'g1',
+          periodId: '2026-11',
+          method: PaymentMethod.khalti,
+          reference: 'KH-778899',
+        );
+    await MockPaymentsRepository(
+      latency: Duration.zero,
+      store: session.store,
+      currentUser: () => _owner,
+      now: () => DateTime(2026, 11, 7),
+    ).rejectPayment(
+      groupId: 'g1',
+      submissionId: payment.id,
+      reason: RejectionReason.wrongAmount,
+      note: 'Received less than expected',
+    );
+
+    await tester.pumpWidget(
+      _buildScreen(store: session.store, user: session.user),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rejected: Wrong amount'), findsOneWidget);
+    expect(find.text('Received less than expected'), findsOneWidget);
+    expect(find.text('Ref ••••8899'), findsOneWidget);
+    expect(find.text('KH-778899'), findsNothing);
+  });
+
   testWidgets('fixed error retries through the real payments provider', (
     tester,
   ) async {

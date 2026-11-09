@@ -9,6 +9,7 @@ import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/contributions/data/repositories/mock_contributions_repository.dart';
 import 'package:broke_travelers/features/contributions/domain/entities/contribution_period.dart';
@@ -19,9 +20,14 @@ import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashbo
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
+import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
+import 'package:broke_travelers/shared/enums/payment_method.dart';
+import 'package:broke_travelers/features/payments/domain/entities/rejection_reason.dart';
 import 'package:broke_travelers/shared/widgets/app_status_chip.dart';
+import 'package:broke_travelers/shared/enums/payment_status.dart';
 
 import '../../helpers/test_app.dart';
+import '../payments/payment_test_support.dart';
 
 const _loadError =
     "We couldn't load contributions. Check your connection and try again.";
@@ -155,6 +161,72 @@ void main() {
       expect(find.text(_historyFootnote), findsOneWidget);
     },
   );
+
+  testWidgets('rejected viewer can submit again from period detail', (
+    tester,
+  ) async {
+    final session = await createPaymentMemberSession();
+    final payment =
+        await MockPaymentsRepository(
+          latency: Duration.zero,
+          store: session.store,
+          currentUser: () => session.user,
+          now: () => DateTime(2026, 11, 6),
+        ).submitPayment(
+          groupId: 'g1',
+          periodId: '2026-11',
+          method: PaymentMethod.khalti,
+          reference: 'KH-778899',
+        );
+    await MockPaymentsRepository(
+      latency: Duration.zero,
+      store: session.store,
+      currentUser: () => _owner,
+      now: () => DateTime(2026, 11, 7),
+    ).rejectPayment(
+      groupId: 'g1',
+      submissionId: payment.id,
+      reason: RejectionReason.referenceNotFound,
+    );
+    final rejectedPeriod = await MockContributionsRepository(
+      latency: Duration.zero,
+      groups: session.store.groups,
+      currentUserId: () => session.user.id,
+    ).getPeriod(groupId: 'g1', periodId: '2026-11');
+    expect(
+      rejectedPeriod!.obligations
+          .singleWhere((obligation) => obligation.isCurrentUser)
+          .status,
+      PaymentStatus.rejected,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...testAuthOverrides(fixedState: Authenticated(session.user)),
+          clockProvider.overrideWithValue(() => DateTime(2026, 11, 8)),
+          contributionsRepositoryProvider.overrideWithValue(
+            MockContributionsRepository(
+              latency: Duration.zero,
+              groups: session.store.groups,
+              currentUserId: () => session.user.id,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ContributionPeriodScreen(periodId: '2026-11'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Your last payment was rejected. You can submit again.'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FilledButton, 'Submit payment'), findsOneWidget);
+  });
 
   testWidgets(
     'September detail shows all verified obligations and the footnote',

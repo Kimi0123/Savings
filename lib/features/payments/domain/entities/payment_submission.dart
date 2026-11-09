@@ -1,6 +1,7 @@
 import '../../../../shared/enums/payment_method.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import 'rejection_reason.dart';
 
 /// A member's recorded payment submission for one contribution period.
 class PaymentSubmission {
@@ -28,6 +29,12 @@ class PaymentSubmission {
   /// Verification status of the ledger entry.
   final PaymentStatus status;
 
+  /// Reason provided when this payment was rejected.
+  final RejectionReason? rejectionReason;
+
+  /// Optional note provided when this payment was rejected.
+  final String? rejectionNote;
+
   /// Creates a [PaymentSubmission].
   const PaymentSubmission({
     required this.id,
@@ -38,6 +45,8 @@ class PaymentSubmission {
     required this.note,
     required this.submittedAt,
     required this.status,
+    this.rejectionReason,
+    this.rejectionNote,
   });
 
   @override
@@ -51,7 +60,9 @@ class PaymentSubmission {
           other.reference == reference &&
           other.note == note &&
           other.submittedAt == submittedAt &&
-          other.status == status;
+          other.status == status &&
+          other.rejectionReason == rejectionReason &&
+          other.rejectionNote == rejectionNote;
 
   @override
   int get hashCode => Object.hash(
@@ -63,5 +74,7 @@ class PaymentSubmission {
     note,
     submittedAt,
     status,
+    rejectionReason,
+    rejectionNote,
   );
 }

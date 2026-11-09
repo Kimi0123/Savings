@@ -153,18 +153,28 @@ class _ViewerPaymentAction extends StatelessWidget {
     }
     if (viewerObligation == null) return const SizedBox.shrink();
 
+    final submitButton = SizedBox(
+      height: AppSpacing.minTapTarget,
+      child: FilledButton(
+        onPressed: () => context.push(RouteNames.submitPaymentPath(periodId)),
+        child: const Text('Submit payment'),
+      ),
+    );
+
     return switch (viewerObligation.status) {
-      PaymentStatus.notSubmitted ||
-      PaymentStatus.overdue ||
+      PaymentStatus.notSubmitted || PaymentStatus.overdue => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s16),
+        child: submitButton,
+      ),
       PaymentStatus.rejected => Padding(
         padding: const EdgeInsets.only(top: AppSpacing.s16),
-        child: SizedBox(
-          height: AppSpacing.minTapTarget,
-          child: FilledButton(
-            onPressed: () =>
-                context.push(RouteNames.submitPaymentPath(periodId)),
-            child: const Text('Submit payment'),
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Your last payment was rejected. You can submit again.'),
+            const SizedBox(height: AppSpacing.s8),
+            submitButton,
+          ],
         ),
       ),
       PaymentStatus.pendingVerification => const Padding(
