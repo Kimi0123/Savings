@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/theme/app_theme.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/domain/entities/transaction_record.dart';
 import 'package:broke_travelers/features/transactions/domain/repositories/transactions_repository.dart';
@@ -69,6 +71,9 @@ Widget _buildDetailScreen({
   return ProviderScope(
     overrides: [
       ...testAuthOverrides(),
+      profileRepositoryProvider.overrideWithValue(
+        MockProfileRepository(latency: Duration.zero),
+      ),
       if (repository != null)
         transactionsRepositoryProvider.overrideWithValue(repository),
     ],

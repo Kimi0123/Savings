@@ -5,11 +5,18 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/error/permission_denied_exception.dart';
+import '../../../../shared/enums/activity_kind.dart';
+import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
 import '../../domain/entities/transaction_record.dart';
+import '../../domain/transaction_recording_exception.dart';
+import '../../domain/transaction_validators.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../providers/transactions_providers.dart';
 
 /// Screen presenting the full audit detail for an individual transaction record.
@@ -32,6 +39,7 @@ class TransactionDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(transactionDetailProvider(transactionId));
+    final profileAsync = ref.watch(profileProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Transaction')),
@@ -77,6 +85,25 @@ class TransactionDetailScreen extends ConsumerWidget {
             }
 
             final theme = Theme.of(context);
+            final relatedAsync = record.reversesTransactionId != null
+                ? ref.watch(
+                    transactionDetailProvider(record.reversesTransactionId!),
+                  )
+                : record.reversedByTransactionId != null
+                ? ref.watch(
+                    transactionDetailProvider(record.reversedByTransactionId!),
+                  )
+                : null;
+            final related = switch (relatedAsync) {
+              AsyncData(:final value) => value,
+              _ => null,
+            };
+            final canReverse = switch (profileAsync) {
+              AsyncData(:final value) => value.roles.contains(
+                GroupRole.treasurer,
+              ),
+              _ => false,
+            };
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -84,9 +111,31 @@ class TransactionDetailScreen extends ConsumerWidget {
               children: [
                 _HeroCard(record: record),
                 const SizedBox(height: AppSpacing.s16),
-                _DetailsCard(record: record),
+                _DetailsCard(record: record, related: related),
                 const SizedBox(height: AppSpacing.s16),
-                _BalanceEffectCard(record: record),
+                _BalanceEffectCard(record: record, related: related),
+                if (record.reversedByTransactionId != null) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(label: Text('Reversed')),
+                  ),
+                  Text(
+                    'Reversed by: ${related?.title ?? 'Reversal'} on ${related == null ? '' : DateFormat('d MMM y').format(related.occurredAt)}',
+                  ),
+                ],
+                if (canReverse &&
+                    record.status == PaymentStatus.verified &&
+                    (record.kind == ActivityKind.interest ||
+                        record.kind == ActivityKind.expense) &&
+                    !record.isReversal &&
+                    record.reversedByTransactionId == null) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  OutlinedButton(
+                    onPressed: () => _showReverseDialog(context, ref, record),
+                    child: const Text('Reverse this transaction'),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.s16),
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -106,6 +155,107 @@ class TransactionDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _showReverseDialog(
+    BuildContext context,
+    WidgetRef ref,
+    TransactionRecord record,
+  ) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          final validation = validateReversalReason(controller.text);
+          return AlertDialog(
+            title: const Text('Reverse this transaction?'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'A new entry will be added that cancels this one. The original stays in the records.',
+                  ),
+                  const SizedBox(height: AppSpacing.s16),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    maxLength: 200,
+                    decoration: InputDecoration(
+                      labelText: 'Reason',
+                      errorText: controller.text.isEmpty ? null : validation,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: validation == null
+                    ? () => Navigator.of(
+                        dialogContext,
+                      ).pop(controller.text.trim())
+                    : null,
+                child: const Text('Reverse'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (reason == null || !context.mounted) return;
+    try {
+      await ref
+          .read(reverseTransactionControllerProvider.notifier)
+          .reverse(transactionId: record.id, reason: reason);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Transaction reversed')));
+    } on TransactionRecordingException catch (error) {
+      final message = switch (error.code) {
+        TransactionRecordingErrorCode.alreadyReversed =>
+          'This transaction has already been reversed.',
+        TransactionRecordingErrorCode.notReversible =>
+          "This transaction can't be reversed.",
+        TransactionRecordingErrorCode.insufficientBalance =>
+          "The group's verified balance is too low to reverse this transaction.",
+        TransactionRecordingErrorCode.invalidInput =>
+          'Check the reason and try again.',
+        _ => "We couldn't reverse this transaction. Please try again.",
+      };
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } on PermissionDeniedException {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("You can't reverse transactions for this group."),
+        ),
+      );
+    } on GroupAccessException {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("You can't reverse transactions for this group."),
+        ),
+      );
+    } on Exception {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "We couldn't reverse this transaction. Please try again.",
+          ),
+        ),
+      );
+    }
   }
 }
 
@@ -147,8 +297,9 @@ class _HeroCard extends StatelessWidget {
 
 class _DetailsCard extends StatelessWidget {
   final TransactionRecord record;
+  final TransactionRecord? related;
 
-  const _DetailsCard({required this.record});
+  const _DetailsCard({required this.record, this.related});
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +315,11 @@ class _DetailsCard extends StatelessWidget {
           ),
         ),
       ),
+      if (record.isReversal)
+        _DetailRow(
+          label: 'Reverses',
+          valueWidget: Text(related?.title ?? 'Earlier transaction'),
+        ),
       _DetailRow(
         label: 'Date',
         valueWidget: Text(
@@ -285,10 +441,14 @@ class _DetailRow extends StatelessWidget {
 
 class _BalanceEffectCard extends StatelessWidget {
   final TransactionRecord record;
+  final TransactionRecord? related;
 
-  const _BalanceEffectCard({required this.record});
+  const _BalanceEffectCard({required this.record, this.related});
 
   String _balanceEffectSentence() {
+    if (record.isReversal) {
+      return 'Reverses an earlier entry. Included in the verified balance.';
+    }
     if (record.status == PaymentStatus.verified) {
       if (record.kind.isOutflow) {
         return 'Deducted from the verified balance.';

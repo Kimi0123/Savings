@@ -367,7 +367,18 @@ class _TransactionRow extends StatelessWidget {
     } else {
       amountStr = 'plus ${item.amount.formatted}';
     }
-    return '${item.title}, $dateStr, $amountStr, ${item.status.label.toLowerCase()}';
+    final relationship = item.isReversal
+        ? 'reversal'
+        : item.reversedByTransactionId != null
+        ? 'reversed'
+        : null;
+    return [
+      item.title,
+      dateStr,
+      amountStr,
+      item.status.label.toLowerCase(),
+      ...?relationship == null ? null : [relationship],
+    ].join(', ');
   }
 
   @override
@@ -378,9 +389,12 @@ class _TransactionRow extends StatelessWidget {
 
     final icon = activityKindIcon(item.kind);
     final dateStr = DateFormat('d MMM').format(item.occurredAt);
-    final subtitleText = item.paymentMethod != null
-        ? '$dateStr · ${item.paymentMethod!.label}'
-        : dateStr;
+    final subtitleText = [
+      if (item.isReversal) 'Reversal',
+      dateStr,
+      if (item.reversedByTransactionId != null) 'Reversed',
+      if (item.paymentMethod != null) item.paymentMethod!.label,
+    ].join(' · ');
 
     final trailingColumn = Column(
       crossAxisAlignment: isLargeText
