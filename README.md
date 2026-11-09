@@ -109,7 +109,11 @@ Only Treasurers (not Owners alone) can verify or reject pending payments. Verifi
 
 ## Transactions (Mock)
 
-Treasurers record interest and expenses as verified entries; entries are never edited or deleted. Mistakes are corrected with linked reversal entries, and the verified balance can never go negative. Money text uses integer-only parsing. Withdrawals and member approvals come next.
+Treasurers record interest and expenses as verified entries; entries are never edited or deleted. Mistakes are corrected with linked reversal entries, and the verified balance can never go negative. Money text uses integer-only parsing.
+
+## Approvals (Mock)
+
+Requests snapshot eligible voters excluding the requester and use a strict-majority rule with early rejection. Votes are final; open requests expire after seven days and may be cancelled by their requester. Approval is not execution: only a Treasurer records the payment, using the request's fixed amount, payee and title after re-checking the balance. Each lifecycle action is audited; push notifications are not implemented.
 
 ## Known Limitations
 
