@@ -1,10 +1,79 @@
 import '../../shared/enums/payment_method.dart';
+import '../../shared/enums/activity_kind.dart';
 import 'mock_ledger_data.dart';
 
 enum MockInvitationStatus { pending, accepted, revoked }
 
 /// Mock-only payment rejection reasons, kept in core to avoid feature imports.
 enum MockRejectionReason { notReceived, wrongAmount, referenceNotFound, other }
+
+enum MockApprovalStatus { open, approved, rejected, cancelled, executed }
+
+class MockApprovalRequest {
+  final String id;
+  final String groupId;
+  final ActivityKind kind;
+  final String requesterMemberId;
+  final String title;
+  final String payee;
+  final String? description;
+  final int amountPaisa;
+  final DateTime createdAt;
+  final Set<String> eligibleMemberIds;
+  final MockApprovalStatus status;
+  final DateTime? closedAt;
+  final String? executedEntryId;
+
+  const MockApprovalRequest({
+    required this.id,
+    required this.groupId,
+    required this.kind,
+    required this.requesterMemberId,
+    required this.title,
+    required this.payee,
+    required this.description,
+    required this.amountPaisa,
+    required this.createdAt,
+    required this.eligibleMemberIds,
+    required this.status,
+    required this.closedAt,
+    required this.executedEntryId,
+  });
+
+  MockApprovalRequest copyWith({
+    MockApprovalStatus? status,
+    DateTime? closedAt,
+    String? executedEntryId,
+  }) => MockApprovalRequest(
+    id: id,
+    groupId: groupId,
+    kind: kind,
+    requesterMemberId: requesterMemberId,
+    title: title,
+    payee: payee,
+    description: description,
+    amountPaisa: amountPaisa,
+    createdAt: createdAt,
+    eligibleMemberIds: eligibleMemberIds,
+    status: status ?? this.status,
+    closedAt: closedAt ?? this.closedAt,
+    executedEntryId: executedEntryId ?? this.executedEntryId,
+  );
+}
+
+class MockApprovalVote {
+  final String requestId;
+  final String memberId;
+  final bool approve;
+  final DateTime at;
+
+  const MockApprovalVote({
+    required this.requestId,
+    required this.memberId,
+    required this.approve,
+    required this.at,
+  });
+}
 
 class MockInvitation {
   final String id;
@@ -125,6 +194,8 @@ class MockGroupStore {
     List<MockInvitation>? invitations,
     List<MockAuditEntry>? auditLog,
     List<MockPaymentSubmission>? submissions,
+    List<MockApprovalRequest>? approvals,
+    List<MockApprovalVote>? votes,
   }) : groups = _copyGroups(groups ?? kMockGroups),
        membershipByUserId = Map<String, String>.of(
          membershipByUserId ?? const {'u-demo': 'g1'},
@@ -159,6 +230,35 @@ class MockGroupStore {
                reviewedAt: submission.reviewedAt,
                rejectionReason: submission.rejectionReason,
                rejectionNote: submission.rejectionNote,
+             ),
+           )
+           .toList(),
+       approvals = (approvals ?? const [])
+           .map(
+             (request) => MockApprovalRequest(
+               id: request.id,
+               groupId: request.groupId,
+               kind: request.kind,
+               requesterMemberId: request.requesterMemberId,
+               title: request.title,
+               payee: request.payee,
+               description: request.description,
+               amountPaisa: request.amountPaisa,
+               createdAt: request.createdAt,
+               eligibleMemberIds: Set.of(request.eligibleMemberIds),
+               status: request.status,
+               closedAt: request.closedAt,
+               executedEntryId: request.executedEntryId,
+             ),
+           )
+           .toList(),
+       votes = (votes ?? const [])
+           .map(
+             (vote) => MockApprovalVote(
+               requestId: vote.requestId,
+               memberId: vote.memberId,
+               approve: vote.approve,
+               at: vote.at,
              ),
            )
            .toList();
@@ -203,6 +303,8 @@ class MockGroupStore {
 
   /// Mutable payment submission metadata keyed by group and ledger entry.
   final List<MockPaymentSubmission> submissions;
+  final List<MockApprovalRequest> approvals;
+  final List<MockApprovalVote> votes;
 
   int _groupCounter = 0;
 
