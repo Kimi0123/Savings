@@ -46,7 +46,7 @@ void main() {
     final transactions = MockTransactionsRepository(
       latency: Duration.zero,
       store: store,
-      groups: groups,
+      groups: store.groups,
     );
     final updates = MockUpdatesRepository(
       latency: Duration.zero,

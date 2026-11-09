@@ -8,6 +8,7 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - Do not touch android/, ios/, macos/, windows/, linux/, web/. Verify with: git diff --stat -- android ios macos windows linux web (must be empty).
 - If the Flutter SDK is not available in your environment (flutter --version fails), STOP and say so. Never claim analyze/test/run results you did not actually obtain.
 - After changes always run: dart format --set-exit-if-changed . ; flutter analyze (must be zero issues) ; flutter test (all pass).
+- Repositories that read or write group data must use the SAME MockGroupStore instance (pass `store:`). Never pass a groups map to a constructor that would create its own store: stores deep-copy. A task is not done until the FULL `flutter test` suite has run green; targeted runs are not enough.
 - Reports must match the code exactly: use real identifiers (e.g. PaymentStatus.pendingVerification, AppStatusChip). Do not invent values, counts or hex colors.
 - Never change production behavior just to satisfy a test assertion. If a test fixture collides with legitimate production data, change the fixture, or ask. Explain any production change made in response to a test failure.
 - Long commands: run tests per file/directory; run the screen matrix in the background and poll its log.

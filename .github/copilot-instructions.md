@@ -7,6 +7,7 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - One task at a time; inspect files before editing; no unrelated refactoring; no new dependencies.
 - Do not touch android/, ios/, macos/, windows/, linux/, web/.
 - After changes run: dart format --set-exit-if-changed . ; flutter analyze (zero issues) ; flutter test (all pass). Long tests: run per file/directory; run test/app/screen_matrix_test.dart alone.
+- Repositories that read or write group data must use the SAME MockGroupStore instance (pass `store:`). Never pass a groups map to a constructor that would create its own store: stores deep-copy. A task is not done until the FULL `flutter test` suite has run green; targeted runs are not enough.
 - Never claim you ran something you did not. If a command could not run, say so.
 - Never change production behavior only to satisfy a test. If a fixture collides with real data, change the fixture. Explain any production change made after a test failure.
 - Reports must match the code exactly (real identifiers such as PaymentStatus.pendingVerification, AppStatusChip).
