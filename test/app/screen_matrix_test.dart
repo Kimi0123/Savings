@@ -7,6 +7,7 @@ import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/app/routes/app_router.dart';
 import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
@@ -29,6 +30,9 @@ import 'package:broke_travelers/features/profile/presentation/providers/profile_
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
+import 'package:broke_travelers/shared/enums/activity_kind.dart';
+import 'package:broke_travelers/shared/enums/payment_method.dart';
+import 'package:broke_travelers/shared/enums/payment_status.dart';
 
 import '../helpers/test_app.dart';
 
@@ -140,7 +144,39 @@ void main() {
     return (store: store, authState: AuthState.authenticated(joinedUser));
   }
 
-  // Table of 21 canonical screens to verify.
+  ({MockGroupStore store, AuthState authState}) verifyPaymentsFixture() {
+    final store = MockGroupStore();
+    store.groups['g1']!.entries.addAll([
+      MockLedgerEntry(
+        id: 'matrix-pending-sita',
+        kind: ActivityKind.contribution,
+        title: "Sita's contribution",
+        occurredAt: DateTime(2026, 11, 7),
+        magnitudePaisa: 70000,
+        status: PaymentStatus.pendingVerification,
+        memberId: 'm2',
+        paymentMethod: PaymentMethod.khalti,
+        periodMonth: DateTime(2026, 11, 1),
+      ),
+      MockLedgerEntry(
+        id: 'matrix-pending-ram',
+        kind: ActivityKind.contribution,
+        title: "Ram's contribution",
+        occurredAt: DateTime(2026, 11, 8),
+        magnitudePaisa: 70000,
+        status: PaymentStatus.pendingVerification,
+        memberId: 'm3',
+        paymentMethod: PaymentMethod.esewa,
+        periodMonth: DateTime(2026, 11, 1),
+      ),
+    ]);
+    return (
+      store: store,
+      authState: const AuthState.authenticated(kDefaultTestAuthUser),
+    );
+  }
+
+  // Table of 22 canonical screens to verify.
   final screens = [
     (
       name: 'Splash',
@@ -215,6 +251,12 @@ void main() {
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
     (
+      name: 'Verify payments (treasurer)',
+      route: RouteNames.verifyPaymentsPath,
+      title: 'Verify payments',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
       name: 'Members list',
       route: RouteNames.membersPath,
       title: 'Members',
@@ -284,7 +326,7 @@ void main() {
 
   // =========================================================================
   // C1: Screen Matrix Test
-  // 21 screens x 2 themes x 2 surfaces x 2 text scales = 168 matrix cases
+  // 22 screens x 2 themes x 2 surfaces x 2 text scales = 176 matrix cases
   // =========================================================================
   group('C1: Screen Matrix Layout & Overflow Safety', () {
     for (final screen in screens) {
@@ -299,6 +341,10 @@ void main() {
                     screen.name == 'Submit payment (user B, November)'
                     ? await joinedMemberFixture()
                     : null;
+                final verifyFixture =
+                    screen.name == 'Verify payments (treasurer)'
+                    ? verifyPaymentsFixture()
+                    : null;
                 tester.view.physicalSize =
                     surface.size * tester.view.devicePixelRatio;
                 addTearDown(tester.view.resetPhysicalSize);
@@ -312,8 +358,11 @@ void main() {
                   _buildTestApp(
                     initialRoute: screen.route,
                     themeMode: theme.mode,
-                    authState: memberFixture?.authState ?? screen.auth,
-                    store: memberFixture?.store,
+                    authState:
+                        memberFixture?.authState ??
+                        verifyFixture?.authState ??
+                        screen.auth,
+                    store: memberFixture?.store ?? verifyFixture?.store,
                   ),
                 );
                 if (screen.route == RouteNames.splashPath) {
@@ -332,6 +381,11 @@ void main() {
                   reason:
                       '${screen.name} title "${screen.title}" should be present',
                 );
+                if (screen.name == 'Verify payments (treasurer)') {
+                  expect(find.text('Hari'), findsOneWidget);
+                  expect(find.text('Sita'), findsOneWidget);
+                  expect(find.text('Ram'), findsOneWidget);
+                }
               });
             }
           }
@@ -342,7 +396,7 @@ void main() {
 
   // =========================================================================
   // C2: Accessibility Guidelines Matrix
-  // 21 screens x 2 themes at 360x640, text scale 1.0 = 42 guideline evaluations
+  // 22 screens x 2 themes at 360x640, text scale 1.0 = 44 guideline evaluations
   // =========================================================================
   group('C2: Accessibility Guidelines', () {
     for (final screen in screens) {
@@ -353,6 +407,9 @@ void main() {
             final memberFixture =
                 screen.name == 'Submit payment (user B, November)'
                 ? await joinedMemberFixture()
+                : null;
+            final verifyFixture = screen.name == 'Verify payments (treasurer)'
+                ? verifyPaymentsFixture()
                 : null;
             tester.view.physicalSize = const Size(360, 640);
             tester.view.devicePixelRatio = 1.0;
@@ -365,14 +422,23 @@ void main() {
               _buildTestApp(
                 initialRoute: screen.route,
                 themeMode: theme.mode,
-                authState: memberFixture?.authState ?? screen.auth,
-                store: memberFixture?.store,
+                authState:
+                    memberFixture?.authState ??
+                    verifyFixture?.authState ??
+                    screen.auth,
+                store: memberFixture?.store ?? verifyFixture?.store,
               ),
             );
             if (screen.route == RouteNames.splashPath) {
               await tester.pump();
             } else {
               await tester.pumpAndSettle();
+            }
+
+            if (screen.name == 'Verify payments (treasurer)') {
+              expect(find.text('Hari'), findsOneWidget);
+              expect(find.text('Sita'), findsOneWidget);
+              expect(find.text('Ram'), findsOneWidget);
             }
 
             // Run Flutter built-in accessibility guidelines
