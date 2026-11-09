@@ -210,6 +210,7 @@ class TransactionDetailScreen extends ConsumerWidget {
         },
       ),
     );
+    await Future<void>.delayed(kThemeAnimationDuration);
     controller.dispose();
     if (reason == null || !context.mounted) return;
     try {
