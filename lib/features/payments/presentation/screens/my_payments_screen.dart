@@ -91,7 +91,7 @@ class _PaymentRow extends StatelessWidget {
     final semanticsLabel = [
       month,
       payment.amount.formatted,
-      payment.method.label,
+      payment.method?.label ?? 'Method not recorded',
       ...?referenceLabels,
       submittedDate,
       payment.status.label,
@@ -119,7 +119,7 @@ class _PaymentRow extends StatelessWidget {
               const SizedBox(height: AppSpacing.s8),
               Text(payment.amount.formatted),
               const SizedBox(height: AppSpacing.s4),
-              Text(payment.method.label),
+              Text(payment.method?.label ?? 'Method not recorded'),
               ...switch (referenceLabel) {
                 null => const [],
                 final label => [

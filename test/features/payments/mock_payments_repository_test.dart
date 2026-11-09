@@ -245,8 +245,14 @@ void main() {
         final submitted = await repository().submitPayment(
           groupId: 'g1',
           periodId: '2026-11',
-          method: PaymentMethod.esewa,
-          reference: 'ESW123456',
+          method: PaymentMethod.khalti,
+          reference: 'KH-778899',
+        );
+        expect(submitted.reference, 'KH-778899');
+        expect(store.submissions.last.reference, 'KH-778899');
+        expect(
+          (await repository().getMyPayments(groupId: 'g1')).first.reference,
+          'KH-778899',
         );
         viewer = const AuthUser(
           id: 'u-extra',
@@ -259,8 +265,8 @@ void main() {
           () => repository().submitPayment(
             groupId: 'g1',
             periodId: '2026-11',
-            method: PaymentMethod.esewa,
-            reference: ' esw 123456 ',
+            method: PaymentMethod.khalti,
+            reference: 'kh 778899',
           ),
           PaymentSubmissionErrorCode.duplicateReference,
         );
@@ -284,8 +290,8 @@ void main() {
         final reused = await repository().submitPayment(
           groupId: 'g1',
           periodId: '2026-11',
-          method: PaymentMethod.esewa,
-          reference: 'ESW123456',
+          method: PaymentMethod.khalti,
+          reference: 'KH-778899',
         );
         expect(reused.status, PaymentStatus.pendingVerification);
         expect(
@@ -560,6 +566,32 @@ void main() {
           (await repository().getMyPayments(groupId: 'g1')).single.status,
           PaymentStatus.rejected,
         );
+      },
+    );
+
+    test(
+      'payment history allows contributions without a recorded method',
+      () async {
+        final group = store.groups['g1']!;
+        final index = group.entries.indexWhere((entry) => entry.id == 'e11');
+        final entry = group.entries[index];
+        group.entries[index] = MockLedgerEntry(
+          id: entry.id,
+          kind: entry.kind,
+          title: entry.title,
+          occurredAt: entry.occurredAt,
+          magnitudePaisa: entry.magnitudePaisa,
+          status: entry.status,
+          memberId: entry.memberId,
+          note: entry.note,
+          periodMonth: entry.periodMonth,
+        );
+
+        final payments = await repository().getMyPayments(groupId: 'g1');
+
+        expect(payments, hasLength(3));
+        expect(payments.first.id, 'e11');
+        expect(payments.first.method, isNull);
       },
     );
 

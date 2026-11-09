@@ -207,17 +207,18 @@ class MockPaymentsRepository implements PaymentsRepository {
       );
     }
 
-    final normalizedReference = reference == null
+    final trimmedReference = reference?.trim();
+    final storedReference = trimmedReference?.isEmpty == true
         ? null
-        : normalizePaymentReference(reference);
-    final storedReference = normalizedReference?.isEmpty == true
+        : trimmedReference;
+    final normalizedReference = storedReference == null
         ? null
-        : normalizedReference;
-    if (storedReference != null &&
+        : normalizePaymentReference(storedReference);
+    if (normalizedReference != null &&
         _hasActiveDuplicateReference(
           groupId: groupId,
           method: method,
-          reference: storedReference,
+          reference: normalizedReference,
         )) {
       throw const PaymentSubmissionException(
         PaymentSubmissionErrorCode.duplicateReference,
@@ -302,15 +303,11 @@ class MockPaymentsRepository implements PaymentsRepository {
 
     return entries.map((entry) {
       final metadata = metadataByEntryId[entry.id];
-      final method = entry.paymentMethod;
-      if (method == null) {
-        throw StateError('Contribution ledger entry has no payment method');
-      }
       return PaymentSubmission(
         id: entry.id,
         periodMonth: entry.effectivePeriodMonth,
         amount: Money.paisa(entry.magnitudePaisa),
-        method: metadata?.method ?? method,
+        method: metadata?.method ?? entry.paymentMethod,
         reference: metadata?.reference,
         note: metadata?.note ?? entry.note,
         submittedAt: metadata?.submittedAt ?? entry.occurredAt,

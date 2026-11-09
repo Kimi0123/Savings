@@ -14,9 +14,9 @@ class PaymentSubmission {
   final Money amount;
 
   /// Payment channel used.
-  final PaymentMethod method;
+  final PaymentMethod? method;
 
-  /// Optional normalized payment reference.
+  /// Optional reference as entered by the member.
   final String? reference;
 
   /// Optional member-provided note.
