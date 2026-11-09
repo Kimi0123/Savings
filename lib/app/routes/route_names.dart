@@ -26,6 +26,15 @@ abstract final class RouteNames {
   static const String homePath = '/home';
   static const String contributions = 'contributions';
   static const String contributionsPath = '/home/contributions';
+  static const String approvals = 'approvals';
+  static const String approvalsPath = '/home/approvals';
+  static const String newApproval = 'new-approval';
+  static const String newApprovalPath = '/home/approvals/new';
+  static const String approvalDetail = 'approval-detail';
+  static const String approvalDetailPathPattern = '/home/approvals/:requestId';
+
+  static String approvalDetailPath(String requestId) =>
+      '/home/approvals/$requestId';
   static const String verifyPayments = 'verify-payments';
   static const String verifyPaymentsPath = '/home/contributions/verify';
   static const String myPayments = 'my-payments';

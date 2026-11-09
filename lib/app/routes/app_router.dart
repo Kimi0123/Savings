@@ -15,6 +15,9 @@ import '../../features/payments/presentation/screens/my_payments_screen.dart';
 import '../../features/payments/presentation/screens/submit_payment_screen.dart';
 import '../../features/payments/presentation/screens/verify_payments_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/approvals/presentation/screens/approval_detail_screen.dart';
+import '../../features/approvals/presentation/screens/approvals_screen.dart';
+import '../../features/approvals/presentation/screens/new_approval_screen.dart';
 import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/group/presentation/screens/group_setup_screen.dart';
 import '../../features/group/presentation/screens/create_group_screen.dart';
@@ -149,6 +152,27 @@ GoRouter createRouter({
                             path: 'pay',
                             builder: (context, state) => SubmitPaymentScreen(
                               periodId: state.pathParameters['periodId'] ?? '',
+                            ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        name: RouteNames.approvals,
+                        path: 'approvals',
+                        builder: (context, state) => const ApprovalsScreen(),
+                        routes: [
+                          GoRoute(
+                            name: RouteNames.newApproval,
+                            path: 'new',
+                            builder: (context, state) =>
+                                const NewApprovalScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.approvalDetail,
+                            path: ':requestId',
+                            builder: (context, state) => ApprovalDetailScreen(
+                              requestId:
+                                  state.pathParameters['requestId'] ?? '',
                             ),
                           ),
                         ],
