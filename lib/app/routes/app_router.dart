@@ -26,6 +26,7 @@ import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
+import '../../features/transactions/presentation/screens/record_transaction_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../shell/app_shell.dart';
 import 'auth_redirect.dart';
@@ -184,6 +185,12 @@ GoRouter createRouter({
                 path: RouteNames.activityPath,
                 builder: (context, state) => const ActivityScreen(),
                 routes: [
+                  GoRoute(
+                    name: RouteNames.recordTransaction,
+                    path: 'record',
+                    builder: (context, state) =>
+                        const RecordTransactionScreen(),
+                  ),
                   GoRoute(
                     name: RouteNames.activityDetail,
                     path: ':transactionId',

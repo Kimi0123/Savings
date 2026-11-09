@@ -55,6 +55,9 @@ abstract final class RouteNames {
   static const String activity = 'activity';
   static const String activityPath = '/activity';
 
+  static const String recordTransaction = 'record-transaction';
+  static const String recordTransactionPath = '/activity/record';
+
   static const String activityDetail = 'activity-detail';
   static const String activityDetailPathPattern = '/activity/:transactionId';
 
