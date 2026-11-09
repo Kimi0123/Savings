@@ -215,7 +215,7 @@ class MockTransactionsRepository implements TransactionsRepository {
         auditAction: 'transaction.recorded',
         auditField: 'transaction:',
         auditBefore: 'none',
-        auditAfter: 'verified',
+        auditAfter: (_) => 'verified',
       );
     } on LedgerPostingException catch (error) {
       if (error.code == LedgerPostingErrorCode.insufficientBalance) {
@@ -293,7 +293,7 @@ class MockTransactionsRepository implements TransactionsRepository {
         auditAction: 'transaction.reversed',
         auditField: 'transaction:',
         auditBefore: 'none',
-        auditAfter: original.id,
+        auditAfter: (_) => original!.id,
       );
     } on LedgerPostingException catch (error) {
       if (error.code == LedgerPostingErrorCode.insufficientBalance) {

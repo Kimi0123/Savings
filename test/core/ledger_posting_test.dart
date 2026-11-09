@@ -22,7 +22,7 @@ void main() {
       auditAction: 'test.interest',
       auditField: 'entry:',
       auditBefore: 'none',
-      auditAfter: 'verified',
+      auditAfter: (posted) => 'posted:${posted.id}',
     );
     final second = postVerifiedEntry(
       store: store,
@@ -36,7 +36,7 @@ void main() {
       auditAction: 'test.expense',
       auditField: 'entry:',
       auditBefore: 'none',
-      auditAfter: 'verified',
+      auditAfter: (_) => 'verified',
     );
     final third = postVerifiedEntry(
       store: store,
@@ -49,10 +49,11 @@ void main() {
       auditAction: 'test.withdrawal',
       auditField: 'entry:',
       auditBefore: 'none',
-      auditAfter: 'verified',
+      auditAfter: (_) => 'verified',
     );
     expect({first.id, second.id, third.id}.length, 3);
     expect(store.auditLog.last.field, 'entry:${third.id}');
+    expect(store.auditLog.last.after, 'verified');
     expect(store.groups['g1']!.entries.last.status, PaymentStatus.verified);
   });
 
@@ -70,7 +71,7 @@ void main() {
         auditAction: 'test.rejected',
         auditField: 'entry:',
         auditBefore: 'none',
-        auditAfter: 'verified',
+        auditAfter: (_) => 'verified',
       ),
       throwsA(
         isA<LedgerPostingException>().having(
@@ -107,7 +108,7 @@ void main() {
         auditAction: 'test',
         auditField: 'entry:',
         auditBefore: 'none',
-        auditAfter: 'verified',
+        auditAfter: (_) => 'verified',
       );
       final second = postVerifiedEntry(
         store: store,
@@ -120,7 +121,7 @@ void main() {
         auditAction: 'test',
         auditField: 'entry:',
         auditBefore: 'none',
-        auditAfter: 'verified',
+        auditAfter: (_) => 'verified',
       );
       expect(first.id, isNot(second.id));
     },

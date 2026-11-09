@@ -25,7 +25,7 @@ MockLedgerEntry postVerifiedEntry({
   required String auditAction,
   required String auditField,
   required String auditBefore,
-  required String auditAfter,
+  required String Function(MockLedgerEntry posted) auditAfter,
 }) {
   final group = store.groups[groupId];
   if (group == null) {
@@ -87,7 +87,7 @@ MockLedgerEntry postVerifiedEntry({
       action: auditAction,
       field: auditField.endsWith(':') ? '$auditField$entryId' : auditField,
       before: auditBefore,
-      after: auditAfter,
+      after: auditAfter(entry),
       at: occurredAt,
     ),
   );

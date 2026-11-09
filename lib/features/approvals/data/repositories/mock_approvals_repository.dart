@@ -366,6 +366,14 @@ class MockApprovalsRepository implements ApprovalsRepository {
     _replace(
       request.copyWith(status: MockApprovalStatus.cancelled, closedAt: _now()),
     );
+    _audit(
+      groupId: groupId,
+      actor: authorized.user.id,
+      action: 'approval.cancelled',
+      field: 'request:$requestId',
+      before: 'open',
+      after: 'cancelled',
+    );
     return _toDomain(_stored(requestId, groupId), authorized.member);
   }
 
@@ -415,7 +423,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
         auditAction: 'approval.executed',
         auditField: 'request:$requestId',
         auditBefore: 'approved',
-        auditAfter: 'executed:pending',
+        auditAfter: (posted) => 'executed:${posted.id}',
       );
     } on LedgerPostingException catch (error) {
       if (error.code == LedgerPostingErrorCode.insufficientBalance) {
@@ -429,17 +437,6 @@ class MockApprovalsRepository implements ApprovalsRepository {
         closedAt: _now(),
         executedEntryId: entry.id,
       ),
-    );
-    final audit = store.auditLog.last;
-    store.auditLog[store.auditLog.length - 1] = MockAuditEntry(
-      id: audit.id,
-      groupId: audit.groupId,
-      actorUserId: audit.actorUserId,
-      action: audit.action,
-      field: audit.field,
-      before: audit.before,
-      after: 'executed:${entry.id}',
-      at: audit.at,
     );
     return _toDomain(_stored(requestId, groupId), authorized.member);
   }

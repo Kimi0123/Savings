@@ -117,6 +117,14 @@ void main() {
         'approval.decided',
         'approval.executed',
       ]);
+      expect(
+        store.auditLog.last.after,
+        'executed:${executed.executedTransactionId}',
+      );
+      expect(
+        store.auditLog.where((entry) => entry.after == 'executed:pending'),
+        isEmpty,
+      );
     },
   );
 
@@ -174,4 +182,31 @@ void main() {
       );
     },
   );
+
+  test('cancelling appends one immutable audit entry', () async {
+    final store = _store();
+    final repo = MockApprovalsRepository(
+      latency: Duration.zero,
+      store: store,
+      currentUser: () => _user('u-sita', 'Sita'),
+      now: () => DateTime(2026, 11, 9),
+    );
+    final request = await repo.createApproval(
+      groupId: 'g1',
+      kind: ActivityKind.withdrawal,
+      amount: Money.rupees(100),
+      title: 'Cancel me',
+      payee: 'Payee',
+    );
+    final before = store.auditLog.map((entry) => entry).toList();
+    await repo.cancelApproval(groupId: 'g1', requestId: request.id);
+    expect(store.auditLog.length, before.length + 1);
+    expect(store.auditLog.take(before.length).toList(), before);
+    final audit = store.auditLog.last;
+    expect(audit.action, 'approval.cancelled');
+    expect(audit.actorUserId, 'u-sita');
+    expect(audit.field, 'request:${request.id}');
+    expect(audit.before, 'open');
+    expect(audit.after, 'cancelled');
+  });
 }
