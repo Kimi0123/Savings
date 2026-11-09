@@ -68,7 +68,11 @@ Widget _buildTestApp({
       ),
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 6)),
       dashboardRepositoryProvider.overrideWithValue(
-        MockDashboardRepository(latency: Duration.zero),
+        MockDashboardRepository(
+          latency: Duration.zero,
+          groups: resolvedStore.groups,
+          currentUserId: () => user?.id,
+        ),
       ),
       contributionsRepositoryProvider.overrideWithValue(
         MockContributionsRepository(
@@ -81,7 +85,13 @@ Widget _buildTestApp({
         MockMembersRepository(latency: Duration.zero),
       ),
       transactionsRepositoryProvider.overrideWithValue(
-        MockTransactionsRepository(latency: Duration.zero),
+        MockTransactionsRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          groups: resolvedStore.groups,
+          currentUser: () => user,
+          now: () => DateTime(2026, 11, 6),
+        ),
       ),
       updatesRepositoryProvider.overrideWithValue(
         MockUpdatesRepository(latency: Duration.zero),
@@ -169,6 +179,25 @@ void main() {
         periodMonth: DateTime(2026, 11, 1),
       ),
     ]);
+    return (
+      store: store,
+      authState: const AuthState.authenticated(kDefaultTestAuthUser),
+    );
+  }
+
+  ({MockGroupStore store, AuthState authState}) transactionDetailFixture() {
+    final store = MockGroupStore();
+    store.groups['g1']!.entries.add(
+      MockLedgerEntry(
+        id: 'matrix-recorded-expense',
+        kind: ActivityKind.expense,
+        title: 'Recorded expense',
+        occurredAt: DateTime(2026, 11, 5),
+        magnitudePaisa: 120000,
+        status: PaymentStatus.verified,
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
     return (
       store: store,
       authState: const AuthState.authenticated(kDefaultTestAuthUser),
@@ -280,6 +309,18 @@ void main() {
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
     (
+      name: 'Record transaction (treasurer)',
+      route: RouteNames.recordTransactionPath,
+      title: 'Record transaction',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Transaction detail with reversal (treasurer)',
+      route: RouteNames.activityDetailPath('matrix-recorded-expense'),
+      title: 'Transaction',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
       name: 'Transaction detail (Hari pending)',
       route: RouteNames.activityDetailPath('e14'),
       title: 'Transaction',
@@ -344,6 +385,11 @@ void main() {
                     screen.name == 'Verify payments (treasurer)'
                     ? verifyPaymentsFixture()
                     : null;
+                final transactionFixture =
+                    screen.name ==
+                        'Transaction detail with reversal (treasurer)'
+                    ? transactionDetailFixture()
+                    : null;
                 tester.view.physicalSize =
                     surface.size * tester.view.devicePixelRatio;
                 addTearDown(tester.view.resetPhysicalSize);
@@ -360,8 +406,12 @@ void main() {
                     authState:
                         memberFixture?.authState ??
                         verifyFixture?.authState ??
+                        transactionFixture?.authState ??
                         screen.auth,
-                    store: memberFixture?.store ?? verifyFixture?.store,
+                    store:
+                        memberFixture?.store ??
+                        verifyFixture?.store ??
+                        transactionFixture?.store,
                   ),
                 );
                 if (screen.route == RouteNames.splashPath) {
@@ -410,6 +460,10 @@ void main() {
             final verifyFixture = screen.name == 'Verify payments (treasurer)'
                 ? verifyPaymentsFixture()
                 : null;
+            final transactionFixture =
+                screen.name == 'Transaction detail with reversal (treasurer)'
+                ? transactionDetailFixture()
+                : null;
             tester.view.physicalSize = const Size(360, 640);
             tester.view.devicePixelRatio = 1.0;
             addTearDown(tester.view.resetPhysicalSize);
@@ -424,8 +478,12 @@ void main() {
                 authState:
                     memberFixture?.authState ??
                     verifyFixture?.authState ??
+                    transactionFixture?.authState ??
                     screen.auth,
-                store: memberFixture?.store ?? verifyFixture?.store,
+                store:
+                    memberFixture?.store ??
+                    verifyFixture?.store ??
+                    transactionFixture?.store,
               ),
             );
             if (screen.route == RouteNames.splashPath) {
