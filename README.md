@@ -97,11 +97,15 @@ Removed members can be re-invited and receive a new roster entry; their old hist
 
 ## Contributions (Mock)
 
-Monthly periods are derived from the ledger and roster. A member is obligated for a period when they joined before its end and have not left before its end; ledger totals retain former members' recorded payments while obligation totals include only members active for that period. The group's current monthly contribution applies to every period until Phase 4 adds a versioned effective-from schedule. Contributions are read-only until payment submission and verification are implemented.
+Monthly periods are derived from the ledger and roster. A member is obligated for a period when they joined before its end and have not left before its end; ledger totals retain former members' recorded payments while obligation totals include only members active for that period. The group's current monthly contribution applies to every period until Phase 4 adds a versioned effective-from schedule. Members can submit payments for open periods; Treasurers review them as described below.
 
 ## Payments (Mock)
 
-Members record payments they made outside the app; the amount is server-set from the group's monthly contribution, with no partial or extra payments. Submissions remain pending until the treasurer verifies them (Task 3.10), and a member can have one active submission per period. Duplicate references are normalized and checked per payment method. Overdue catch-up payments use `periodMonth`; receipts cannot be uploaded until backend support. This app never moves money.
+Members record payments they made outside the app; the amount is server-set from the group's monthly contribution, with no partial or extra payments. Submissions remain pending until a treasurer reviews them, and a member can have one active submission per period. Duplicate references are normalized and checked per payment method. Overdue catch-up payments use `periodMonth`; receipts cannot be uploaded until backend support. This app never moves money.
+
+## Payment verification (Mock)
+
+Only Treasurers (not Owners alone) can verify or reject pending payments. Verification adds a payment to the verified balance; rejection requires a reason and allows resubmission. A treasurer cannot review their own payment while another treasurer exists; a sole treasurer may self-review. Reviewed entries are final in this version; reversals and adjustments come in Phase 4. Treasurers see the full reference while members see a masked reference. Reviews are recorded in the audit log.
 
 ## Known Limitations
 
