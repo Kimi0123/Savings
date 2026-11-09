@@ -87,6 +87,53 @@ void main() {
       expect(notFound, isNull);
     });
 
+    test(
+      'reversal records link both entries and reverse their signed effect',
+      () async {
+        final original = MockLedgerEntry(
+          id: 'expense-original',
+          kind: ActivityKind.expense,
+          title: 'Original expense',
+          occurredAt: DateTime(2026, 10, 30),
+          magnitudePaisa: 50000,
+          status: PaymentStatus.verified,
+        );
+        final reversal = MockLedgerEntry(
+          id: 'expense-reversal',
+          kind: ActivityKind.expense,
+          title: 'Reversal: Original expense',
+          occurredAt: DateTime(2026, 11, 5),
+          magnitudePaisa: 50000,
+          status: PaymentStatus.verified,
+          reversesEntryId: original.id,
+        );
+        final repo = MockTransactionsRepository(
+          latency: Duration.zero,
+          groups: groupsWith(entries: [original, reversal]),
+        );
+
+        final records = await repo.getTransactions(groupId: 'g1');
+        final originalRecord = records.singleWhere(
+          (record) => record.id == original.id,
+        );
+        final reversalRecord = records.singleWhere(
+          (record) => record.id == reversal.id,
+        );
+        expect(originalRecord.reversedByTransactionId, reversal.id);
+        expect(originalRecord.isReversal, isFalse);
+        expect(originalRecord.signedAmount, Money.rupees(-500));
+        expect(reversalRecord.reversesTransactionId, original.id);
+        expect(reversalRecord.isReversal, isTrue);
+        expect(reversalRecord.signedAmount, Money.rupees(500));
+
+        final detail = await repo.getTransaction(
+          groupId: 'g1',
+          transactionId: original.id,
+        );
+        expect(detail!.reversedByTransactionId, reversal.id);
+      },
+    );
+
     test('injected entries work through the real repository path', () async {
       final customEntries = [
         MockLedgerEntry(

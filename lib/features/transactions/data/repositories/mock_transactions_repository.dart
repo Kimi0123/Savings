@@ -1,4 +1,5 @@
 import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/mock/ledger_math.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/models/money.dart';
 import '../../domain/entities/transaction_record.dart';
@@ -22,6 +23,7 @@ class MockTransactionsRepository implements TransactionsRepository {
   static TransactionRecord _toRecord(
     MockLedgerEntry e,
     Map<String, String> rosterMap,
+    Map<String, String> reversedByEntryId,
   ) {
     return TransactionRecord(
       id: e.id,
@@ -34,6 +36,9 @@ class MockTransactionsRepository implements TransactionsRepository {
       memberName: e.memberId != null ? rosterMap[e.memberId] : null,
       paymentMethod: e.paymentMethod,
       note: e.note,
+      reversesTransactionId: e.reversesEntryId,
+      reversedByTransactionId: reversedByEntryId[e.id],
+      signedAmountValue: Money.paisa(signedPaisa(e)),
     );
   }
 
@@ -52,8 +57,14 @@ class MockTransactionsRepository implements TransactionsRepository {
 
     final ledger = groupData.entries;
     final rosterMap = {for (final r in groupData.roster) r.id: r.name};
+    final reversedByEntryId = {
+      for (final entry in ledger)
+        if (entry.reversesEntryId != null) entry.reversesEntryId!: entry.id,
+    };
 
-    final records = ledger.map((e) => _toRecord(e, rosterMap)).toList();
+    final records = ledger
+        .map((e) => _toRecord(e, rosterMap, reversedByEntryId))
+        .toList();
     records.sort((a, b) {
       final cmp = b.occurredAt.compareTo(a.occurredAt);
       if (cmp != 0) return cmp;
@@ -82,7 +93,11 @@ class MockTransactionsRepository implements TransactionsRepository {
     if (matches.isEmpty) return null;
 
     final rosterMap = {for (final r in groupData.roster) r.id: r.name};
+    final reversedByEntryId = {
+      for (final entry in ledger)
+        if (entry.reversesEntryId != null) entry.reversesEntryId!: entry.id,
+    };
 
-    return _toRecord(matches.first, rosterMap);
+    return _toRecord(matches.first, rosterMap, reversedByEntryId);
   }
 }

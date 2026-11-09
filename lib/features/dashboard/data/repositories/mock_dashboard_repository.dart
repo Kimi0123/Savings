@@ -1,5 +1,6 @@
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../core/mock/ledger_math.dart';
 import '../../../../core/mock/obligation_status.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -78,11 +79,7 @@ class MockDashboardRepository implements DashboardRepository {
     var totalVerifiedPaisa = 0;
     for (final e in ledger) {
       if (e.status != PaymentStatus.verified) continue;
-      if (e.kind.isOutflow) {
-        totalVerifiedPaisa -= e.magnitudePaisa;
-      } else {
-        totalVerifiedPaisa += e.magnitudePaisa;
-      }
+      totalVerifiedPaisa += signedPaisa(e);
     }
 
     // pendingAmount: sum of pending inflow magnitudes (never affects balance).
@@ -126,6 +123,7 @@ class MockDashboardRepository implements DashboardRepository {
             occurredAt: e.occurredAt,
             amount: Money.paisa(e.magnitudePaisa),
             status: e.status,
+            signedAmountValue: Money.paisa(signedPaisa(e)),
           ),
         )
         .toList();
@@ -223,11 +221,7 @@ class MockDashboardRepository implements DashboardRepository {
       while (entryIdx < verifiedSorted.length &&
           verifiedSorted[entryIdx].occurredAt.isBefore(nextMonth)) {
         final e = verifiedSorted[entryIdx];
-        if (e.kind.isOutflow) {
-          cumulativePaisa -= e.magnitudePaisa;
-        } else {
-          cumulativePaisa += e.magnitudePaisa;
-        }
+        cumulativePaisa += signedPaisa(e);
         entryIdx++;
       }
 
