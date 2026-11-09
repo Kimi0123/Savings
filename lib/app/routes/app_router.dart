@@ -156,26 +156,24 @@ GoRouter createRouter({
                           ),
                         ],
                       ),
+                    ],
+                  ),
+                  GoRoute(
+                    name: RouteNames.approvals,
+                    path: 'approvals',
+                    builder: (context, state) => const ApprovalsScreen(),
+                    routes: [
                       GoRoute(
-                        name: RouteNames.approvals,
-                        path: 'approvals',
-                        builder: (context, state) => const ApprovalsScreen(),
-                        routes: [
-                          GoRoute(
-                            name: RouteNames.newApproval,
-                            path: 'new',
-                            builder: (context, state) =>
-                                const NewApprovalScreen(),
-                          ),
-                          GoRoute(
-                            name: RouteNames.approvalDetail,
-                            path: ':requestId',
-                            builder: (context, state) => ApprovalDetailScreen(
-                              requestId:
-                                  state.pathParameters['requestId'] ?? '',
-                            ),
-                          ),
-                        ],
+                        name: RouteNames.newApproval,
+                        path: 'new',
+                        builder: (context, state) => const NewApprovalScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.approvalDetail,
+                        path: ':requestId',
+                        builder: (context, state) => ApprovalDetailScreen(
+                          requestId: state.pathParameters['requestId'] ?? '',
+                        ),
                       ),
                     ],
                   ),

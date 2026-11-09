@@ -28,6 +28,8 @@ import 'package:broke_travelers/features/profile/data/repositories/mock_profile_
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
+import 'package:broke_travelers/features/approvals/data/repositories/mock_approvals_repository.dart';
+import 'package:broke_travelers/features/approvals/presentation/providers/approvals_providers.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_method.dart';
@@ -67,6 +69,15 @@ Widget _buildTestApp({
         createRouter(initialLocation: initialRoute),
       ),
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 6)),
+      approvalsRepositoryProvider.overrideWithValue(
+        MockApprovalsRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          groups: resolvedStore.groups,
+          currentUser: () => user,
+          now: () => DateTime(2026, 11, 6),
+        ),
+      ),
       dashboardRepositoryProvider.overrideWithValue(
         MockDashboardRepository(
           latency: Duration.zero,
@@ -204,6 +215,45 @@ void main() {
     );
   }
 
+  ({MockGroupStore store, AuthState authState}) approvalDetailFixture() {
+    final store = MockGroupStore();
+    store.approvals.add(
+      MockApprovalRequest(
+        id: 'matrix-approved-request',
+        groupId: 'g1',
+        kind: ActivityKind.withdrawal,
+        requesterMemberId: 'm2',
+        title: 'Trek permits',
+        payee: 'Everest Trek Co',
+        description: null,
+        amountPaisa: 200000,
+        createdAt: DateTime(2026, 11, 5),
+        eligibleMemberIds: {'m1', 'm3', 'm4'},
+        status: MockApprovalStatus.approved,
+        closedAt: DateTime(2026, 11, 5),
+        executedEntryId: null,
+      ),
+    );
+    store.votes.addAll([
+      MockApprovalVote(
+        requestId: 'matrix-approved-request',
+        memberId: 'm1',
+        approve: true,
+        at: DateTime(2026, 11, 5),
+      ),
+      MockApprovalVote(
+        requestId: 'matrix-approved-request',
+        memberId: 'm3',
+        approve: true,
+        at: DateTime(2026, 11, 5),
+      ),
+    ]);
+    return (
+      store: store,
+      authState: const AuthState.authenticated(kDefaultTestAuthUser),
+    );
+  }
+
   // Table of 22 canonical screens to verify.
   final screens = [
     (
@@ -327,6 +377,24 @@ void main() {
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
     (
+      name: 'Approvals list',
+      route: RouteNames.approvalsPath,
+      title: 'Approvals',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'New request',
+      route: RouteNames.newApprovalPath,
+      title: 'New request',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Request detail (treasurer, approved)',
+      route: RouteNames.approvalDetailPath('matrix-approved-request'),
+      title: 'Request',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
       name: 'Updates',
       route: RouteNames.updatesPath,
       title: 'Updates',
@@ -390,6 +458,10 @@ void main() {
                         'Transaction detail with reversal (treasurer)'
                     ? transactionDetailFixture()
                     : null;
+                final approvalFixture =
+                    screen.name == 'Request detail (treasurer, approved)'
+                    ? approvalDetailFixture()
+                    : null;
                 tester.view.physicalSize =
                     surface.size * tester.view.devicePixelRatio;
                 addTearDown(tester.view.resetPhysicalSize);
@@ -407,11 +479,13 @@ void main() {
                         memberFixture?.authState ??
                         verifyFixture?.authState ??
                         transactionFixture?.authState ??
+                        approvalFixture?.authState ??
                         screen.auth,
                     store:
                         memberFixture?.store ??
                         verifyFixture?.store ??
-                        transactionFixture?.store,
+                        transactionFixture?.store ??
+                        approvalFixture?.store,
                   ),
                 );
                 if (screen.route == RouteNames.splashPath) {
@@ -464,6 +538,10 @@ void main() {
                 screen.name == 'Transaction detail with reversal (treasurer)'
                 ? transactionDetailFixture()
                 : null;
+            final approvalFixture =
+                screen.name == 'Request detail (treasurer, approved)'
+                ? approvalDetailFixture()
+                : null;
             tester.view.physicalSize = const Size(360, 640);
             tester.view.devicePixelRatio = 1.0;
             addTearDown(tester.view.resetPhysicalSize);
@@ -479,11 +557,13 @@ void main() {
                     memberFixture?.authState ??
                     verifyFixture?.authState ??
                     transactionFixture?.authState ??
+                    approvalFixture?.authState ??
                     screen.auth,
                 store:
                     memberFixture?.store ??
                     verifyFixture?.store ??
-                    transactionFixture?.store,
+                    transactionFixture?.store ??
+                    approvalFixture?.store,
               ),
             );
             if (screen.route == RouteNames.splashPath) {

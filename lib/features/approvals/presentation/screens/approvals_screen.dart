@@ -59,7 +59,8 @@ class ApprovalsScreen extends ConsumerWidget {
                 },
               )
               .toList();
-          return Column(
+          return ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s16),
             children: [
               Padding(
                 padding: AppSpacing.screenPadding,
@@ -93,23 +94,14 @@ class ApprovalsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              Expanded(
-                child: visible.isEmpty
-                    ? const AppEmptyState(
-                        icon: Icons.how_to_vote_outlined,
-                        title: 'No requests yet',
-                        message:
-                            'Requests for group spending will appear here.',
-                      )
-                    : ListView.builder(
-                        padding: AppSpacing.screenPadding,
-                        itemCount: visible.length,
-                        itemBuilder: (context, index) {
-                          final item = visible[index];
-                          return _ApprovalCard(item: item);
-                        },
-                      ),
-              ),
+              if (visible.isEmpty)
+                const AppEmptyState(
+                  icon: Icons.how_to_vote_outlined,
+                  title: 'No requests yet',
+                  message: 'Requests for group spending will appear here.',
+                )
+              else
+                for (final item in visible) _ApprovalCard(item: item),
             ],
           );
         },
