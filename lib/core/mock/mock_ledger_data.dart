@@ -58,6 +58,20 @@ class MockLedgerEntry {
     this.note,
     this.periodMonth,
   });
+
+  /// Returns a new entry with its verification [status] changed.
+  MockLedgerEntry copyWith({PaymentStatus? status}) => MockLedgerEntry(
+    id: id,
+    kind: kind,
+    title: title,
+    occurredAt: occurredAt,
+    magnitudePaisa: magnitudePaisa,
+    status: status ?? this.status,
+    memberId: memberId,
+    paymentMethod: paymentMethod,
+    note: note,
+    periodMonth: periodMonth,
+  );
 }
 
 /// A member of the savings group in the mock data store.

@@ -10,8 +10,11 @@ import '../../../contributions/presentation/providers/contributions_providers.da
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../members/presentation/providers/members_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../transactions/presentation/providers/transactions_providers.dart';
 import '../../data/repositories/mock_payments_repository.dart';
+import '../../domain/entities/pending_review.dart';
+import '../../domain/entities/rejection_reason.dart';
 import '../../domain/entities/payment_submission.dart';
 import '../../domain/repositories/payments_repository.dart';
 
@@ -36,6 +39,15 @@ final myPaymentsProvider = FutureProvider.autoDispose<List<PaymentSubmission>>((
   final groupId = requireGroupId(ref);
   return ref.watch(paymentsRepositoryProvider).getMyPayments(groupId: groupId);
 }, retry: noAutoRetry);
+
+/// Loads pending payment submissions for the active treasurer.
+final pendingReviewsProvider =
+    FutureProvider.autoDispose<List<PendingPaymentReview>>((ref) async {
+      final groupId = requireGroupId(ref);
+      return ref
+          .watch(paymentsRepositoryProvider)
+          .getPendingReviews(groupId: groupId);
+    }, retry: noAutoRetry);
 
 /// Records payment submissions while preventing duplicate in-flight requests.
 class SubmitPaymentController extends Notifier<bool> {
@@ -78,4 +90,60 @@ class SubmitPaymentController extends Notifier<bool> {
 final submitPaymentControllerProvider =
     NotifierProvider<SubmitPaymentController, bool>(
       SubmitPaymentController.new,
+    );
+
+/// Verifies or rejects payments while preventing duplicate in-flight reviews.
+class ReviewPaymentController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<void> _review(
+    Future<void> Function(PaymentsRepository repository, String groupId)
+    operation,
+  ) async {
+    if (state) return;
+    state = true;
+    try {
+      final groupId = requireGroupId(ref);
+      await operation(ref.read(paymentsRepositoryProvider), groupId);
+      if (!ref.mounted) return;
+      ref.invalidate(pendingReviewsProvider);
+      ref.invalidate(myPaymentsProvider);
+      ref.invalidate(contributionPeriodsProvider);
+      ref.invalidate(contributionPeriodProvider);
+      ref.invalidate(dashboardSummaryProvider);
+      ref.invalidate(transactionsProvider);
+      ref.invalidate(membersProvider);
+      ref.invalidate(updatesProvider);
+      ref.invalidate(profileProvider);
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+
+  /// Verifies a pending contribution submission.
+  Future<void> verify(String submissionId) => _review(
+    (repository, groupId) =>
+        repository.verifyPayment(groupId: groupId, submissionId: submissionId),
+  );
+
+  /// Rejects a pending contribution submission.
+  Future<void> reject(
+    String submissionId,
+    RejectionReason reason,
+    String? note,
+  ) => _review(
+    (repository, groupId) => repository.rejectPayment(
+      groupId: groupId,
+      submissionId: submissionId,
+      reason: reason,
+      note: note,
+    ),
+  );
+}
+
+/// Provider exposing the in-flight payment-review state.
+final reviewPaymentControllerProvider =
+    NotifierProvider<ReviewPaymentController, bool>(
+      ReviewPaymentController.new,
     );

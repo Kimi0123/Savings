@@ -20,7 +20,9 @@ import 'package:broke_travelers/features/contributions/domain/repositories/contr
 import 'package:broke_travelers/features/contributions/presentation/providers/contributions_providers.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_invitations_repository.dart';
 import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
+import 'package:broke_travelers/features/payments/domain/entities/pending_review.dart';
 import 'package:broke_travelers/features/payments/domain/entities/payment_submission.dart';
+import 'package:broke_travelers/features/payments/domain/entities/rejection_reason.dart';
 import 'package:broke_travelers/features/payments/domain/payment_submission_exception.dart';
 import 'package:broke_travelers/features/payments/domain/repositories/payments_repository.dart';
 import 'package:broke_travelers/features/payments/presentation/providers/payments_providers.dart';
@@ -75,6 +77,25 @@ class _PaymentStub implements PaymentsRepository {
       status: PaymentStatus.pendingVerification,
     );
   }
+
+  @override
+  Future<List<PendingPaymentReview>> getPendingReviews({
+    required String groupId,
+  }) async => const [];
+
+  @override
+  Future<void> verifyPayment({
+    required String groupId,
+    required String submissionId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> rejectPayment({
+    required String groupId,
+    required String submissionId,
+    required RejectionReason reason,
+    String? note,
+  }) => throw UnimplementedError();
 }
 
 class _RetryingContributionRepository implements ContributionsRepository {

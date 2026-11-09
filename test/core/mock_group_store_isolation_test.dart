@@ -18,12 +18,23 @@ void main() {
         reference: null,
         note: null,
         submittedAt: DateTime(2026, 11, 8),
+        reviewedByUserId: 'u-reviewer',
+        reviewedAt: DateTime(2026, 11, 9),
+        rejectionReason: MockRejectionReason.wrongAmount,
+        rejectionNote: 'Mismatch',
       ),
     ];
     final storeA = MockGroupStore(submissions: seed);
     final storeB = MockGroupStore(submissions: seed);
 
     expect(storeA.submissions.single, isNot(same(seed.single)));
+    expect(storeA.submissions.single.reviewedByUserId, 'u-reviewer');
+    expect(storeA.submissions.single.reviewedAt, DateTime(2026, 11, 9));
+    expect(
+      storeA.submissions.single.rejectionReason,
+      MockRejectionReason.wrongAmount,
+    );
+    expect(storeA.submissions.single.rejectionNote, 'Mismatch');
     storeA.submissions.clear();
     expect(seed, hasLength(1));
     expect(storeB.submissions, hasLength(1));

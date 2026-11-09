@@ -314,10 +314,10 @@ void main() {
         final otherMethod = await repository().submitPayment(
           groupId: 'g1',
           periodId: '2026-11',
-          method: PaymentMethod.khalti,
+          method: PaymentMethod.esewa,
           reference: 'ESW123456',
         );
-        expect(otherMethod.method, PaymentMethod.khalti);
+        expect(otherMethod.method, PaymentMethod.esewa);
       },
     );
 

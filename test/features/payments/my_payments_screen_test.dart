@@ -9,7 +9,9 @@ import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
+import 'package:broke_travelers/features/payments/domain/entities/pending_review.dart';
 import 'package:broke_travelers/features/payments/domain/entities/payment_submission.dart';
+import 'package:broke_travelers/features/payments/domain/entities/rejection_reason.dart';
 import 'package:broke_travelers/features/payments/domain/repositories/payments_repository.dart';
 import 'package:broke_travelers/features/payments/presentation/providers/payments_providers.dart';
 import 'package:broke_travelers/features/payments/presentation/screens/my_payments_screen.dart';
@@ -48,6 +50,25 @@ class _RetryingPaymentsRepository implements PaymentsRepository {
     String? reference,
     String? note,
   }) => throw UnimplementedError();
+
+  @override
+  Future<List<PendingPaymentReview>> getPendingReviews({
+    required String groupId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> verifyPayment({
+    required String groupId,
+    required String submissionId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> rejectPayment({
+    required String groupId,
+    required String submissionId,
+    required RejectionReason reason,
+    String? note,
+  }) => throw UnimplementedError();
 }
 
 class _EmptyPaymentsRepository implements PaymentsRepository {
@@ -62,6 +83,25 @@ class _EmptyPaymentsRepository implements PaymentsRepository {
     required String periodId,
     required PaymentMethod method,
     String? reference,
+    String? note,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<PendingPaymentReview>> getPendingReviews({
+    required String groupId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> verifyPayment({
+    required String groupId,
+    required String submissionId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> rejectPayment({
+    required String groupId,
+    required String submissionId,
+    required RejectionReason reason,
     String? note,
   }) => throw UnimplementedError();
 }

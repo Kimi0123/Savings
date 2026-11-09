@@ -3,6 +3,9 @@ import 'mock_ledger_data.dart';
 
 enum MockInvitationStatus { pending, accepted, revoked }
 
+/// Mock-only payment rejection reasons, kept in core to avoid feature imports.
+enum MockRejectionReason { notReceived, wrongAmount, referenceNotFound, other }
+
 class MockInvitation {
   final String id;
   final String groupId;
@@ -51,10 +54,10 @@ class MockPaymentSubmission {
   /// Roster member who submitted the payment.
   final String memberId;
 
-  /// Payment channel used for the submission.
-  final PaymentMethod method;
+  /// Payment channel used for the submission, if recorded.
+  final PaymentMethod? method;
 
-  /// Optional normalized payment reference.
+  /// Optional payment reference as entered by the member.
   final String? reference;
 
   /// Optional member-provided note.
@@ -62,6 +65,18 @@ class MockPaymentSubmission {
 
   /// Time the payment was submitted.
   final DateTime submittedAt;
+
+  /// User who reviewed the payment, when reviewed.
+  final String? reviewedByUserId;
+
+  /// Time the payment was reviewed, when reviewed.
+  final DateTime? reviewedAt;
+
+  /// Rejection reason, when rejected.
+  final MockRejectionReason? rejectionReason;
+
+  /// Optional note supplied when rejecting the payment.
+  final String? rejectionNote;
 
   /// Creates a [MockPaymentSubmission].
   const MockPaymentSubmission({
@@ -73,7 +88,32 @@ class MockPaymentSubmission {
     required this.reference,
     required this.note,
     required this.submittedAt,
+    this.reviewedByUserId,
+    this.reviewedAt,
+    this.rejectionReason,
+    this.rejectionNote,
   });
+
+  /// Returns a reviewed copy while preserving submission details.
+  MockPaymentSubmission copyWith({
+    String? reviewedByUserId,
+    DateTime? reviewedAt,
+    MockRejectionReason? rejectionReason,
+    String? rejectionNote,
+  }) => MockPaymentSubmission(
+    id: id,
+    groupId: groupId,
+    ledgerEntryId: ledgerEntryId,
+    memberId: memberId,
+    method: method,
+    reference: reference,
+    note: note,
+    submittedAt: submittedAt,
+    reviewedByUserId: reviewedByUserId ?? this.reviewedByUserId,
+    reviewedAt: reviewedAt ?? this.reviewedAt,
+    rejectionReason: rejectionReason ?? this.rejectionReason,
+    rejectionNote: rejectionNote ?? this.rejectionNote,
+  );
 }
 
 /// Mutable mock-only group store; replaced by the API-backed data source later.
@@ -115,6 +155,10 @@ class MockGroupStore {
                reference: submission.reference,
                note: submission.note,
                submittedAt: submission.submittedAt,
+               reviewedByUserId: submission.reviewedByUserId,
+               reviewedAt: submission.reviewedAt,
+               rejectionReason: submission.rejectionReason,
+               rejectionNote: submission.rejectionNote,
              ),
            )
            .toList();
