@@ -558,6 +558,49 @@ void main() {
     },
   );
 
+  testWidgets(
+    'review actions cannot submit twice while one call is in flight',
+    (tester) async {
+      final session = await createDemoPaymentSession();
+      final gate = Completer<void>();
+      final repository = _RecordingPaymentsRepository(
+        MockPaymentsRepository(
+          latency: Duration.zero,
+          store: session.store,
+          currentUser: () => session.user,
+        ),
+        verifyGate: gate,
+      );
+      await tester.pumpWidget(_directScreen(session, repository: repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(repository.verifyCalls, 1);
+
+      final hariCard = find.ancestor(
+        of: find.text('Hari'),
+        matching: find.byType(Card),
+      );
+      final cardVerify = find.descendant(
+        of: hariCard.first,
+        matching: find.widgetWithText(FilledButton, 'Verify'),
+      );
+      expect(tester.widget<FilledButton>(cardVerify).onPressed, isNull);
+      await tester.tap(cardVerify);
+      await tester.pump();
+      expect(repository.verifyCalls, 1);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Payment verified'), findsOneWidget);
+      expect(repository.verifyCalls, 1);
+    },
+  );
+
   for (final themeMode in ThemeMode.values) {
     for (final size in const [Size(360, 640), Size(320, 568)]) {
       testWidgets(

@@ -13,6 +13,7 @@ import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashbo
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_invitations_repository.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
+import 'package:broke_travelers/features/members/domain/repositories/members_repository.dart';
 import 'package:broke_travelers/features/members/presentation/providers/members_providers.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
 import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
@@ -38,6 +39,7 @@ class PaymentTestSession {
   List<Override> overrides({
     PaymentsRepository? paymentsRepository,
     ContributionsRepository? contributionsRepository,
+    MembersRepository? membersRepository,
   }) => [
     mockGroupStoreProvider.overrideWithValue(store),
     authRepositoryProvider.overrideWithValue(authRepository),
@@ -58,14 +60,15 @@ class PaymentTestSession {
           ),
     ),
     membersRepositoryProvider.overrideWithValue(
-      MockMembersRepository(
-        latency: Duration.zero,
-        groups: store.groups,
-        store: store,
-        currentUser: () => user,
-        currentUserId: () => user.id,
-        now: () => DateTime(2026, 11, 6),
-      ),
+      membersRepository ??
+          MockMembersRepository(
+            latency: Duration.zero,
+            groups: store.groups,
+            store: store,
+            currentUser: () => user,
+            currentUserId: () => user.id,
+            now: () => DateTime(2026, 11, 6),
+          ),
     ),
     transactionsRepositoryProvider.overrideWithValue(
       MockTransactionsRepository(latency: Duration.zero, groups: store.groups),

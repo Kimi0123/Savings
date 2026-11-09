@@ -56,6 +56,7 @@ Future<void> _selectTab(WidgetTester tester, String label) async {
 Future<void> _expectHomeTotals(
   WidgetTester tester, {
   required String pending,
+  String verified = 'NPR 7,300',
 }) async {
   await _selectTab(tester, 'Home');
   await _selectTab(tester, 'Home');
@@ -68,7 +69,7 @@ Future<void> _expectHomeTotals(
     const Offset(0, 600),
   );
   await tester.pumpAndSettle();
-  expect(find.text('NPR 7,300'), findsOneWidget);
+  expect(find.text(verified), findsOneWidget);
   expect(find.text('Pending verification: $pending'), findsOneWidget);
 }
 
@@ -141,16 +142,25 @@ Future<void> _expectMemberPending(
   WidgetTester tester,
   String memberName,
 ) async {
+  await _expectMemberStatus(
+    tester,
+    memberName,
+    PaymentStatus.pendingVerification.label,
+  );
+}
+
+Future<void> _expectMemberStatus(
+  WidgetTester tester,
+  String memberName,
+  String status,
+) async {
   final memberNameFinder = find.text('$memberName (you)');
   expect(memberNameFinder, findsOneWidget);
   final memberColumn = find
       .ancestor(of: memberNameFinder, matching: find.byType(Column))
       .first;
   expect(
-    find.descendant(
-      of: memberColumn,
-      matching: find.text(PaymentStatus.pendingVerification.label),
-    ),
+    find.descendant(of: memberColumn, matching: find.text(status)),
     findsOneWidget,
   );
 }
@@ -282,7 +292,6 @@ void main() {
         method: PaymentMethod.khalti,
         reference: 'KH-778899',
       );
-
       expect(find.text('Payment submitted for verification'), findsOneWidget);
       await _expectMemberPending(tester, 'Member B');
       expect(
@@ -331,6 +340,71 @@ void main() {
         password: MockAuthData.demoUserPassword,
       );
       await tester.pumpAndSettle();
+      await _openContributions(tester);
+      await tester.tap(find.text('Verify payments'));
+      await tester.pumpAndSettle();
+      final memberBCard = find
+          .ancestor(of: find.text('Member B'), matching: find.byType(Card))
+          .first;
+      final rejectMemberB = find.descendant(
+        of: memberBCard,
+        matching: find.text('Reject'),
+      );
+      await tester.ensureVisible(rejectMemberB);
+      await tester.tap(rejectMemberB);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reference not found'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Note (optional)'),
+        'No matching transfer',
+      );
+      final confirmReject = find.widgetWithText(FilledButton, 'Reject').last;
+      await tester.ensureVisible(confirmReject);
+      await tester.tap(confirmReject);
+      await tester.pumpAndSettle();
+      expect(find.text('Payment rejected'), findsOneWidget);
+
+      await auth.signOut();
+      await tester.pumpAndSettle();
+      await auth.signIn(
+        email: 'member-b@example.com',
+        password: 'ValidPassword1',
+      );
+      await tester.pumpAndSettle();
+      await _expectHomeTotals(tester, pending: 'NPR 700');
+      await _openContributions(tester);
+      await tester.tap(find.text('My payments'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rejected: Reference not found'), findsOneWidget);
+      expect(find.text('No matching transfer'), findsOneWidget);
+
+      await _expectHomeTotals(tester, pending: 'NPR 700');
+      await _openContributions(tester);
+      await _openNovember(tester);
+      expect(
+        find.text('Your last payment was rejected. You can submit again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Submit payment'), findsOneWidget);
+      await _openSubmitPayment(tester);
+      const resubmissionReference = 'KH-778899-RESUBMIT';
+      await _submitPayment(
+        tester,
+        method: PaymentMethod.khalti,
+        reference: resubmissionReference,
+      );
+      expect(find.text('Payment submitted for verification'), findsOneWidget);
+      await _expectMemberPending(tester, 'Member B');
+      await _expectHomeTotals(tester, pending: 'NPR 1,400');
+
+      await auth.signOut();
+      await tester.pumpAndSettle();
+      await auth.signIn(
+        email: MockAuthData.demoUserEmail,
+        password: MockAuthData.demoUserPassword,
+      );
+      await tester.pumpAndSettle();
       final invitation = await container
           .read(invitationsRepositoryProvider)
           .createInvitation(groupId: 'g1');
@@ -359,7 +433,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('payment-reference')),
-        'kh 778899',
+        'kh 778899 resubmit',
       );
       final submitButton = find.text('Submit for verification');
       await tester.ensureVisible(submitButton);
@@ -377,7 +451,7 @@ void main() {
       await _submitPayment(
         tester,
         method: PaymentMethod.esewa,
-        reference: 'kh 778899',
+        reference: 'kh 778899 resubmit',
       );
       expect(find.text('Payment submitted for verification'), findsOneWidget);
       await _expectMemberPending(tester, 'Member C');
@@ -449,6 +523,66 @@ void main() {
       expect(verifiedExpensePaisa, 50000);
       expect(reconciledPaisa, dashboard.verifiedBalance.paisa);
       expect(dashboard.verifiedBalance.paisa, 730000);
+
+      final memberBMemberId = group.activeRoster
+          .singleWhere((member) => member.userId == memberB.id)
+          .id;
+      final memberBResubmission = store.submissions.singleWhere(
+        (submission) =>
+            submission.memberId == memberBMemberId &&
+            submission.reference == resubmissionReference,
+      );
+      await container
+          .read(paymentsRepositoryProvider)
+          .verifyPayment(
+            groupId: 'g1',
+            submissionId: memberBResubmission.ledgerEntryId,
+          );
+
+      await auth.signOut();
+      await tester.pumpAndSettle();
+      await auth.signIn(
+        email: 'member-b@example.com',
+        password: 'ValidPassword1',
+      );
+      await tester.pumpAndSettle();
+      await _expectHomeTotals(
+        tester,
+        pending: 'NPR 1,400',
+        verified: 'NPR 8,000',
+      );
+      await _openContributions(tester);
+      await _openNovember(tester);
+      await tester.ensureVisible(find.text('Member B (you)'));
+      await _expectMemberStatus(
+        tester,
+        'Member B',
+        PaymentStatus.verified.label,
+      );
+      expect(find.text('Submit payment'), findsNothing);
+
+      await _selectTab(tester, 'Activity');
+      await tester.tap(find.byTooltip('Filter by status: Verified'));
+      await tester.pumpAndSettle();
+      final verifiedMemberBActivity = find
+          .text("Member B's contribution")
+          .first;
+      await tester.ensureVisible(verifiedMemberBActivity);
+      await tester.tap(verifiedMemberBActivity);
+      await tester.pumpAndSettle();
+      expect(find.text(PaymentStatus.verified.label), findsOneWidget);
+      expect(find.text("Member B's contribution"), findsOneWidget);
+
+      await _expectHomeTotals(
+        tester,
+        pending: 'NPR 1,400',
+        verified: 'NPR 8,000',
+      );
+      await _openContributions(tester);
+      await tester.tap(find.text('My payments'));
+      await tester.pumpAndSettle();
+      expect(find.text(PaymentStatus.verified.label), findsOneWidget);
+      expect(find.text('Rejected: Reference not found'), findsOneWidget);
     },
   );
 }
