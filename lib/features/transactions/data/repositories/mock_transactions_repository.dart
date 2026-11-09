@@ -1,6 +1,8 @@
 import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/error/ledger_posting_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/mock/ledger_math.dart';
+import '../../../../core/mock/ledger_posting.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../core/mock/mock_group_store.dart';
 import '../../../../shared/enums/activity_kind.dart';
@@ -30,7 +32,6 @@ class MockTransactionsRepository implements TransactionsRepository {
   final AuthUser? Function()? currentUser;
 
   final DateTime Function() _now;
-  int _entryCounter = 0;
 
   /// Creates a [MockTransactionsRepository].
   ///
@@ -172,64 +173,6 @@ class MockTransactionsRepository implements TransactionsRepository {
     return (group: group, member: member, user: user);
   }
 
-  int _verifiedBalancePaisa(MockGroupData group) => group.entries
-      .where((entry) => entry.status == PaymentStatus.verified)
-      .fold(0, (total, entry) => total + signedPaisa(entry));
-
-  void _requireBalance(MockGroupData group, int effectPaisa) {
-    if (_verifiedBalancePaisa(group) + effectPaisa < 0) {
-      throw const TransactionRecordingException(
-        TransactionRecordingErrorCode.insufficientBalance,
-      );
-    }
-  }
-
-  String _nextEntryId() {
-    while (true) {
-      _entryCounter++;
-      final id = 'tx-$_entryCounter';
-      if (!groups.values.any(
-        (group) => group.entries.any((entry) => entry.id == id),
-      )) {
-        return id;
-      }
-    }
-  }
-
-  void _replaceEntries(MockGroupData group, List<MockLedgerEntry> entries) {
-    groups[group.id] = MockGroupData(
-      id: group.id,
-      name: group.name,
-      expectedPaisa: group.expectedPaisa,
-      dueDay: group.dueDay,
-      createdAt: group.createdAt,
-      roster: group.roster,
-      entries: List.of(entries),
-    );
-  }
-
-  void _audit({
-    required String groupId,
-    required String actorUserId,
-    required String action,
-    required String entryId,
-    required String before,
-    required String after,
-  }) {
-    store.auditLog.add(
-      MockAuditEntry(
-        id: 'audit-${store.auditLog.length + 1}',
-        groupId: groupId,
-        actorUserId: actorUserId,
-        action: action,
-        field: 'transaction:$entryId',
-        before: before,
-        after: after,
-        at: _now(),
-      ),
-    );
-  }
-
   @override
   Future<TransactionRecord> recordTransaction({
     required String groupId,
@@ -257,27 +200,31 @@ class MockTransactionsRepository implements TransactionsRepository {
         TransactionRecordingErrorCode.invalidInput,
       );
     }
-    final signedEffect = kind.isOutflow ? -amount.paisa : amount.paisa;
-    _requireBalance(authorized.group, signedEffect);
-    final entry = MockLedgerEntry(
-      id: _nextEntryId(),
-      kind: kind,
-      title: trimmedTitle,
-      occurredAt: occurredAt,
-      magnitudePaisa: amount.paisa,
-      status: PaymentStatus.verified,
-      paymentMethod: method,
-      note: trimmedNote?.isEmpty == true ? null : trimmedNote,
-    );
-    _replaceEntries(authorized.group, [...authorized.group.entries, entry]);
-    _audit(
-      groupId: groupId,
-      actorUserId: userId,
-      action: 'transaction.recorded',
-      entryId: entry.id,
-      before: 'none',
-      after: 'verified',
-    );
+    late final MockLedgerEntry entry;
+    try {
+      entry = postVerifiedEntry(
+        store: store,
+        groupId: groupId,
+        kind: kind,
+        magnitudePaisa: amount.paisa,
+        occurredAt: occurredAt,
+        title: trimmedTitle,
+        note: trimmedNote?.isEmpty == true ? null : trimmedNote,
+        method: method,
+        actorUserId: userId,
+        auditAction: 'transaction.recorded',
+        auditField: 'transaction:',
+        auditBefore: 'none',
+        auditAfter: 'verified',
+      );
+    } on LedgerPostingException catch (error) {
+      if (error.code == LedgerPostingErrorCode.insufficientBalance) {
+        throw const TransactionRecordingException(
+          TransactionRecordingErrorCode.insufficientBalance,
+        );
+      }
+      rethrow;
+    }
     return _toRecord(entry, {
       for (final member in authorized.group.roster) member.id: member.name,
     }, const {});
@@ -324,35 +271,38 @@ class MockTransactionsRepository implements TransactionsRepository {
         TransactionRecordingErrorCode.invalidInput,
       );
     }
-    final effect = -signedPaisa(original);
-    _requireBalance(group, effect);
-    final reversalId = _nextEntryId();
     const prefix = 'Reversal: ';
     const maxTitleLength = 60 - prefix.length;
     final title =
         '$prefix${original.title.substring(0, original.title.length.clamp(0, maxTitleLength))}';
-    final reversal = MockLedgerEntry(
-      id: reversalId,
-      kind: original.kind,
-      title: title,
-      occurredAt: _now(),
-      magnitudePaisa: original.magnitudePaisa,
-      status: PaymentStatus.verified,
-      memberId: original.memberId,
-      paymentMethod: original.paymentMethod,
-      note: trimmedReason,
-      periodMonth: original.periodMonth,
-      reversesEntryId: original.id,
-    );
-    _replaceEntries(group, [...group.entries, reversal]);
-    _audit(
-      groupId: groupId,
-      actorUserId: userId,
-      action: 'transaction.reversed',
-      entryId: reversal.id,
-      before: 'none',
-      after: original.id,
-    );
+    late final MockLedgerEntry reversal;
+    try {
+      reversal = postVerifiedEntry(
+        store: store,
+        groupId: groupId,
+        kind: original.kind,
+        magnitudePaisa: original.magnitudePaisa,
+        occurredAt: _now(),
+        title: title,
+        note: trimmedReason,
+        method: original.paymentMethod,
+        memberId: original.memberId,
+        periodMonth: original.periodMonth,
+        reversesEntryId: original.id,
+        actorUserId: userId,
+        auditAction: 'transaction.reversed',
+        auditField: 'transaction:',
+        auditBefore: 'none',
+        auditAfter: original.id,
+      );
+    } on LedgerPostingException catch (error) {
+      if (error.code == LedgerPostingErrorCode.insufficientBalance) {
+        throw const TransactionRecordingException(
+          TransactionRecordingErrorCode.insufficientBalance,
+        );
+      }
+      rethrow;
+    }
     final rosterMap = {
       for (final member in group.roster) member.id: member.name,
     };
