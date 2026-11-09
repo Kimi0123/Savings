@@ -24,6 +24,7 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 ## Financial rules (critical)
 - Money is integer paisa (Money in lib/shared/models/money.dart). NEVER use double for money. The only allowed money-derived double is display-only chart plotting in savings_growth_chart.dart.
 - Pending/unverified payments NEVER count toward the verified balance. Posted ledger entries are never silently edited; corrections are reversals/adjustments.
+- All signed ledger math goes through `signedPaisa`; reversals are linked entries (`reversesEntryId`) and the original is never modified; parse money text with integer-only code.
 - Audit: grep -rn "double" lib/shared/models/money.dart lib/features/*/domain lib/features/*/data lib/core/mock lib/core/error  -> must be empty.
 
 ## UI rules

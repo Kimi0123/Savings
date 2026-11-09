@@ -107,6 +107,10 @@ Members record payments they made outside the app; the amount is server-set from
 
 Only Treasurers (not Owners alone) can verify or reject pending payments. Verification adds a payment to the verified balance; rejection requires a reason and allows resubmission. A treasurer cannot review their own payment while another treasurer exists; a sole treasurer may self-review. Reviewed entries are final in this version; reversals and adjustments come in Phase 4. Treasurers see the full reference while members see a masked reference. Reviews are recorded in the audit log.
 
+## Transactions (Mock)
+
+Treasurers record interest and expenses as verified entries; entries are never edited or deleted. Mistakes are corrected with linked reversal entries, and the verified balance can never go negative. Money text uses integer-only parsing. Withdrawals and member approvals come next.
+
 ## Known Limitations
 
 - Authentication and all persistence are mock-only; all state resets on app restart.
