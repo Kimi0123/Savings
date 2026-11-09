@@ -26,6 +26,8 @@ abstract final class RouteNames {
   static const String homePath = '/home';
   static const String contributions = 'contributions';
   static const String contributionsPath = '/home/contributions';
+  static const String verifyPayments = 'verify-payments';
+  static const String verifyPaymentsPath = '/home/contributions/verify';
   static const String myPayments = 'my-payments';
   static const String myPaymentsPath = '/home/contributions/payments';
   static const String contributionPeriod = 'contribution-period';

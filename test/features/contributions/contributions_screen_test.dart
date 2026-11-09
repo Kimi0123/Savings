@@ -8,6 +8,8 @@ import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
 import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
+import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/contributions/data/repositories/mock_contributions_repository.dart';
 import 'package:broke_travelers/features/contributions/domain/entities/contribution_period.dart';
 import 'package:broke_travelers/features/contributions/domain/repositories/contributions_repository.dart';
@@ -15,12 +17,20 @@ import 'package:broke_travelers/features/contributions/presentation/providers/co
 import 'package:broke_travelers/features/contributions/presentation/screens/contributions_screen.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:broke_travelers/features/payments/data/repositories/mock_payments_repository.dart';
+import 'package:broke_travelers/features/payments/presentation/providers/payments_providers.dart';
 import 'package:broke_travelers/shared/widgets/app_status_chip.dart';
 
 import '../../helpers/test_app.dart';
 
 const _loadError =
     "We couldn't load contributions. Check your connection and try again.";
+const _owner = AuthUser(
+  id: 'u-demo',
+  name: 'Nirvan',
+  email: 'nirvan@example.com',
+  groupId: 'g1',
+);
 
 class _FlakyContributionsRepository implements ContributionsRepository {
   final MockContributionsRepository delegate = MockContributionsRepository(
@@ -66,6 +76,15 @@ Widget _buildApp({ContributionsRepository? repository}) => ProviderScope(
       MockDashboardRepository(latency: Duration.zero),
     ),
     clockProvider.overrideWithValue(() => DateTime(2026, 11, 6)),
+    paymentsRepositoryProvider.overrideWith((ref) {
+      final store = ref.watch(mockGroupStoreProvider);
+      return MockPaymentsRepository(
+        latency: Duration.zero,
+        store: store,
+        currentUser: () => _owner,
+        now: () => DateTime(2026, 11, 6),
+      );
+    }),
     if (repository != null)
       contributionsRepositoryProvider.overrideWithValue(repository),
   ],
@@ -82,6 +101,15 @@ Widget _buildOverflowScreen({
       MockDashboardRepository(latency: Duration.zero),
     ),
     clockProvider.overrideWithValue(() => DateTime(2026, 11, 6)),
+    paymentsRepositoryProvider.overrideWith((ref) {
+      final store = ref.watch(mockGroupStoreProvider);
+      return MockPaymentsRepository(
+        latency: Duration.zero,
+        store: store,
+        currentUser: () => _owner,
+        now: () => DateTime(2026, 11, 6),
+      );
+    }),
   ],
   child: MaterialApp(
     theme: AppTheme.light,

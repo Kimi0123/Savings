@@ -13,6 +13,7 @@ import '../../features/contributions/presentation/screens/contribution_period_sc
 import '../../features/contributions/presentation/screens/contributions_screen.dart';
 import '../../features/payments/presentation/screens/my_payments_screen.dart';
 import '../../features/payments/presentation/screens/submit_payment_screen.dart';
+import '../../features/payments/presentation/screens/verify_payments_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/group/presentation/screens/group_setup_screen.dart';
@@ -124,6 +125,12 @@ GoRouter createRouter({
                     path: 'contributions',
                     builder: (context, state) => const ContributionsScreen(),
                     routes: [
+                      GoRoute(
+                        name: RouteNames.verifyPayments,
+                        path: 'verify',
+                        builder: (context, state) =>
+                            const VerifyPaymentsScreen(),
+                      ),
                       GoRoute(
                         name: RouteNames.myPayments,
                         path: 'payments',

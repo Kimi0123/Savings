@@ -5,9 +5,13 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
+import '../../../payments/presentation/providers/payments_providers.dart';
+import '../../../profile/domain/entities/user_profile.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../domain/entities/contribution_period.dart';
 import '../providers/contributions_providers.dart';
 
@@ -36,6 +40,7 @@ class ContributionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final periods = ref.watch(contributionPeriodsProvider);
     final viewer = ref.watch(viewerContributionSummaryProvider);
+    final profile = ref.watch(profileProvider);
     final isLoading = periods.isLoading || viewer.isLoading;
     final hasError = periods.hasError || viewer.hasError;
 
@@ -65,6 +70,7 @@ class ContributionsScreen extends ConsumerWidget {
                     : _ContributionsContent(
                         periods: periods.requireValue,
                         viewer: viewer.requireValue,
+                        profile: profile,
                       ),
               ),
             ),
@@ -78,8 +84,13 @@ class ContributionsScreen extends ConsumerWidget {
 class _ContributionsContent extends StatelessWidget {
   final List<ContributionPeriodSummary> periods;
   final ViewerContributionSummary? viewer;
+  final AsyncValue<UserProfile> profile;
 
-  const _ContributionsContent({required this.periods, required this.viewer});
+  const _ContributionsContent({
+    required this.periods,
+    required this.viewer,
+    required this.profile,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +111,65 @@ class _ContributionsContent extends StatelessWidget {
         ],
         const _MyPaymentsButton(),
         const SizedBox(height: AppSpacing.s16),
+        _VerifyPaymentsButton(profile: profile),
+        const SizedBox(height: AppSpacing.s16),
         for (final period in periods) ...[
           _PeriodCard(period: period),
           const SizedBox(height: AppSpacing.s12),
         ],
       ],
+    );
+  }
+}
+
+class _VerifyPaymentsButton extends ConsumerWidget {
+  final AsyncValue<UserProfile> profile;
+
+  const _VerifyPaymentsButton({required this.profile});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isTreasurer = profile.when(
+      data: (value) => value.roles.contains(GroupRole.treasurer),
+      loading: () => false,
+      error: (_, _) => false,
+    );
+    if (!isTreasurer) return const SizedBox.shrink();
+
+    final reviews = ref.watch(pendingReviewsProvider);
+    final countLabel = reviews.when(
+      data: (items) =>
+          items.isEmpty ? 'Nothing waiting' : '${items.length} waiting',
+      loading: () => 'Loading',
+      error: (_, _) => 'Count unavailable',
+    );
+    return Card(
+      child: Semantics(
+        button: true,
+        label: 'Verify payments, $countLabel',
+        child: InkWell(
+          onTap: () => context.push(RouteNames.verifyPaymentsPath),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  height: AppSpacing.minTapTarget,
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Verify payments')),
+                      Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+                Text(countLabel),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
