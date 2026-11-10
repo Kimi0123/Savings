@@ -6,10 +6,15 @@ import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../../domain/report_entities.dart';
 import '../../../../shared/enums/activity_kind.dart';
+import '../../../../shared/models/money.dart';
+import '../../data/repositories/mock_reconciliation_repository.dart';
+import '../../domain/reconciliation.dart';
+import '../../domain/repositories/reconciliation_repository.dart';
 
 final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
@@ -87,3 +92,69 @@ final outflowReportProvider = FutureProvider.autoDispose
         kind: args.kind,
       );
     }, retry: noAutoRetry);
+
+final reconciliationRepositoryProvider = Provider<ReconciliationRepository>((
+  ref,
+) {
+  final store = ref.watch(mockGroupStoreProvider);
+  final authState = ref.watch(authControllerProvider);
+  return MockReconciliationRepository(
+    store: store,
+    currentUser: () => switch (authState) {
+      Authenticated(:final user) => user,
+      _ => null,
+    },
+    now: ref.watch(clockProvider),
+  );
+});
+
+final reconciliationsProvider =
+    FutureProvider.autoDispose<List<Reconciliation>>((ref) async {
+      final repository = ref.watch(reconciliationRepositoryProvider);
+      return repository.getReconciliations(groupId: requireGroupId(ref));
+    }, retry: noAutoRetry);
+
+final recordedBalanceProvider = FutureProvider.autoDispose
+    .family<Money, DateTime>((ref, date) async {
+      final repository = ref.watch(reconciliationRepositoryProvider);
+      return repository.getRecordedBalance(
+        groupId: requireGroupId(ref),
+        date: date,
+      );
+    }, retry: noAutoRetry);
+
+class RecordReconciliationController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<void> record({
+    required DateTime statementDate,
+    required Money bankBalance,
+    String? note,
+  }) async {
+    if (state) return;
+    state = true;
+    try {
+      await ref
+          .read(reconciliationRepositoryProvider)
+          .recordReconciliation(
+            groupId: requireGroupId(ref),
+            statementDate: statementDate,
+            bankBalance: bankBalance,
+            note: note,
+          );
+      if (ref.mounted) {
+        ref.invalidate(reconciliationsProvider);
+        ref.invalidate(recordedBalanceProvider);
+        ref.invalidate(dashboardSummaryProvider);
+      }
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+final recordReconciliationControllerProvider =
+    NotifierProvider<RecordReconciliationController, bool>(
+      RecordReconciliationController.new,
+    );

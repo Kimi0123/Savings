@@ -9,6 +9,30 @@ enum MockRejectionReason { notReceived, wrongAmount, referenceNotFound, other }
 
 enum MockApprovalStatus { open, approved, rejected, cancelled, executed }
 
+class MockReconciliation {
+  final String id;
+  final String groupId;
+  final DateTime statementDate;
+  final int bankBalancePaisa;
+  final int recordedBalancePaisa;
+  final int differencePaisa;
+  final String? note;
+  final String recordedByUserId;
+  final DateTime recordedAt;
+
+  const MockReconciliation({
+    required this.id,
+    required this.groupId,
+    required this.statementDate,
+    required this.bankBalancePaisa,
+    required this.recordedBalancePaisa,
+    required this.differencePaisa,
+    required this.note,
+    required this.recordedByUserId,
+    required this.recordedAt,
+  });
+}
+
 class MockApprovalRequest {
   final String id;
   final String groupId;
@@ -196,6 +220,7 @@ class MockGroupStore {
     List<MockPaymentSubmission>? submissions,
     List<MockApprovalRequest>? approvals,
     List<MockApprovalVote>? votes,
+    List<MockReconciliation>? reconciliations,
   }) : groups = _copyGroups(groups ?? kMockGroups),
        membershipByUserId = Map<String, String>.of(
          membershipByUserId ?? const {'u-demo': 'g1'},
@@ -261,7 +286,8 @@ class MockGroupStore {
                at: vote.at,
              ),
            )
-           .toList();
+           .toList(),
+       reconciliations = List.of(reconciliations ?? const []);
 
   static Map<String, MockGroupData> _copyGroups(
     Map<String, MockGroupData> source,
@@ -305,6 +331,7 @@ class MockGroupStore {
   final List<MockPaymentSubmission> submissions;
   final List<MockApprovalRequest> approvals;
   final List<MockApprovalVote> votes;
+  final List<MockReconciliation> reconciliations;
 
   int _groupCounter = 0;
 

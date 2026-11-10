@@ -9,9 +9,11 @@ import '../../domain/repositories/dashboard_repository.dart';
 
 /// Provider exposing the active [DashboardRepository] implementation.
 final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
+  final store = ref.watch(mockGroupStoreProvider);
   final userId = ref.watch(currentUserIdProvider);
   return MockDashboardRepository(
-    groups: ref.watch(mockGroupStoreProvider).groups,
+    store: store,
+    groups: store.groups,
     currentUserId: () => userId,
   );
 });

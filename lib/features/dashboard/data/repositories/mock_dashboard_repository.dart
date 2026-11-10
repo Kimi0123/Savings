@@ -2,6 +2,7 @@ import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../core/mock/ledger_math.dart';
 import '../../../../core/mock/obligation_status.dart';
+import '../../../../core/mock/mock_group_store.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
@@ -24,14 +25,16 @@ class MockDashboardRepository implements DashboardRepository {
 
   /// In-memory group data map.
   final Map<String, MockGroupData> groups;
+  final MockGroupStore? store;
   final String? Function()? currentUserId;
 
   /// Creates a [MockDashboardRepository].
   MockDashboardRepository({
     this.latency = const Duration(milliseconds: 400),
     Map<String, MockGroupData>? groups,
+    this.store,
     String? Function()? currentUserId,
-  }) : groups = groups ?? kMockGroups,
+  }) : groups = groups ?? store?.groups ?? kMockGroups,
        currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
@@ -161,6 +164,9 @@ class MockDashboardRepository implements DashboardRepository {
     //    through the period month. Pending entries never contribute.
     // -----------------------------------------------------------------------
     final balanceHistory = _buildBalanceHistory(ledger);
+    final latestReconciliation = store?.reconciliations
+        .where((item) => item.groupId == groupId)
+        .lastOrNull;
 
     return DashboardSummary(
       groupName: groupData.name,
@@ -174,6 +180,10 @@ class MockDashboardRepository implements DashboardRepository {
       recentActivity: recentActivity,
       upcomingDeadlines: upcomingDeadlines,
       balanceHistory: balanceHistory,
+      lastReconciledAt: latestReconciliation?.statementDate,
+      lastReconciliationDifference: latestReconciliation == null
+          ? null
+          : Money.paisa(latestReconciliation.differencePaisa),
     );
   }
 
