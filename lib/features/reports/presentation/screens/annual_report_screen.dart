@@ -33,6 +33,17 @@ List<BarChartGroupData> _annualBars(List<AnnualMonthRow> rows, Color color) => [
     ),
 ];
 
+/// Computes chart headroom with integer paisa math before display conversion.
+double _annualMaxY(List<AnnualMonthRow> rows) {
+  final maxPaisa = rows.fold<int>(
+    0,
+    (max, row) => row.closing.paisa > max ? row.closing.paisa : max,
+  );
+  if (maxPaisa == 0) return 1;
+  final headroom = (maxPaisa * 15 + 99) ~/ 100;
+  return (maxPaisa + headroom) / 100.0;
+}
+
 class AnnualReportScreen extends ConsumerStatefulWidget {
   const AnnualReportScreen({super.key});
 
@@ -152,7 +163,7 @@ class _AnnualContent extends StatelessWidget {
                       height: AppSpacing.chartHeight,
                       child: BarChart(
                         BarChartData(
-                          maxY: _maxY(report.months),
+                          maxY: _annualMaxY(report.months),
                           barGroups: _annualBars(
                             report.months,
                             semantic.brandText,
@@ -204,13 +215,5 @@ class _AnnualContent extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  double _maxY(List<AnnualMonthRow> rows) {
-    final maxPaisa = rows.fold<int>(
-      0,
-      (max, row) => row.closing.paisa > max ? row.closing.paisa : max,
-    );
-    return maxPaisa == 0 ? 1 : (maxPaisa * 1.15) / 100.0;
   }
 }

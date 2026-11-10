@@ -76,10 +76,11 @@ final reportYearsProvider = FutureProvider.autoDispose<List<DateTime>>((
 final annualReportProvider = FutureProvider.autoDispose
     .family<AnnualReport, DateTime>((ref, year) async {
       final repository = ref.watch(reportsRepositoryProvider);
+      final now = ref.watch(clockProvider)();
       return repository.getAnnualReport(
         groupId: requireGroupId(ref),
         year: year.year,
-        lastMonth: DateTime(year.year, 12),
+        lastMonth: DateTime(year.year, year.year == now.year ? now.month : 12),
       );
     }, retry: noAutoRetry);
 
