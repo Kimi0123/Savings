@@ -9,6 +9,7 @@ import '../../../group/presentation/providers/group_providers.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../../domain/report_entities.dart';
+import '../../../../shared/enums/activity_kind.dart';
 
 final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
@@ -56,5 +57,33 @@ final memberReportProvider = FutureProvider.autoDispose
       return repository.getMemberReport(
         groupId: requireGroupId(ref),
         month: month,
+      );
+    }, retry: noAutoRetry);
+
+final reportYearsProvider = FutureProvider.autoDispose<List<DateTime>>((
+  ref,
+) async {
+  final months = await ref.watch(reportMonthsProvider.future);
+  final years = <int>{for (final month in months) month.year}.toList()..sort();
+  return [for (final year in years) DateTime(year)];
+}, retry: noAutoRetry);
+
+final annualReportProvider = FutureProvider.autoDispose
+    .family<AnnualReport, DateTime>((ref, year) async {
+      final repository = ref.watch(reportsRepositoryProvider);
+      return repository.getAnnualReport(
+        groupId: requireGroupId(ref),
+        year: year.year,
+        lastMonth: DateTime(year.year, 12),
+      );
+    }, retry: noAutoRetry);
+
+final outflowReportProvider = FutureProvider.autoDispose
+    .family<OutflowReport, ({int year, ActivityKind kind})>((ref, args) async {
+      final repository = ref.watch(reportsRepositoryProvider);
+      return repository.getOutflowReport(
+        groupId: requireGroupId(ref),
+        year: args.year,
+        kind: args.kind,
       );
     }, retry: noAutoRetry);
