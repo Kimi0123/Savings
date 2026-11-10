@@ -56,8 +56,8 @@ class ReconciliationScreen extends ConsumerWidget {
               error: (_, _) => const SizedBox.shrink(),
             ),
             if (items.isEmpty)
-              const SizedBox(
-                height: AppSpacing.s64 * 2,
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.s24),
                 child: AppEmptyState(
                   icon: Icons.fact_check_outlined,
                   title: 'No reconciliations yet',

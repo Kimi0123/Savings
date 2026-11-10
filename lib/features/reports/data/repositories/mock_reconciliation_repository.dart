@@ -61,7 +61,10 @@ class MockReconciliationRepository implements ReconciliationRepository {
       .fold(0, (total, entry) => total + signedPaisa(entry));
 
   Reconciliation _toEntity(MockReconciliation value, MockGroupData group) {
-    final name = group.findMember(value.recordedByUserId)?.name ?? 'Member';
+    final member = group.roster
+        .where((candidate) => candidate.userId == value.recordedByUserId)
+        .firstOrNull;
+    final name = member?.name ?? 'Member';
     return Reconciliation(
       id: value.id,
       statementDate: value.statementDate,

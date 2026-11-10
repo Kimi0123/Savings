@@ -80,7 +80,15 @@ class _MemberReportScreenState extends ConsumerState<MemberReportScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(row.name),
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: AppSpacing.s8,
+                                      children: [
+                                        Text(row.name),
+                                        AppStatusChip(status: row.status),
+                                      ],
+                                    ),
                                     Text(
                                       'Expected ${row.expected.formatted} · Verified ${row.verified.formatted}',
                                       softWrap: true,
@@ -92,8 +100,6 @@ class _MemberReportScreenState extends ConsumerState<MemberReportScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.s8),
-                              AppStatusChip(status: row.status),
                             ],
                           ),
                         ),
