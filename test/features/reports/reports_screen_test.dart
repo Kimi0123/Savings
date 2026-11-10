@@ -30,7 +30,12 @@ void main() {
   final months = [DateTime(2026, 9), DateTime(2026, 10), DateTime(2026, 11)];
 
   testWidgets('reports hub shows six report cards', (tester) async {
-    await tester.pumpWidget(harness(const ReportsScreen(), const []));
+    await tester.pumpWidget(
+      harness(const ReportsScreen(), [
+        reconciliationsProvider.overrideWith((ref) async => const []),
+      ]),
+    );
+    await tester.pump();
     expect(find.text('Monthly report'), findsOneWidget);
     expect(find.text('Member-wise report'), findsOneWidget);
     expect(find.text('Annual savings'), findsOneWidget);

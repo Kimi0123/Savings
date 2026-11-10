@@ -26,6 +26,9 @@ import 'package:broke_travelers/features/payments/data/repositories/mock_payment
 import 'package:broke_travelers/features/payments/presentation/providers/payments_providers.dart';
 import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
 import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
+import 'package:broke_travelers/features/reports/data/repositories/mock_reconciliation_repository.dart';
+import 'package:broke_travelers/features/reports/data/repositories/mock_reports_repository.dart';
+import 'package:broke_travelers/features/reports/presentation/providers/reports_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/approvals/data/repositories/mock_approvals_repository.dart';
@@ -127,6 +130,23 @@ Widget _buildTestApp({
           latency: Duration.zero,
           store: resolvedStore,
           currentUser: () => user,
+        ),
+      ),
+      reportsRepositoryProvider.overrideWithValue(
+        MockReportsRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          groups: resolvedStore.groups,
+          currentUser: () => user,
+          now: () => DateTime(2026, 11, 6),
+        ),
+      ),
+      reconciliationRepositoryProvider.overrideWithValue(
+        MockReconciliationRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          currentUser: () => user,
+          now: () => DateTime(2026, 11, 6),
         ),
       ),
     ],
@@ -416,6 +436,48 @@ void main() {
       name: 'Group settings',
       route: RouteNames.groupSettingsPath,
       title: 'Group settings',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Reports hub',
+      route: RouteNames.reportsPath,
+      title: 'Reports',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Monthly report',
+      route: RouteNames.reportMonthlyPath,
+      title: 'Monthly report',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Member-wise report',
+      route: RouteNames.reportMembersPath,
+      title: 'Member-wise report',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Annual savings report',
+      route: RouteNames.reportAnnualPath,
+      title: 'Annual savings',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Expense report',
+      route: RouteNames.reportExpensesPath,
+      title: 'Expense report',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Withdrawal report',
+      route: RouteNames.reportWithdrawalsPath,
+      title: 'Withdrawal report',
+      auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Bank reconciliation',
+      route: RouteNames.reconciliationPath,
+      title: 'Bank reconciliation',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
     ),
   ];
