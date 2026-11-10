@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/enums/activity_kind.dart';
 import '../../features/authentication/domain/entities/auth_state.dart';
 import '../../features/authentication/presentation/providers/auth_providers.dart';
 import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
@@ -28,6 +29,12 @@ import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/reports/presentation/screens/reports_screen.dart';
+import '../../features/reports/presentation/screens/monthly_report_screen.dart';
+import '../../features/reports/presentation/screens/member_report_screen.dart';
+import '../../features/reports/presentation/screens/annual_report_screen.dart';
+import '../../features/reports/presentation/screens/outflow_report_screen.dart';
+import '../../features/reports/presentation/screens/reconciliation_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
 import '../../features/transactions/presentation/screens/record_transaction_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
@@ -259,6 +266,53 @@ GoRouter createRouter({
                         path: 'settings',
                         builder: (context, state) =>
                             const GroupSettingsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.reports,
+                        path: 'reports',
+                        builder: (context, state) => const ReportsScreen(),
+                        routes: [
+                          GoRoute(
+                            name: RouteNames.reportMonthly,
+                            path: 'monthly',
+                            builder: (context, state) =>
+                                const MonthlyReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportMembers,
+                            path: 'members',
+                            builder: (context, state) =>
+                                const MemberReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportAnnual,
+                            path: 'annual',
+                            builder: (context, state) =>
+                                const AnnualReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportExpenses,
+                            path: 'expenses',
+                            builder: (context, state) =>
+                                const OutflowReportScreen(
+                                  kind: ActivityKind.expense,
+                                ),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportWithdrawals,
+                            path: 'withdrawals',
+                            builder: (context, state) =>
+                                const OutflowReportScreen(
+                                  kind: ActivityKind.withdrawal,
+                                ),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reconciliation,
+                            path: 'reconciliation',
+                            builder: (context, state) =>
+                                const ReconciliationScreen(),
+                          ),
+                        ],
                       ),
                     ],
                   ),

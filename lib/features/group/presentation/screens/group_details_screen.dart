@@ -150,6 +150,13 @@ class _GroupDetailsContent extends StatelessWidget {
                   onTap: () => context.push(RouteNames.groupSettingsPath),
                 ),
               ],
+              const Divider(height: AppSpacing.dividerHeight),
+              ListTile(
+                title: const Text('Reports'),
+                trailing: const Icon(Icons.chevron_right),
+                minTileHeight: AppSpacing.minTapTarget,
+                onTap: () => context.push(RouteNames.reportsPath),
+              ),
             ],
           ),
           loading: _RolesSkeleton.new,

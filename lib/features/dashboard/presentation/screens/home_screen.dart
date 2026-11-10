@@ -71,6 +71,9 @@ class HomeScreen extends ConsumerWidget {
               BalanceCard(
                 verifiedBalance: summary.verifiedBalance,
                 pendingAmount: summary.pendingAmount,
+                lastReconciledAt: summary.lastReconciledAt,
+                lastReconciliationDifference:
+                    summary.lastReconciliationDifference,
               ),
               const SizedBox(height: AppSpacing.s16),
               SavingsGrowthChart(points: summary.balanceHistory),

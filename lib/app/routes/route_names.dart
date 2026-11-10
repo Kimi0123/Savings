@@ -86,4 +86,20 @@ abstract final class RouteNames {
   static const String groupInvitationsPath = '/profile/group/invitations';
   static const String groupSettings = 'group-settings';
   static const String groupSettingsPath = '/profile/group/settings';
+  static const String reports = 'reports';
+  static const String reportsPath = '/profile/group/reports';
+  static const String reportMonthly = 'report-monthly';
+  static const String reportMonthlyPath = '/profile/group/reports/monthly';
+  static const String reportMembers = 'report-members';
+  static const String reportMembersPath = '/profile/group/reports/members';
+  static const String reportAnnual = 'report-annual';
+  static const String reportAnnualPath = '/profile/group/reports/annual';
+  static const String reportExpenses = 'report-expenses';
+  static const String reportExpensesPath = '/profile/group/reports/expenses';
+  static const String reportWithdrawals = 'report-withdrawals';
+  static const String reportWithdrawalsPath =
+      '/profile/group/reports/withdrawals';
+  static const String reconciliation = 'reconciliation';
+  static const String reconciliationPath =
+      '/profile/group/reports/reconciliation';
 }
