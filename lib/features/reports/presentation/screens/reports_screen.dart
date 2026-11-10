@@ -1,45 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../providers/reports_providers.dart';
 
 /// Entry point for the group's financial and reconciliation reports.
-class ReportsScreen extends StatelessWidget {
+class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reconciliations = ref.watch(reconciliationsProvider);
+    final hint = reconciliations.whenOrNull(
+      data: (items) => items.isEmpty
+          ? 'Not reconciled yet'
+          : 'Last: ${DateFormat('d MMM y').format(items.first.statementDate)} · ${items.first.isMatched ? 'matched' : 'mismatch'}',
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Reports')),
       body: ListView(
         padding: AppSpacing.screenPadding,
-        children: const [
-          _ReportCard(
+        children: [
+          const _ReportCard(
             title: 'Monthly report',
             description: 'Balance and contribution progress by month.',
             icon: Icons.calendar_month_outlined,
             path: RouteNames.reportMonthlyPath,
           ),
-          _ReportCard(
+          const _ReportCard(
             title: 'Member-wise report',
             description: 'Contribution status for every member.',
             icon: Icons.groups_outlined,
             path: RouteNames.reportMembersPath,
           ),
-          _ReportCard(
+          const _ReportCard(
             title: 'Annual savings',
             description: 'Yearly totals and closing balance history.',
             icon: Icons.insights_outlined,
             path: RouteNames.reportAnnualPath,
           ),
-          _ReportCard(
+          const _ReportCard(
             title: 'Expense report',
             description: 'Expenses recorded from the group balance.',
             icon: Icons.receipt_long_outlined,
             path: RouteNames.reportExpensesPath,
           ),
-          _ReportCard(
+          const _ReportCard(
             title: 'Withdrawal report',
             description: 'Withdrawals recorded from the group balance.',
             icon: Icons.payments_outlined,
@@ -50,7 +59,7 @@ class ReportsScreen extends StatelessWidget {
             description: 'Compare the app balance with a statement.',
             icon: Icons.account_balance_outlined,
             path: RouteNames.reconciliationPath,
-            hint: 'Not reconciled yet',
+            hint: hint,
           ),
         ],
       ),
