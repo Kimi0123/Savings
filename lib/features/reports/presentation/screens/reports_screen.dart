@@ -50,6 +50,7 @@ class ReportsScreen extends StatelessWidget {
             description: 'Compare the app balance with a statement.',
             icon: Icons.account_balance_outlined,
             path: RouteNames.reconciliationPath,
+            hint: 'Not reconciled yet',
           ),
         ],
       ),
@@ -62,12 +63,14 @@ class _ReportCard extends StatelessWidget {
   final String description;
   final IconData icon;
   final String path;
+  final String? hint;
 
   const _ReportCard({
     required this.title,
     required this.description,
     required this.icon,
     required this.path,
+    this.hint,
   });
 
   @override
@@ -80,7 +83,7 @@ class _ReportCard extends StatelessWidget {
         child: ListTile(
           leading: Icon(icon),
           title: Text(title),
-          subtitle: Text(description),
+          subtitle: Text(hint == null ? description : '$description\n$hint'),
           trailing: const Icon(Icons.chevron_right),
           minTileHeight: AppSpacing.minTapTarget,
           onTap: () => context.push(path),
