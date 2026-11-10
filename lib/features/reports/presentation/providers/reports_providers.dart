@@ -8,6 +8,7 @@ import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
+import '../../domain/report_entities.dart';
 
 final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
@@ -39,3 +40,21 @@ final reportMonthsProvider = FutureProvider.autoDispose<List<DateTime>>((
   }
   return months;
 }, retry: noAutoRetry);
+
+final monthlyReportProvider = FutureProvider.autoDispose
+    .family<MonthlyReport, DateTime>((ref, month) async {
+      final repository = ref.watch(reportsRepositoryProvider);
+      return repository.getMonthlyReport(
+        groupId: requireGroupId(ref),
+        month: month,
+      );
+    }, retry: noAutoRetry);
+
+final memberReportProvider = FutureProvider.autoDispose
+    .family<MemberReport, DateTime>((ref, month) async {
+      final repository = ref.watch(reportsRepositoryProvider);
+      return repository.getMemberReport(
+        groupId: requireGroupId(ref),
+        month: month,
+      );
+    }, retry: noAutoRetry);
