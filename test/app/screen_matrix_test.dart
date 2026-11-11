@@ -7,6 +7,7 @@ import 'package:broke_travelers/app/app.dart';
 import 'package:broke_travelers/app/routes/app_router.dart';
 import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
@@ -32,11 +33,14 @@ import 'package:broke_travelers/features/reports/presentation/providers/reports_
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/authentication/domain/entities/auth_state.dart';
 import 'package:broke_travelers/features/approvals/data/repositories/mock_approvals_repository.dart';
+import 'package:broke_travelers/features/approvals/domain/entities/approval_request.dart';
 import 'package:broke_travelers/features/approvals/presentation/providers/approvals_providers.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_method.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
+import 'package:broke_travelers/shared/models/money.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 
 import '../helpers/test_app.dart';
 
@@ -235,39 +239,70 @@ void main() {
     );
   }
 
-  ({MockGroupStore store, AuthState authState}) approvalDetailFixture() {
+  Future<({MockGroupStore store, AuthState authState})>
+  approvalDetailFixture() async {
     final store = MockGroupStore();
-    store.approvals.add(
-      MockApprovalRequest(
-        id: 'matrix-approved-request',
-        groupId: 'g1',
-        kind: ActivityKind.withdrawal,
-        requesterMemberId: 'm2',
-        title: 'Trek permits',
-        payee: 'Everest Trek Co',
-        description: null,
-        amountPaisa: 200000,
-        createdAt: DateTime(2026, 11, 5),
-        eligibleMemberIds: {'m1', 'm3', 'm4'},
-        status: MockApprovalStatus.approved,
-        closedAt: DateTime(2026, 11, 5),
-        executedEntryId: null,
-      ),
+    const requester = AuthUser(
+      id: 'matrix-requester',
+      name: 'Sita',
+      email: 'sita@example.com',
+      groupId: 'g1',
     );
-    store.votes.addAll([
-      MockApprovalVote(
-        requestId: 'matrix-approved-request',
-        memberId: 'm1',
-        approve: true,
-        at: DateTime(2026, 11, 5),
-      ),
-      MockApprovalVote(
-        requestId: 'matrix-approved-request',
-        memberId: 'm3',
-        approve: true,
-        at: DateTime(2026, 11, 5),
-      ),
-    ]);
+    final roster = store.groups['g1']!.roster;
+    final requesterIndex = roster.indexWhere((member) => member.id == 'm2');
+    final requesterMember = roster[requesterIndex];
+    roster[requesterIndex] = MockRosterMember(
+      id: requesterMember.id,
+      name: requesterMember.name,
+      roles: requesterMember.roles,
+      joinedAt: requesterMember.joinedAt,
+      expectedPaisa: requesterMember.expectedPaisa,
+      userId: requester.id,
+    );
+    const owner = kDefaultTestAuthUser;
+    final request =
+        await MockApprovalsRepository(
+          latency: Duration.zero,
+          store: store,
+          groups: store.groups,
+          currentUser: () => requester,
+          now: () => DateTime(2026, 11, 6),
+        ).createApproval(
+          groupId: 'g1',
+          kind: ActivityKind.withdrawal,
+          amount: Money.rupees(2000),
+          title: 'Trek permits',
+          payee: 'Everest Trek Co',
+        );
+    const ram = AuthUser(
+      id: 'matrix-voter',
+      name: 'Ram',
+      email: 'ram@example.com',
+      groupId: 'g1',
+    );
+    final ramIndex = roster.indexWhere((member) => member.id == 'm3');
+    final ramMember = roster[ramIndex];
+    roster[ramIndex] = MockRosterMember(
+      id: ramMember.id,
+      name: ramMember.name,
+      roles: ramMember.roles,
+      joinedAt: ramMember.joinedAt,
+      expectedPaisa: ramMember.expectedPaisa,
+      userId: ram.id,
+    );
+    for (final voter in [owner, ram]) {
+      await MockApprovalsRepository(
+        latency: Duration.zero,
+        store: store,
+        groups: store.groups,
+        currentUser: () => voter,
+        now: () => DateTime(2026, 11, 6),
+      ).vote(
+        groupId: 'g1',
+        requestId: request.id,
+        choice: ApprovalVoteChoice.approve,
+      );
+    }
     return (
       store: store,
       authState: const AuthState.authenticated(kDefaultTestAuthUser),
@@ -522,7 +557,7 @@ void main() {
                     : null;
                 final approvalFixture =
                     screen.name == 'Request detail (treasurer, approved)'
-                    ? approvalDetailFixture()
+                    ? await approvalDetailFixture()
                     : null;
                 tester.view.physicalSize =
                     surface.size * tester.view.devicePixelRatio;
@@ -602,7 +637,7 @@ void main() {
                 : null;
             final approvalFixture =
                 screen.name == 'Request detail (treasurer, approved)'
-                ? approvalDetailFixture()
+                ? await approvalDetailFixture()
                 : null;
             tester.view.physicalSize = const Size(360, 640);
             tester.view.devicePixelRatio = 1.0;
