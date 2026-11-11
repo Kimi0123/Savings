@@ -416,6 +416,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
         kind: request.kind,
         magnitudePaisa: request.amountPaisa,
         occurredAt: _now(),
+        postedAt: _now(),
         title: request.title,
         note: note,
         method: method,

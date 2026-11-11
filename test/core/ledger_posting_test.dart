@@ -17,6 +17,7 @@ void main() {
       kind: ActivityKind.interest,
       magnitudePaisa: 10000,
       occurredAt: DateTime(2026, 11, 9),
+      postedAt: DateTime(2026, 11, 10),
       title: 'Interest',
       actorUserId: 'u-demo',
       auditAction: 'test.interest',
@@ -30,6 +31,7 @@ void main() {
       kind: ActivityKind.expense,
       magnitudePaisa: 10000,
       occurredAt: DateTime(2026, 11, 9),
+      postedAt: DateTime(2026, 11, 10),
       title: 'Expense',
       method: PaymentMethod.cash,
       actorUserId: 'u-demo',
@@ -44,6 +46,7 @@ void main() {
       kind: ActivityKind.withdrawal,
       magnitudePaisa: 10000,
       occurredAt: DateTime(2026, 11, 9),
+      postedAt: DateTime(2026, 11, 10),
       title: 'Withdrawal',
       actorUserId: 'u-demo',
       auditAction: 'test.withdrawal',
@@ -54,6 +57,8 @@ void main() {
     expect({first.id, second.id, third.id}.length, 3);
     expect(store.auditLog.last.field, 'entry:${third.id}');
     expect(store.auditLog.last.after, 'verified');
+    expect(store.auditLog.last.at, DateTime(2026, 11, 10));
+    expect(third.occurredAt, DateTime(2026, 11, 9));
     expect(store.groups['g1']!.entries.last.status, PaymentStatus.verified);
   });
 
@@ -66,6 +71,7 @@ void main() {
         kind: ActivityKind.withdrawal,
         magnitudePaisa: 730000 + 1,
         occurredAt: DateTime(2026, 11, 9),
+        postedAt: DateTime(2026, 11, 10),
         title: 'Too much',
         actorUserId: 'u-demo',
         auditAction: 'test.rejected',
@@ -103,6 +109,7 @@ void main() {
         kind: ActivityKind.interest,
         magnitudePaisa: 1,
         occurredAt: DateTime(2026, 11, 9),
+        postedAt: DateTime(2026, 11, 10),
         title: 'Interest',
         actorUserId: 'u-demo',
         auditAction: 'test',
@@ -116,6 +123,7 @@ void main() {
         kind: ActivityKind.interest,
         magnitudePaisa: 1,
         occurredAt: DateTime(2026, 11, 9),
+        postedAt: DateTime(2026, 11, 10),
         title: 'Interest',
         actorUserId: 'u-demo',
         auditAction: 'test',

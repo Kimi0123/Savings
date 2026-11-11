@@ -15,6 +15,7 @@ MockLedgerEntry postVerifiedEntry({
   required ActivityKind kind,
   required int magnitudePaisa,
   required DateTime occurredAt,
+  required DateTime postedAt,
   required String title,
   String? note,
   PaymentMethod? method,
@@ -88,7 +89,7 @@ MockLedgerEntry postVerifiedEntry({
       field: auditField.endsWith(':') ? '$auditField$entryId' : auditField,
       before: auditBefore,
       after: auditAfter(entry),
-      at: occurredAt,
+      at: postedAt,
     ),
   );
   return entry;
