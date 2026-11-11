@@ -10,6 +10,8 @@ IconData updateKindIconData(UpdateKind kind) {
     UpdateKind.announcement => LucideIcons.megaphone,
     UpdateKind.reminder => LucideIcons.calendar,
     UpdateKind.paymentVerification => LucideIcons.circleCheck,
+    UpdateKind.approval => Icons.how_to_vote_outlined,
+    UpdateKind.reconciliation => Icons.account_balance_outlined,
   };
 }
 
