@@ -290,8 +290,12 @@ class _ReconciliationFormState extends ConsumerState<_ReconciliationForm> {
       return;
     }
     final parsed = parseRupeesInput(_amount.text);
-    if (parsed == null || _note.text.length > 200) {
+    if (parsed == null) {
       _amountFocus.requestFocus();
+      return;
+    }
+    if (_note.text.length > 200) {
+      _noteFocus.requestFocus();
       return;
     }
     try {

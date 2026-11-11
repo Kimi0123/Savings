@@ -14,6 +14,12 @@ import '../widgets/report_period_selector.dart';
 import '../widgets/report_row.dart';
 import '../widgets/report_section_card.dart';
 
+/// Formats the tooltip text for an [AnnualMonthRow].
+String annualChartTooltipText(AnnualMonthRow row) {
+  final monthLabel = DateFormat('MMMM y').format(row.month);
+  return '$monthLabel\n${row.closing.formatted}';
+}
+
 List<BarChartGroupData> _annualBars(List<AnnualMonthRow> rows, Color color) => [
   for (var index = 0; index < rows.length; index++)
     BarChartGroupData(
@@ -114,6 +120,10 @@ class _AnnualContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = AppSemanticColors.of(context);
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final animDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 500);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -159,6 +169,7 @@ class _AnnualContent extends StatelessWidget {
                       for (final row in report.months)
                         '${DateFormat('MMMM').format(row.month)} ${row.closing.formatted}',
                     ].join(', '),
+                    excludeSemantics: true,
                     child: SizedBox(
                       height: AppSpacing.chartHeight,
                       child: BarChart(
@@ -175,7 +186,41 @@ class _AnnualContent extends StatelessWidget {
                             topTitles: AxisTitles(),
                             bottomTitles: AxisTitles(),
                           ),
+                          barTouchData: BarTouchData(
+                            touchTooltipData: BarTouchTooltipData(
+                              getTooltipColor: (_) =>
+                                  theme.colorScheme.inverseSurface,
+                              fitInsideHorizontally: true,
+                              fitInsideVertically: true,
+                              getTooltipItem:
+                                  (group, groupIndex, rod, rodIndex) {
+                                    final idx = group.x;
+                                    if (idx < 0 ||
+                                        idx >= report.months.length) {
+                                      return null;
+                                    }
+                                    return BarTooltipItem(
+                                      annualChartTooltipText(
+                                        report.months[idx],
+                                      ),
+                                      theme.textTheme.labelMedium?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onInverseSurface,
+                                            fontWeight: FontWeight.w600,
+                                          ) ??
+                                          TextStyle(
+                                            color: theme
+                                                .colorScheme
+                                                .onInverseSurface,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    );
+                                  },
+                            ),
+                          ),
                         ),
+                        duration: animDuration,
                       ),
                     ),
                   ),

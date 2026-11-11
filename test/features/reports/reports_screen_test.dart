@@ -157,6 +157,10 @@ void main() {
     expect(find.text('2026 summary'), findsOneWidget);
     expect(find.text('Closing balance by month'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('September')), findsOneWidget);
+    expect(
+      annualChartTooltipText(report.months.first),
+      'September 2026\nNPR 2,800',
+    );
   });
 
   testWidgets('outflow report shows rows and reversal labels', (tester) async {
