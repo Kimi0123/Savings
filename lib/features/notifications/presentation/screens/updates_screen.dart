@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
@@ -110,6 +112,7 @@ class UpdatesScreen extends ConsumerWidget {
                           .read(readUpdateIdsProvider.notifier)
                           .markRead(item.id);
                     }
+                    _navigateToTarget(context, item.target);
                   },
                 );
               },
@@ -118,6 +121,27 @@ class UpdatesScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _navigateToTarget(BuildContext context, UpdateTarget target) {
+    try {
+      switch (target) {
+        case UpdateTargetPayments():
+          context.push(RouteNames.myPaymentsPath);
+        case UpdateTargetVerifyPayments():
+          context.push(RouteNames.verifyPaymentsPath);
+        case UpdateTargetApprovalDetail(:final approvalId):
+          context.push(RouteNames.approvalDetailPath(approvalId));
+        case UpdateTargetReconciliation():
+          context.push(RouteNames.reconciliationPath);
+        case UpdateTargetContributions():
+          context.push(RouteNames.contributionsPath);
+        case UpdateTargetNone():
+          break;
+      }
+    } catch (_) {
+      // In case route navigation cannot be performed or permissions changed.
+    }
   }
 }
 

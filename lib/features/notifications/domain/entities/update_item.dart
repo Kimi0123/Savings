@@ -29,56 +29,56 @@ sealed class UpdateTarget {
   const UpdateTarget();
 
   /// Navigates to member's payments view.
-  const factory UpdateTarget.payments() = _UpdateTargetPayments;
+  const factory UpdateTarget.payments() = UpdateTargetPayments;
 
   /// Navigates to treasurer pending reviews view.
-  const factory UpdateTarget.verifyPayments() = _UpdateTargetVerifyPayments;
+  const factory UpdateTarget.verifyPayments() = UpdateTargetVerifyPayments;
 
   /// Navigates to an approval request's detail view.
   const factory UpdateTarget.approvalDetail(String approvalId) =
-      _UpdateTargetApprovalDetail;
+      UpdateTargetApprovalDetail;
 
   /// Navigates to bank reconciliation history/entry.
-  const factory UpdateTarget.reconciliation() = _UpdateTargetReconciliation;
+  const factory UpdateTarget.reconciliation() = UpdateTargetReconciliation;
 
   /// Navigates to group contributions view.
-  const factory UpdateTarget.contributions() = _UpdateTargetContributions;
+  const factory UpdateTarget.contributions() = UpdateTargetContributions;
 
   /// No interactive navigation target.
-  const factory UpdateTarget.none() = _UpdateTargetNone;
+  const factory UpdateTarget.none() = UpdateTargetNone;
 }
 
-final class _UpdateTargetPayments extends UpdateTarget {
-  const _UpdateTargetPayments();
+final class UpdateTargetPayments extends UpdateTarget {
+  const UpdateTargetPayments();
 }
 
-final class _UpdateTargetVerifyPayments extends UpdateTarget {
-  const _UpdateTargetVerifyPayments();
+final class UpdateTargetVerifyPayments extends UpdateTarget {
+  const UpdateTargetVerifyPayments();
 }
 
-final class _UpdateTargetApprovalDetail extends UpdateTarget {
+final class UpdateTargetApprovalDetail extends UpdateTarget {
   final String approvalId;
-  const _UpdateTargetApprovalDetail(this.approvalId);
+  const UpdateTargetApprovalDetail(this.approvalId);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is _UpdateTargetApprovalDetail && other.approvalId == approvalId;
+      other is UpdateTargetApprovalDetail && other.approvalId == approvalId;
 
   @override
   int get hashCode => approvalId.hashCode;
 }
 
-final class _UpdateTargetReconciliation extends UpdateTarget {
-  const _UpdateTargetReconciliation();
+final class UpdateTargetReconciliation extends UpdateTarget {
+  const UpdateTargetReconciliation();
 }
 
-final class _UpdateTargetContributions extends UpdateTarget {
-  const _UpdateTargetContributions();
+final class UpdateTargetContributions extends UpdateTarget {
+  const UpdateTargetContributions();
 }
 
-final class _UpdateTargetNone extends UpdateTarget {
-  const _UpdateTargetNone();
+final class UpdateTargetNone extends UpdateTarget {
+  const UpdateTargetNone();
 }
 
 /// A single notification or bulletin update item.

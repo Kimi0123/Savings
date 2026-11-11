@@ -7,6 +7,7 @@ import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../../domain/report_entities.dart';
@@ -148,6 +149,7 @@ class RecordReconciliationController extends Notifier<bool> {
         ref.invalidate(reconciliationsProvider);
         ref.invalidate(recordedBalanceProvider);
         ref.invalidate(dashboardSummaryProvider);
+        ref.invalidate(updatesProvider);
       }
     } finally {
       if (ref.mounted) state = false;

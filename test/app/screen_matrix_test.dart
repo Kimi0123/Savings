@@ -112,7 +112,12 @@ Widget _buildTestApp({
         ),
       ),
       updatesRepositoryProvider.overrideWithValue(
-        MockUpdatesRepository(latency: Duration.zero),
+        MockUpdatesRepository(
+          latency: Duration.zero,
+          store: resolvedStore,
+          currentUser: () => user,
+          now: () => DateTime(2026, 11, 6),
+        ),
       ),
       profileRepositoryProvider.overrideWithValue(
         MockProfileRepository(

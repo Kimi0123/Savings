@@ -181,7 +181,12 @@ void main() {
           ),
         ),
         updatesRepositoryProvider.overrideWithValue(
-          MockUpdatesRepository(latency: Duration.zero, groups: store.groups),
+          MockUpdatesRepository(
+            latency: Duration.zero,
+            store: store,
+            currentUser: currentUser,
+            now: () => DateTime(2026, 11, 6),
+          ),
         ),
         paymentsRepositoryProvider.overrideWithValue(
           MockPaymentsRepository(
