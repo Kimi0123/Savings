@@ -53,7 +53,7 @@ Repository interfaces decouple UI from data sources, allowing substitution of mo
 ## Project Phases
 - Phase 1: Flutter foundation [DONE]
 - Phase 2: Main interface [DONE]
-- Phase 3: Functional mobile features (mock authentication, group management, invitations, roles, contributions, payments, verification, approvals, reports and reconciliation done; notifications in progress)
+- Phase 3: Functional mobile features (mock authentication, group management, invitations, roles, contributions, payments, verification, approvals, reports, reconciliation, notifications and updates) [DONE]
 - Phase 4: Financial logic [PLANNED]
 - Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
 - Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
@@ -97,6 +97,9 @@ Active members can view monthly balance and contribution reports, member-wise co
 
 ## Bank reconciliation (mock)
 Compares statement balances from external bank or wallet accounts against the app's verified recorded balance on a selected date. The app never alters financial records due to a mismatch. Treasurers can record new reconciliations with statement dates, balances, and optional notes; duplicate dates are rejected. The latest reconciliation status and difference appear on the Home balance card.
+
+## Updates (mock)
+The updates feed is derived dynamically per viewer from store state rather than stored statically. Events include member payment verification, rejection (with reason) and pending status, open-period contribution due reminders for unpaid/pending members, approval requests needing the member's vote, requester lifecycle updates (approved, rejected, executed, expired), bank reconciliations (matched and mismatch), and treasurer-specific queues (awaiting verification with separation-of-duties rules, approved requests awaiting execution). Read state is tracked in-memory, persists across refreshes, and feeds the bottom navigation unread badge. Push notifications are not implemented (Phase 5).
 
 ## Known Limitations
 - Authentication and persistence are mock-only; state resets on app restart.

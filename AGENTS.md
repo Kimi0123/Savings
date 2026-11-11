@@ -44,3 +44,4 @@ Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, i
 - Membership changes never alter recorded payments; removal is soft (`leftAt`). Obligation views use active members; ledger views include all entries.
 - Only the Treasurer role verifies payments (Owner alone is not enough); a treasurer cannot review their own payment while another treasurer exists; reviewed entries are final; store references as entered and normalize only for comparison.
 - Payment submissions never accept a client amount; the server derives it. Contribution periods use `MockLedgerEntry.effectivePeriodMonth`; balance history uses `occurredAt`.
+- Updates are derived from store events per viewer; never show references, ids or other members' pending amounts in Updates.
