@@ -36,7 +36,7 @@ class MockUpdatesRepository implements UpdatesRepository {
 
   /// Creates a [MockUpdatesRepository].
   MockUpdatesRepository({
-    this.latency = Duration.zero,
+    this.latency = const Duration(milliseconds: 400),
     MockGroupStore? store,
     Map<String, MockGroupData>? groups,
     this.currentUser,
