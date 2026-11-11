@@ -53,7 +53,7 @@ Repository interfaces decouple UI from data sources, allowing substitution of mo
 ## Project Phases
 - Phase 1: Flutter foundation [DONE]
 - Phase 2: Main interface [DONE]
-- Phase 3: Functional mobile features (mock authentication, group management, invitations, roles, contributions, payments, verification, approvals, notifications and reports in progress)
+- Phase 3: Functional mobile features (mock authentication, group management, invitations, roles, contributions, payments, verification, approvals, reports and reconciliation done; notifications in progress)
 - Phase 4: Financial logic [PLANNED]
 - Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
 - Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
@@ -91,6 +91,12 @@ Treasurers record interest and expenses as verified entries. Entries are never e
 
 ## Approvals (Mock)
 Requests snapshot eligible voters excluding the requester and use a strict-majority rule with early rejection. Votes are final; open requests expire after seven days and may be cancelled by their requester. Approval is not execution: only a Treasurer records the payment, using the request's fixed amount, payee and title after re-checking the balance. Each lifecycle action is audited; push notifications are not implemented.
+
+## Reports (mock)
+Active members can view monthly balance and contribution reports, member-wise contribution progress, annual savings summaries with monthly breakdown and closing-balance charts, and outflow reports for expenses and withdrawals grouped by month. All report metrics derive from verified ledger entries and active obligations; pending payments are excluded from verified balances.
+
+## Bank reconciliation (mock)
+Compares statement balances from external bank or wallet accounts against the app's verified recorded balance on a selected date. The app never alters financial records due to a mismatch. Treasurers can record new reconciliations with statement dates, balances, and optional notes; duplicate dates are rejected. The latest reconciliation status and difference appear on the Home balance card.
 
 ## Known Limitations
 - Authentication and persistence are mock-only; state resets on app restart.

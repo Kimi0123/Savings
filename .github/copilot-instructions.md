@@ -3,7 +3,7 @@
 Flutter app (Dart, Material 3, Riverpod 3 without codegen, GoRouter, fl_chart, intl, lucide_icons_flutter). A group savings RECORDKEEPING app. It is NOT a bank, wallet or payment processor. All data is local mock data; the backend comes in Phase 5. Read AGENTS.md in the repo root for the full rules.
 
 ## Workflow
-- Branch: phase-3-roles. Never use git stash, git reset --hard, git checkout . or force push. Never push.
+- Branch: the one you are told to use. Never use git stash, git reset --hard, git checkout . or force push. Never push.
 - One task at a time; inspect files before editing; no unrelated refactoring; no new dependencies.
 - Do not touch android/, ios/, macos/, windows/, linux/, web/.
 - After changes run: dart format --set-exit-if-changed . ; flutter analyze (zero issues) ; flutter test (all pass). Long tests: run per file/directory; run test/app/screen_matrix_test.dart alone.
