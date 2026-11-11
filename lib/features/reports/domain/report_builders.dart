@@ -1,6 +1,8 @@
 import '../../../shared/enums/activity_kind.dart';
 import '../../../shared/enums/payment_status.dart';
 import '../../../shared/models/money.dart';
+import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../core/mock/obligation_status.dart';
 import 'ledger_line.dart';
 import 'member_line.dart';
 import 'report_entities.dart';
@@ -46,33 +48,17 @@ List<LedgerLine> _contributionsForPeriod(
       period == _month(month);
 }).toList();
 
-PaymentStatus _statusFor({
-  required List<LedgerLine> lines,
-  required ReportMember member,
-  required DateTime month,
-  required DateTime anchorMonth,
-}) {
-  final matching = lines.where(
-    (line) =>
-        line.kind == ActivityKind.contribution &&
-        line.memberId == member.id &&
-        _month(line.periodMonth ?? line.occurredAt) == _month(month),
-  );
-  if (matching.any((line) => line.status == PaymentStatus.verified)) {
-    return PaymentStatus.verified;
-  }
-  if (matching.any(
-    (line) => line.status == PaymentStatus.pendingVerification,
-  )) {
-    return PaymentStatus.pendingVerification;
-  }
-  if (matching.any((line) => line.status == PaymentStatus.rejected)) {
-    return PaymentStatus.rejected;
-  }
-  return _month(month).isBefore(_month(anchorMonth))
-      ? PaymentStatus.overdue
-      : PaymentStatus.notSubmitted;
-}
+MockLedgerEntry _toEntry(LedgerLine line) => MockLedgerEntry(
+  id: line.id,
+  kind: line.kind,
+  title: line.title,
+  occurredAt: line.occurredAt,
+  magnitudePaisa: line.amount.paisa,
+  status: line.status,
+  memberId: line.memberId,
+  periodMonth: line.periodMonth,
+  reversesEntryId: line.reversesId,
+);
 
 bool _obligated(ReportMember member, DateTime month) {
   final end = _end(month);
@@ -101,13 +87,14 @@ MonthlyReport buildMonthlyReport({
   final obligated = members
       .where((member) => _obligated(member, normalized))
       .toList();
+  final entries = lines.map(_toEntry).toList();
   final verifiedMembers = obligated.where(
     (member) =>
-        _statusFor(
-          lines: lines,
-          member: member,
-          month: normalized,
-          anchorMonth: anchorMonth ?? normalized,
+        deriveObligationStatus(
+          entries: entries,
+          memberId: member.id,
+          periodStart: normalized,
+          anchorPeriodStart: anchorMonth ?? normalized,
         ) ==
         PaymentStatus.verified,
   );
@@ -166,6 +153,7 @@ MemberReport buildMemberReport({
   DateTime? anchorMonth,
 }) {
   final normalized = _month(month);
+  final entries = lines.map(_toEntry).toList();
   final rows = <MemberReportRow>[];
   for (final member in members.where(
     (member) => _obligated(member, normalized),
@@ -195,11 +183,11 @@ MemberReport buildMemberReport({
             expectedPerMember.paisa,
           ),
         ),
-        status: _statusFor(
-          lines: lines,
-          member: member,
-          month: normalized,
-          anchorMonth: anchorMonth ?? normalized,
+        status: deriveObligationStatus(
+          entries: entries,
+          memberId: member.id,
+          periodStart: normalized,
+          anchorPeriodStart: anchorMonth ?? normalized,
         ),
       ),
     );

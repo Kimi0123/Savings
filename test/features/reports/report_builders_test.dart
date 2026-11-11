@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
+import 'package:broke_travelers/core/mock/obligation_status.dart';
 import 'package:broke_travelers/features/reports/domain/ledger_line.dart';
 import 'package:broke_travelers/features/reports/domain/member_line.dart';
 import 'package:broke_travelers/features/reports/domain/report_builders.dart';
@@ -186,5 +188,286 @@ void main() {
     );
 
     expect(balance, Money.rupees(700));
+  });
+
+  group('report builders and deriveObligationStatus consistency', () {
+    final member = ReportMember(
+      id: 'm1',
+      name: 'Test Member',
+      joinedAt: DateTime(2026, 1, 1),
+      leftAt: null,
+    );
+    final targetMonth = DateTime(2026, 10);
+    final anchor = DateTime(2026, 11);
+
+    void verifyStatusAlignment({
+      required List<LedgerLine> lines,
+      required List<MockLedgerEntry> mockEntries,
+      required PaymentStatus expectedStatus,
+      DateTime? month,
+    }) {
+      final period = month ?? targetMonth;
+      final derived = deriveObligationStatus(
+        entries: mockEntries,
+        memberId: member.id,
+        periodStart: period,
+        anchorPeriodStart: anchor,
+      );
+      final memberReport = buildMemberReport(
+        lines: lines,
+        members: [member],
+        expectedPerMember: Money.rupees(700),
+        month: period,
+        anchorMonth: anchor,
+      );
+      final monthlyReport = buildMonthlyReport(
+        lines: lines,
+        members: [member],
+        expectedPerMember: Money.rupees(700),
+        month: period,
+        anchorMonth: anchor,
+      );
+
+      expect(derived, expectedStatus);
+      expect(memberReport.rows.single.status, expectedStatus);
+      expect(
+        monthlyReport.verifiedCount,
+        expectedStatus == PaymentStatus.verified ? 1 : 0,
+      );
+    }
+
+    test('pending only', () {
+      final lines = [
+        line(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 5),
+          memberId: member.id,
+          status: PaymentStatus.pendingVerification,
+        ),
+      ];
+      final mockEntries = [
+        MockLedgerEntry(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          title: 'Entry',
+          occurredAt: DateTime(2026, 10, 5),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.pendingVerification,
+          memberId: member.id,
+        ),
+      ];
+      verifyStatusAlignment(
+        lines: lines,
+        mockEntries: mockEntries,
+        expectedStatus: PaymentStatus.pendingVerification,
+      );
+    });
+
+    test('verified only', () {
+      final lines = [
+        line(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 5),
+          memberId: member.id,
+          status: PaymentStatus.verified,
+        ),
+      ];
+      final mockEntries = [
+        MockLedgerEntry(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          title: 'Entry',
+          occurredAt: DateTime(2026, 10, 5),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.verified,
+          memberId: member.id,
+        ),
+      ];
+      verifyStatusAlignment(
+        lines: lines,
+        mockEntries: mockEntries,
+        expectedStatus: PaymentStatus.verified,
+      );
+    });
+
+    test('pending then verified (latest submission wins)', () {
+      final lines = [
+        line(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 2),
+          memberId: member.id,
+          status: PaymentStatus.pendingVerification,
+        ),
+        line(
+          id: 'c2',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 6),
+          memberId: member.id,
+          status: PaymentStatus.verified,
+        ),
+      ];
+      final mockEntries = [
+        MockLedgerEntry(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          title: 'Entry 1',
+          occurredAt: DateTime(2026, 10, 2),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.pendingVerification,
+          memberId: member.id,
+        ),
+        MockLedgerEntry(
+          id: 'c2',
+          kind: ActivityKind.contribution,
+          title: 'Entry 2',
+          occurredAt: DateTime(2026, 10, 6),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.verified,
+          memberId: member.id,
+        ),
+      ];
+      verifyStatusAlignment(
+        lines: lines,
+        mockEntries: mockEntries,
+        expectedStatus: PaymentStatus.verified,
+      );
+    });
+
+    test('rejected then pending (latest submission determines status)', () {
+      final lines = [
+        line(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 2),
+          memberId: member.id,
+          status: PaymentStatus.rejected,
+        ),
+        line(
+          id: 'c2',
+          kind: ActivityKind.contribution,
+          rupees: 700,
+          occurredAt: DateTime(2026, 10, 7),
+          memberId: member.id,
+          status: PaymentStatus.pendingVerification,
+        ),
+      ];
+      final mockEntries = [
+        MockLedgerEntry(
+          id: 'c1',
+          kind: ActivityKind.contribution,
+          title: 'Rejected',
+          occurredAt: DateTime(2026, 10, 2),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.rejected,
+          memberId: member.id,
+        ),
+        MockLedgerEntry(
+          id: 'c2',
+          kind: ActivityKind.contribution,
+          title: 'Pending',
+          occurredAt: DateTime(2026, 10, 7),
+          magnitudePaisa: 70000,
+          status: PaymentStatus.pendingVerification,
+          memberId: member.id,
+        ),
+      ];
+      verifyStatusAlignment(
+        lines: lines,
+        mockEntries: mockEntries,
+        expectedStatus: PaymentStatus.pendingVerification,
+      );
+    });
+
+    test(
+      'multiple submissions in one period (rejected then pending then verified)',
+      () {
+        final lines = [
+          line(
+            id: 'c1',
+            kind: ActivityKind.contribution,
+            rupees: 700,
+            occurredAt: DateTime(2026, 10, 1),
+            memberId: member.id,
+            status: PaymentStatus.rejected,
+          ),
+          line(
+            id: 'c2',
+            kind: ActivityKind.contribution,
+            rupees: 700,
+            occurredAt: DateTime(2026, 10, 5),
+            memberId: member.id,
+            status: PaymentStatus.pendingVerification,
+          ),
+          line(
+            id: 'c3',
+            kind: ActivityKind.contribution,
+            rupees: 700,
+            occurredAt: DateTime(2026, 10, 8),
+            memberId: member.id,
+            status: PaymentStatus.verified,
+          ),
+        ];
+        final mockEntries = [
+          MockLedgerEntry(
+            id: 'c1',
+            kind: ActivityKind.contribution,
+            title: 'Rejected',
+            occurredAt: DateTime(2026, 10, 1),
+            magnitudePaisa: 70000,
+            status: PaymentStatus.rejected,
+            memberId: member.id,
+          ),
+          MockLedgerEntry(
+            id: 'c2',
+            kind: ActivityKind.contribution,
+            title: 'Pending',
+            occurredAt: DateTime(2026, 10, 5),
+            magnitudePaisa: 70000,
+            status: PaymentStatus.pendingVerification,
+            memberId: member.id,
+          ),
+          MockLedgerEntry(
+            id: 'c3',
+            kind: ActivityKind.contribution,
+            title: 'Verified',
+            occurredAt: DateTime(2026, 10, 8),
+            magnitudePaisa: 70000,
+            status: PaymentStatus.verified,
+            memberId: member.id,
+          ),
+        ];
+        verifyStatusAlignment(
+          lines: lines,
+          mockEntries: mockEntries,
+          expectedStatus: PaymentStatus.verified,
+        );
+      },
+    );
+
+    test('overdue (month before anchor, no entries)', () {
+      verifyStatusAlignment(
+        lines: const [],
+        mockEntries: const [],
+        expectedStatus: PaymentStatus.overdue,
+        month: DateTime(2026, 10),
+      );
+    });
+
+    test('future period (month after anchor, no entries)', () {
+      verifyStatusAlignment(
+        lines: const [],
+        mockEntries: const [],
+        expectedStatus: PaymentStatus.notSubmitted,
+        month: DateTime(2026, 12),
+      );
+    });
   });
 }
