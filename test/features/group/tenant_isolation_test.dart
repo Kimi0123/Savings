@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:broke_travelers/core/error/group_access_exception.dart';
 import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
+import 'package:broke_travelers/features/authentication/domain/entities/auth_user.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/group/data/repositories/mock_groups_repository.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
@@ -50,7 +51,14 @@ void main() {
     );
     final updates = MockUpdatesRepository(
       latency: Duration.zero,
-      groups: groups,
+      store: store,
+      currentUser: () => const AuthUser(
+        id: 'u-g2',
+        name: 'Asha',
+        email: 'asha@example.com',
+        groupId: 'g2',
+      ),
+      now: () => DateTime(2026, 11, 6),
     );
     final profile = MockProfileRepository(
       latency: Duration.zero,
@@ -89,11 +97,8 @@ void main() {
         isNull,
       );
       final g2Updates = await updates.getUpdates(groupId: 'g2');
-      expect(g2Updates.map((item) => item.id), ['u2', 'u5']);
-      expect(g2Updates.map((item) => item.title), [
-        'Contributions due 12 Nov',
-        'Welcome to Pokhara Walkers',
-      ]);
+      expect(g2Updates.map((item) => item.id), ['due-2026-11']);
+      expect(g2Updates.map((item) => item.title), ['Contributions due 12 Nov']);
       for (final update in g2Updates) {
         for (final forbidden in [
           'Hari',

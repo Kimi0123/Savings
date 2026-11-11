@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/app.dart';
+import 'package:broke_travelers/core/mock/mock_group_store.dart';
+import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:broke_travelers/features/members/data/repositories/mock_members_repository.dart';
@@ -20,20 +22,23 @@ import 'package:broke_travelers/features/transactions/presentation/providers/tra
 import '../helpers/test_app.dart';
 
 Widget _buildApp({UpdatesRepository? updatesRepo}) {
+  final store = MockGroupStore();
   return ProviderScope(
     overrides: [
       ...testAuthOverrides(),
+      mockGroupStoreProvider.overrideWithValue(store),
       dashboardRepositoryProvider.overrideWithValue(
-        MockDashboardRepository(latency: Duration.zero),
+        MockDashboardRepository(latency: Duration.zero, store: store),
       ),
       membersRepositoryProvider.overrideWithValue(
-        MockMembersRepository(latency: Duration.zero),
+        MockMembersRepository(latency: Duration.zero, store: store),
       ),
       transactionsRepositoryProvider.overrideWithValue(
-        MockTransactionsRepository(latency: Duration.zero),
+        MockTransactionsRepository(latency: Duration.zero, store: store),
       ),
       updatesRepositoryProvider.overrideWithValue(
-        updatesRepo ?? MockUpdatesRepository(latency: Duration.zero),
+        updatesRepo ??
+            MockUpdatesRepository(latency: Duration.zero, store: store),
       ),
       profileRepositoryProvider.overrideWithValue(
         MockProfileRepository(latency: Duration.zero),
@@ -95,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
     navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBar.selectedIndex, 3);
-    expect(find.text('Payment awaiting verification'), findsOneWidget);
+    expect(find.text('Payments awaiting verification'), findsOneWidget);
 
     // 6. Tap Profile tab
     await tester.tap(navDestination('Profile'));
@@ -517,7 +522,7 @@ void main() {
   );
 
   group('AppShell Updates unread badge', () {
-    testWidgets('badge shows 2 on Updates tab initially with correct Semantics', (
+    testWidgets('badge shows 4 on Updates tab initially with correct Semantics', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_buildApp());
@@ -527,7 +532,7 @@ void main() {
       // the badged icon suppresses the icon's widget children and contributes
       // only "$n unread" to the merged destination node. The NavigationBar adds
       // the destination's label text ("Updates") and the tab index. The merged
-      // node label must therefore contain "2 unread" and contain "Updates"
+      // node label must therefore contain "4 unread" and contain "Updates"
       // exactly once — confirming there is no duplication.
       final handle = tester.ensureSemantics();
       final mergedLabel = tester
@@ -538,7 +543,7 @@ void main() {
             ),
           )
           .label;
-      expect(mergedLabel, contains('2 unread'));
+      expect(mergedLabel, contains('4 unread'));
       expect(mergedLabel, contains('Tab 4 of 5'));
       // "Updates" must appear exactly once in the merged label.
       expect(
@@ -557,7 +562,7 @@ void main() {
 
       expect(
         find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == '2 unread',
+          (w) => w is Semantics && w.properties.label == '4 unread',
         ),
         findsOneWidget,
       );
@@ -579,13 +584,13 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(NavigationBar),
-          matching: find.text('2'),
+          matching: find.text('4'),
         ),
         findsNothing,
       );
       expect(
         find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == '2 unread',
+          (w) => w is Semantics && w.properties.label == '4 unread',
         ),
         findsNothing,
       );
