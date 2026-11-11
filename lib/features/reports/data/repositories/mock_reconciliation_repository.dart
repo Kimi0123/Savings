@@ -4,7 +4,7 @@ import '../../../../core/mock/ledger_math.dart';
 import '../../../../core/mock/mock_group_store.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/group_role.dart';
-import '../../../../shared/enums/payment_status.dart';
+
 import '../../../../shared/models/money.dart';
 import '../../../authentication/domain/entities/auth_user.dart';
 import '../../domain/reconciliation.dart';
@@ -50,15 +50,8 @@ class MockReconciliationRepository implements ReconciliationRepository {
     return (group: group, user: user);
   }
 
-  int _balance(MockGroupData group, DateTime date) => group.entries
-      .where(
-        (entry) =>
-            entry.status == PaymentStatus.verified &&
-            !entry.occurredAt.isAfter(
-              DateTime(date.year, date.month, date.day, 23, 59, 59, 999),
-            ),
-      )
-      .fold(0, (total, entry) => total + signedPaisa(entry));
+  int _balance(MockGroupData group, DateTime date) =>
+      verifiedBalancePaisa(group.entries, asOf: date);
 
   Reconciliation _toEntity(MockReconciliation value, MockGroupData group) {
     final member = group.roster

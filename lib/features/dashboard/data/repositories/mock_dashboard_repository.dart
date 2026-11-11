@@ -80,11 +80,7 @@ class MockDashboardRepository implements DashboardRepository {
     // -----------------------------------------------------------------------
 
     // verifiedBalance: signed cumulative sum of all verified entries.
-    var totalVerifiedPaisa = 0;
-    for (final e in ledger) {
-      if (e.status != PaymentStatus.verified) continue;
-      totalVerifiedPaisa += signedPaisa(e);
-    }
+    final totalVerifiedPaisa = verifiedBalancePaisa(ledger);
 
     // pendingAmount: sum of pending inflow magnitudes (never affects balance).
     var pendingPaisa = 0;

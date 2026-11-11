@@ -8,7 +8,7 @@ import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_method.dart';
-import '../../../../shared/enums/payment_status.dart';
+
 import '../../../../shared/models/money.dart';
 import '../../../authentication/domain/entities/auth_user.dart';
 import '../../domain/approval_exception.dart';
@@ -243,9 +243,8 @@ class MockApprovalsRepository implements ApprovalsRepository {
     if (active.length < 2) {
       throw const ApprovalException(ApprovalErrorCode.notEnoughMembers);
     }
-    final balance = authorized.group.entries
-        .where((entry) => entry.status == PaymentStatus.verified)
-        .fold(0, (total, entry) => total + signedPaisa(entry));
+    final balance = verifiedBalancePaisa(authorized.group.entries);
+
     if (amount.paisa > balance) {
       throw const ApprovalException(ApprovalErrorCode.insufficientBalance);
     }

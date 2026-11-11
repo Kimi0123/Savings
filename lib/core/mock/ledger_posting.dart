@@ -37,9 +37,8 @@ MockLedgerEntry postVerifiedEntry({
   final effect =
       (kind.isOutflow ? -magnitudePaisa : magnitudePaisa) *
       (reversesEntryId == null ? 1 : -1);
-  final balance = group.entries
-      .where((entry) => entry.status == PaymentStatus.verified)
-      .fold(0, (total, entry) => total + signedPaisa(entry));
+  final balance = verifiedBalancePaisa(group.entries);
+
   if (balance + effect < 0) {
     throw const LedgerPostingException(
       LedgerPostingErrorCode.insufficientBalance,

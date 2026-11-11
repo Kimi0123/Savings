@@ -1,6 +1,7 @@
 import '../../../shared/enums/activity_kind.dart';
 import '../../../shared/enums/payment_status.dart';
 import '../../../shared/models/money.dart';
+import '../../../../core/mock/ledger_math.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
 import '../../../../core/mock/obligation_status.dart';
 import 'ledger_line.dart';
@@ -20,14 +21,8 @@ int _sum(Iterable<LedgerLine> lines) =>
 Money balanceAsOf({
   required List<LedgerLine> lines,
   required DateTime endOfDayInclusive,
-}) => _money(
-  lines
-      .where(
-        (line) =>
-            line.isVerified && !line.occurredAt.isAfter(endOfDayInclusive),
-      )
-      .fold(0, (total, line) => total + line.signed.paisa),
-);
+}) =>
+    _money(verifiedBalancePaisa(lines.map(_toEntry), asOf: endOfDayInclusive));
 
 List<LedgerLine> _verifiedInMonth(List<LedgerLine> lines, DateTime month) {
   final start = _month(month);
