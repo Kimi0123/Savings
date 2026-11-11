@@ -171,10 +171,11 @@ class _UpdateRow extends StatelessWidget {
     final theme = Theme.of(context);
     final dateLabel = _formatDate(item.createdAt);
 
-    // Semantics label: prefix with "Unread, " when the item is not yet read.
+    // Semantics label: ("Unread, <title>, <date>")
     final semanticsLabel = isRead
-        ? '${item.kind.label}, ${item.title}, ${item.body}, $dateLabel'
-        : 'Unread, ${item.kind.label}, ${item.title}, ${item.body}, $dateLabel';
+        ? '${item.title}, $dateLabel'
+        : 'Unread, ${item.title}, $dateLabel';
+    final hasTarget = item.target is! UpdateTargetNone;
 
     return Semantics(
       label: semanticsLabel,
@@ -198,12 +199,15 @@ class _UpdateRow extends StatelessWidget {
                       ? null
                       : Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.s8),
-                          child: Container(
-                            width: AppSpacing.unreadDotSize,
-                            height: AppSpacing.unreadDotSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: theme.colorScheme.primary,
+                          child: Semantics(
+                            label: 'Unread',
+                            child: Container(
+                              width: AppSpacing.unreadDotSize,
+                              height: AppSpacing.unreadDotSize,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                           ),
                         ),
@@ -214,20 +218,18 @@ class _UpdateRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.s8,
                         children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: isRead
-                                    ? FontWeight.w400
-                                    : FontWeight.w600,
-                              ),
+                          Text(
+                            item.kind.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.s8),
                           Text(
                             dateLabel,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -235,6 +237,15 @@ class _UpdateRow extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: AppSpacing.s4),
+                      Text(
+                        item.title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: isRead
+                              ? FontWeight.w400
+                              : FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.s4),
                       Text(
@@ -246,6 +257,13 @@ class _UpdateRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (hasTarget) ...[
+                  const SizedBox(width: AppSpacing.s8),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
               ],
             ),
           ),
