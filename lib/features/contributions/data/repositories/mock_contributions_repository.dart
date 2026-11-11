@@ -4,6 +4,7 @@ import '../../../../core/mock/obligation_status.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../domain/entities/contribution_obligation.dart';
 import '../../domain/entities/contribution_period.dart';
 import '../../domain/repositories/contributions_repository.dart';
@@ -148,7 +149,7 @@ class MockContributionsRepository implements ContributionsRepository {
     final summary = ContributionPeriodSummary(
       id: _periodId(month),
       month: month,
-      dueDate: DateTime(month.year, month.month, group.dueDay),
+      dueDate: dueDateFor(month.year, month.month, group.dueDay),
       expectedTotal: expectedTotal,
       verifiedReceived: Money.paisa(verifiedPaisa),
       pendingTotal: Money.paisa(pendingPaisa),

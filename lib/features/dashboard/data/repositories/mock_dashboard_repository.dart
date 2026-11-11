@@ -6,6 +6,7 @@ import '../../../../core/mock/mock_group_store.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../domain/entities/activity_item.dart';
 import '../../domain/entities/balance_history_point.dart';
 import '../../domain/entities/dashboard_summary.dart';
@@ -137,7 +138,7 @@ class MockDashboardRepository implements DashboardRepository {
     final novOutstanding = activeMembers
         .where((m) => m.status != PaymentStatus.verified)
         .length;
-    final dueDate = DateTime(
+    final dueDate = dueDateFor(
       kMockPeriodStart.year,
       kMockPeriodStart.month,
       groupData.dueDay,
@@ -150,7 +151,7 @@ class MockDashboardRepository implements DashboardRepository {
       ),
       UpcomingDeadline(
         title: 'December contributions',
-        dueDate: DateTime(
+        dueDate: dueDateFor(
           kMockPeriodStart.year,
           kMockPeriodStart.month + 1,
           groupData.dueDay,

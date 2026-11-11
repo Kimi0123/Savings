@@ -12,6 +12,7 @@ import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../../authentication/domain/entities/auth_user.dart';
 import '../../domain/entities/update_item.dart';
 import '../../domain/repositories/updates_repository.dart';
@@ -207,7 +208,7 @@ class MockUpdatesRepository implements UpdatesRepository {
       );
 
       if (status != PaymentStatus.verified) {
-        final dueDate = DateTime(
+        final dueDate = dueDateFor(
           currentPeriod.year,
           currentPeriod.month,
           group.dueDay,
