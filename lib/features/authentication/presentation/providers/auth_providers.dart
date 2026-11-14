@@ -3,15 +3,41 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_client.dart';
+import '../../../../core/api/api_config.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
+import '../../data/auth_gateway.dart';
+import '../../data/repositories/api_auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/unimplemented_auth_gateway.dart';
 import '../../domain/auth_exception.dart';
 import '../../domain/entities/auth_state.dart';
 import '../../domain/repositories/auth_repository.dart';
 
+/// Provides the [AuthGateway] implementation.
+///
+/// Defaults to [UnimplementedAuthGateway]. Phase 5.8b will override this with
+/// a FirebaseAuthGateway via ProviderContainer.overrides or a separate provider.
+final authGatewayProvider = Provider<AuthGateway>((ref) {
+  return const UnimplementedAuthGateway();
+});
+
 /// Exposes the active [AuthRepository] instance.
+///
+/// Chooses the API-backed implementation when [apiEnabledProvider] is true;
+/// otherwise falls back to the in-memory mock. The default build (no
+/// `--dart-define=API_BASE_URL=...`) uses mocks exactly as before.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  final apiEnabled = ref.watch(apiEnabledProvider);
+  if (apiEnabled) {
+    final config = ref.watch(apiConfigProvider);
+    final gateway = ref.watch(authGatewayProvider);
+    return ApiAuthRepository(
+      gateway: gateway,
+      client: ApiClient(config: config, tokenProvider: gateway),
+    );
+  }
   return MockAuthRepository(store: ref.watch(mockGroupStoreProvider));
 });
 
