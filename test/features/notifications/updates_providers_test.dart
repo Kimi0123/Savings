@@ -18,7 +18,27 @@ void main() {
             fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
           ),
           updatesRepositoryProvider.overrideWithValue(
-            MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(
+              latency: Duration.zero,
+              updates: [
+                UpdateItem(
+                  id: 'u1',
+                  kind: UpdateKind.paymentVerification,
+                  title: 'Payment 1',
+                  body: 'Body 1',
+                  createdAt: DateTime(2026, 11, 4),
+                  isRead: false,
+                ),
+                UpdateItem(
+                  id: 'u2',
+                  kind: UpdateKind.reminder,
+                  title: 'Reminder 2',
+                  body: 'Body 2',
+                  createdAt: DateTime(2026, 11, 2),
+                  isRead: false,
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -134,7 +154,27 @@ void main() {
             fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
           ),
           updatesRepositoryProvider.overrideWithValue(
-            MockUpdatesRepository(latency: Duration.zero),
+            MockUpdatesRepository(
+              latency: Duration.zero,
+              updates: [
+                UpdateItem(
+                  id: 'u1',
+                  kind: UpdateKind.paymentVerification,
+                  title: 'Payment 1',
+                  body: 'Body 1',
+                  createdAt: DateTime(2026, 11, 4),
+                  isRead: false,
+                ),
+                UpdateItem(
+                  id: 'u2',
+                  kind: UpdateKind.reminder,
+                  title: 'Reminder 2',
+                  body: 'Body 2',
+                  createdAt: DateTime(2026, 11, 2),
+                  isRead: false,
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -159,7 +199,27 @@ void main() {
               fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
             ),
             updatesRepositoryProvider.overrideWithValue(
-              MockUpdatesRepository(latency: const Duration(milliseconds: 50)),
+              MockUpdatesRepository(
+                latency: const Duration(milliseconds: 50),
+                updates: [
+                  UpdateItem(
+                    id: 'u1',
+                    kind: UpdateKind.paymentVerification,
+                    title: 'Payment 1',
+                    body: 'Body 1',
+                    createdAt: DateTime(2026, 11, 4),
+                    isRead: false,
+                  ),
+                  UpdateItem(
+                    id: 'u2',
+                    kind: UpdateKind.reminder,
+                    title: 'Reminder 2',
+                    body: 'Body 2',
+                    createdAt: DateTime(2026, 11, 2),
+                    isRead: false,
+                  ),
+                ],
+              ),
             ),
           ],
         );

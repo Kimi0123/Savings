@@ -1,0 +1,173 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/providers/clock_provider.dart';
+import '../../../../core/providers/mock_group_store_provider.dart';
+import '../../../../core/providers/retry_policy.dart';
+import '../../../../shared/enums/activity_kind.dart';
+import '../../../../shared/enums/payment_method.dart';
+import '../../../../shared/models/money.dart';
+import '../../../authentication/domain/entities/auth_state.dart';
+import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../notifications/presentation/providers/updates_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../transactions/presentation/providers/transactions_providers.dart';
+import '../../data/repositories/mock_approvals_repository.dart';
+import '../../domain/entities/approval_request.dart';
+import '../../domain/repositories/approvals_repository.dart';
+
+final approvalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
+  final store = ref.watch(mockGroupStoreProvider);
+  final auth = ref.watch(authControllerProvider);
+  return MockApprovalsRepository(
+    store: store,
+    groups: store.groups,
+    currentUser: () => switch (auth) {
+      Authenticated(:final user) => user,
+      _ => null,
+    },
+    now: ref.watch(clockProvider),
+  );
+});
+
+final approvalsProvider = FutureProvider.autoDispose<List<ApprovalRequest>>((
+  ref,
+) async {
+  final groupId = requireGroupId(ref);
+  return ref.watch(approvalsRepositoryProvider).getApprovals(groupId: groupId);
+}, retry: noAutoRetry);
+
+final approvalProvider = FutureProvider.autoDispose
+    .family<ApprovalRequest?, String>((ref, requestId) async {
+      final groupId = requireGroupId(ref);
+      return ref
+          .watch(approvalsRepositoryProvider)
+          .getApproval(groupId: groupId, requestId: requestId);
+    }, retry: noAutoRetry);
+
+void _invalidate(Ref ref, String? requestId) {
+  ref.invalidate(approvalsProvider);
+  if (requestId != null) ref.invalidate(approvalProvider(requestId));
+  ref.invalidate(dashboardSummaryProvider);
+  ref.invalidate(transactionsProvider);
+  ref.invalidate(updatesProvider);
+  ref.invalidate(profileProvider);
+}
+
+class CreateApprovalController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<ApprovalRequest?> create({
+    required ActivityKind kind,
+    required Money amount,
+    required String title,
+    required String payee,
+    String? description,
+  }) async {
+    if (state) return null;
+    state = true;
+    try {
+      final result = await ref
+          .read(approvalsRepositoryProvider)
+          .createApproval(
+            groupId: requireGroupId(ref),
+            kind: kind,
+            amount: amount,
+            title: title,
+            payee: payee,
+            description: description,
+          );
+      if (ref.mounted) _invalidate(ref, result.id);
+      return result;
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+class VoteApprovalController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<ApprovalRequest?> vote({
+    required String requestId,
+    required ApprovalVoteChoice choice,
+  }) async {
+    if (state) return null;
+    state = true;
+    try {
+      final result = await ref
+          .read(approvalsRepositoryProvider)
+          .vote(
+            groupId: requireGroupId(ref),
+            requestId: requestId,
+            choice: choice,
+          );
+      if (ref.mounted) _invalidate(ref, requestId);
+      return result;
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+class CancelApprovalController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<ApprovalRequest?> cancel(String requestId) async {
+    if (state) return null;
+    state = true;
+    try {
+      final result = await ref
+          .read(approvalsRepositoryProvider)
+          .cancelApproval(groupId: requireGroupId(ref), requestId: requestId);
+      if (ref.mounted) _invalidate(ref, requestId);
+      return result;
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+class ExecuteApprovalController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<ApprovalRequest?> execute({
+    required String requestId,
+    PaymentMethod? method,
+  }) async {
+    if (state) return null;
+    state = true;
+    try {
+      final result = await ref
+          .read(approvalsRepositoryProvider)
+          .executeApproval(
+            groupId: requireGroupId(ref),
+            requestId: requestId,
+            method: method,
+          );
+      if (ref.mounted) _invalidate(ref, requestId);
+      return result;
+    } finally {
+      if (ref.mounted) state = false;
+    }
+  }
+}
+
+final createApprovalControllerProvider =
+    NotifierProvider<CreateApprovalController, bool>(
+      CreateApprovalController.new,
+    );
+final voteApprovalControllerProvider =
+    NotifierProvider<VoteApprovalController, bool>(VoteApprovalController.new);
+final cancelApprovalControllerProvider =
+    NotifierProvider<CancelApprovalController, bool>(
+      CancelApprovalController.new,
+    );
+final executeApprovalControllerProvider =
+    NotifierProvider<ExecuteApprovalController, bool>(
+      ExecuteApprovalController.new,
+    );

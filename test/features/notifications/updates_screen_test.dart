@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
@@ -32,11 +34,66 @@ class _FlakyUpdatesRepository implements UpdatesRepository {
     if (callCount == 1) {
       throw Exception('Network error');
     }
-    return MockUpdatesRepository(
-      latency: Duration.zero,
-    ).getUpdates(groupId: groupId);
+    return [
+      UpdateItem(
+        id: 'u-retry',
+        kind: UpdateKind.paymentVerification,
+        title: 'Payment awaiting verification',
+        body: 'Details here',
+        createdAt: DateTime(2026, 11, 4),
+        isRead: false,
+      ),
+    ];
   }
 }
+
+final _testItems = [
+  UpdateItem(
+    id: 'u-pay',
+    kind: UpdateKind.paymentVerification,
+    title: 'Payment awaiting verification',
+    body: 'Hari contribution is pending.',
+    createdAt: DateTime(2026, 11, 4),
+    isRead: false,
+    target: const UpdateTarget.verifyPayments(),
+  ),
+  UpdateItem(
+    id: 'u-rem',
+    kind: UpdateKind.reminder,
+    title: 'Contributions due 5 Nov',
+    body: 'November contributions are due on 5 Nov.',
+    createdAt: DateTime(2026, 11, 3),
+    isRead: false,
+    target: const UpdateTarget.contributions(),
+  ),
+  UpdateItem(
+    id: 'u-app',
+    kind: UpdateKind.approval,
+    title: 'Vote needed: Trail snacks',
+    body: 'Trail snacks needs your vote.',
+    createdAt: DateTime(2026, 11, 2),
+    isRead: false,
+    target: const UpdateTarget.approvalDetail('apr-99'),
+  ),
+  UpdateItem(
+    id: 'u-rec',
+    kind: UpdateKind.reconciliation,
+    title: 'Bank reconciliation matched',
+    body: 'Reconciliation for 1 Nov 2026 matched.',
+    createdAt: DateTime(2026, 11, 1),
+    isRead: true, // Seeded as read
+    target: const UpdateTarget.reconciliation(),
+  ),
+  UpdateItem(
+    id: 'u-none',
+    kind: UpdateKind.announcement,
+    title: 'Welcome to Himalayan Crew',
+    body: 'Welcome to the savings group.',
+    createdAt: DateTime(2026, 9, 1),
+    isRead: true,
+    target: const UpdateTarget.none(),
+  ),
+];
 
 Widget _buildUpdatesScreen({
   UpdatesRepository? repository,
@@ -45,24 +102,61 @@ Widget _buildUpdatesScreen({
   Size surfaceSize = const Size(390, 844),
   DateTime? pinnedClock,
 }) {
-  // Pin clock to 2026-11-06 for year-comparison date tests.
-  final clockFn = pinnedClock != null ? () => pinnedClock : DateTime.now;
+  final clockFn = pinnedClock != null
+      ? () => pinnedClock
+      : () => DateTime(2026, 11, 6);
+  final repo =
+      repository ??
+      MockUpdatesRepository(latency: Duration.zero, updates: _testItems);
+
+  final router = GoRouter(
+    initialLocation: '/updates',
+    routes: [
+      GoRoute(
+        path: '/updates',
+        builder: (context, state) => MediaQuery(
+          data: MediaQueryData(
+            size: surfaceSize,
+            textScaler: TextScaler.linear(textScaleFactor),
+          ),
+          child: const UpdatesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.contributionsPath,
+        builder: (context, state) =>
+            const Scaffold(body: Text('Contributions Destination')),
+      ),
+      GoRoute(
+        path: RouteNames.verifyPaymentsPath,
+        builder: (context, state) =>
+            const Scaffold(body: Text('Verify Payments Destination')),
+      ),
+      GoRoute(
+        path: RouteNames.reconciliationPath,
+        builder: (context, state) =>
+            const Scaffold(body: Text('Reconciliation Destination')),
+      ),
+      GoRoute(
+        path: RouteNames.approvalDetailPathPattern,
+        builder: (context, state) => Scaffold(
+          body: Text(
+            'Approval Detail Destination ${state.pathParameters['requestId']}',
+          ),
+        ),
+      ),
+    ],
+  );
+
   return ProviderScope(
     overrides: [
       ...testAuthOverrides(),
-      if (repository != null)
-        updatesRepositoryProvider.overrideWithValue(repository),
+      updatesRepositoryProvider.overrideWithValue(repo),
       clockProvider.overrideWithValue(clockFn),
     ],
-    child: MaterialApp(
+    child: MaterialApp.router(
       theme: theme ?? AppTheme.light,
-      home: MediaQuery(
-        data: MediaQueryData(
-          size: surfaceSize,
-          textScaler: TextScaler.linear(textScaleFactor),
-        ),
-        child: const UpdatesScreen(),
-      ),
+      routerConfig: router,
     ),
   );
 }
@@ -87,92 +181,74 @@ void main() {
     });
 
     testWidgets('transitions from loading to data', (tester) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
 
-      // Data shows u1 title.
+      // Data shows u-pay title.
       expect(find.text('Payment awaiting verification'), findsOneWidget);
     });
   });
 
-  group('UpdatesScreen data state', () {
-    testWidgets('shows 5 update rows', (tester) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+  group('UpdatesScreen data state and kind labels', () {
+    testWidgets('shows all update rows with kind labels', (tester) async {
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
 
-      // All 5 titles should be present.
+      // Titles
       expect(find.text('Payment awaiting verification'), findsOneWidget);
       expect(find.text('Contributions due 5 Nov'), findsOneWidget);
-      expect(find.text('Group dinner recorded'), findsOneWidget);
-      expect(find.text('Interest credited'), findsOneWidget);
+      expect(find.text('Vote needed: Trail snacks'), findsOneWidget);
+      expect(find.text('Bank reconciliation matched'), findsOneWidget);
       expect(find.text('Welcome to Himalayan Crew'), findsOneWidget);
+
+      // Kind text labels
+      expect(find.text('Payment'), findsOneWidget);
+      expect(find.text('Reminder'), findsOneWidget);
+      expect(find.text('Approval'), findsOneWidget);
+      expect(find.text('Reconciliation'), findsOneWidget);
+      expect(find.text('Announcement'), findsOneWidget);
     });
+
+    testWidgets(
+      'chevron is present for items with targets and absent for none',
+      (tester) async {
+        await tester.pumpWidget(_buildUpdatesScreen());
+        await tester.pumpAndSettle();
+
+        // 4 items have targets (pay, rem, app, rec)
+        expect(find.byIcon(Icons.chevron_right), findsNWidgets(4));
+      },
+    );
 
     testWidgets('Mark all read button visible when unread count > 0', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
       expect(find.text('Mark all read'), findsOneWidget);
     });
 
-    testWidgets('tapping a row marks it read and lowers unread count', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'tapping Mark all read reduces unread count to 0 and hides button',
+      (tester) async {
+        await tester.pumpWidget(_buildUpdatesScreen());
+        await tester.pumpAndSettle();
 
-      // u1 row is unread; tap it.
-      await tester.tap(find.text('Payment awaiting verification'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Mark all read'));
+        await tester.pumpAndSettle();
 
-      // Only u2 remains unread; button still visible.
-      expect(find.text('Mark all read'), findsOneWidget);
-    });
-
-    testWidgets('Mark all read button hides when count reaches 0', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Mark all read'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Mark all read'), findsNothing);
-    });
+        expect(find.text('Mark all read'), findsNothing);
+      },
+    );
 
     testWidgets('unread row semantics prefix with "Unread, "', (tester) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
 
-      // Find semantics node that starts with "Unread, Payment".
       final semanticsHandle = tester.getSemantics(
-        find.bySemanticsLabel(RegExp(r'^Unread, Payment')),
+        find.bySemanticsLabel(
+          RegExp(r'^Unread, Payment awaiting verification'),
+        ),
       );
       expect(semanticsHandle, isNotNull);
     });
@@ -180,41 +256,55 @@ void main() {
     testWidgets('read row semantics does NOT have "Unread, " prefix', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
 
-      // u3 (Group dinner) is seeded as read — its semantics must not contain "Unread".
+      // Bank reconciliation matched is seeded as read
       expect(
-        find.bySemanticsLabel(RegExp(r'^Unread.*Group dinner')),
+        find.bySemanticsLabel(RegExp(r'^Unread.*Bank reconciliation matched')),
         findsNothing,
       );
     });
 
-    testWidgets('read state survives pull-to-refresh', (tester) async {
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-        ),
-      );
+    testWidgets('tapping a row marks it read and navigates to target', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_buildUpdatesScreen());
       await tester.pumpAndSettle();
 
-      // Mark u1 read.
+      // Tap the approval item
+      await tester.tap(find.text('Vote needed: Trail snacks'));
+      await tester.pumpAndSettle();
+
+      // Navigated to approval detail destination!
+      expect(find.text('Approval Detail Destination apr-99'), findsOneWidget);
+    });
+
+    testWidgets('read state survives pull-to-refresh', (tester) async {
+      await tester.pumpWidget(_buildUpdatesScreen());
+      await tester.pumpAndSettle();
+
+      // Mark u-pay read by tapping it (navigates, then pop back)
       await tester.tap(find.text('Payment awaiting verification'));
       await tester.pumpAndSettle();
+      expect(find.text('Verify Payments Destination'), findsOneWidget);
 
-      // Perform pull-to-refresh.
+      // Pop back to updates screen
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).last,
+      );
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      // Perform pull-to-refresh
       await tester.drag(find.byType(ListView), const Offset(0, 300));
       await tester.pumpAndSettle();
 
-      // Count is still 1 (only u2 unread).
-      expect(find.text('Mark all read'), findsOneWidget);
-      // u1 no longer has "Unread" semantics prefix.
+      // u-pay is still read: no "Unread, " prefix for u-pay
       expect(
-        find.bySemanticsLabel(RegExp(r'^Unread.*Payment awaiting')),
+        find.bySemanticsLabel(
+          RegExp(r'^Unread, Payment awaiting verification'),
+        ),
         findsNothing,
       );
     });
@@ -230,7 +320,6 @@ void main() {
             latency: Duration.zero,
             updates: [],
           ),
-          surfaceSize: const Size(390, 844),
         ),
       );
       await tester.pumpAndSettle();
@@ -266,43 +355,30 @@ void main() {
 
   group('UpdatesScreen date formatting', () {
     testWidgets('dates in current year show d MMM format', (tester) async {
-      // Pin clock to 2026-11-06.
       final pinned = DateTime(2026, 11, 6);
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-          pinnedClock: pinned,
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen(pinnedClock: pinned));
       await tester.pumpAndSettle();
 
-      // u1 is 2026-11-04 — same year as clock → "4 Nov".
+      // u-pay is 2026-11-04 — same year as clock → "4 Nov".
       expect(find.text('4 Nov'), findsWidgets);
     });
 
     testWidgets('dates in a past year show d MMM y format', (tester) async {
-      // Pin clock to 2027-01-01 — all mock items are in 2026.
       final pinned = DateTime(2027, 1, 1);
-      await tester.pumpWidget(
-        _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
-          pinnedClock: pinned,
-        ),
-      );
+      await tester.pumpWidget(_buildUpdatesScreen(pinnedClock: pinned));
       await tester.pumpAndSettle();
 
-      // u1 is 2026-11-04 — previous year → "4 Nov 2026".
+      // In 2027, 2026 dates show with year
       expect(find.text('4 Nov 2026'), findsWidgets);
     });
   });
 
-  group('UpdatesScreen overflow', () {
+  group('UpdatesScreen overflow and scale safety', () {
     testWidgets('no overflow at 360x640 at 2.0 text scale — light theme', (
       tester,
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
           theme: AppTheme.light,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),
@@ -317,10 +393,37 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _buildUpdatesScreen(
-          repository: MockUpdatesRepository(latency: Duration.zero),
           theme: AppTheme.dark,
           textScaleFactor: 2.0,
           surfaceSize: const Size(360, 640),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no overflow at 320x568 at 2.0 text scale — light theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildUpdatesScreen(
+          theme: AppTheme.light,
+          textScaleFactor: 2.0,
+          surfaceSize: const Size(320, 568),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no overflow at 320x568 at 2.0 text scale — dark theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildUpdatesScreen(
+          theme: AppTheme.dark,
+          textScaleFactor: 2.0,
+          surfaceSize: const Size(320, 568),
         ),
       );
       await tester.pumpAndSettle();

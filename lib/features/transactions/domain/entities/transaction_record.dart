@@ -38,6 +38,15 @@ class TransactionRecord {
   /// Optional memo or additional notes regarding this transaction.
   final String? note;
 
+  /// Id of the original transaction when this record reverses it.
+  final String? reversesTransactionId;
+
+  /// Id of a transaction that reverses this record.
+  final String? reversedByTransactionId;
+
+  /// Signed amount derived by the ledger repository, when supplied.
+  final Money? signedAmountValue;
+
   /// Creates a const [TransactionRecord].
   const TransactionRecord({
     required this.id,
@@ -50,11 +59,53 @@ class TransactionRecord {
     this.memberName,
     this.paymentMethod,
     this.note,
+    this.reversesTransactionId,
+    this.reversedByTransactionId,
+    this.signedAmountValue,
   });
 
-  /// Signed representation of the monetary amount, negative for outflow kinds.
-  Money get signedAmount => kind.isOutflow ? -amount : amount;
+  /// Whether this record reverses another transaction.
+  bool get isReversal => reversesTransactionId != null;
+
+  /// Signed representation of the amount, accounting for reversals.
+  Money get signedAmount =>
+      signedAmountValue ?? (kind.isOutflow == isReversal ? amount : -amount);
 
   /// Whether this transaction is verified and contributes to the active verified balance.
   bool get countsTowardVerifiedBalance => status == PaymentStatus.verified;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransactionRecord &&
+          other.id == id &&
+          other.kind == kind &&
+          other.title == title &&
+          other.occurredAt == occurredAt &&
+          other.amount == amount &&
+          other.status == status &&
+          other.memberId == memberId &&
+          other.memberName == memberName &&
+          other.paymentMethod == paymentMethod &&
+          other.note == note &&
+          other.reversesTransactionId == reversesTransactionId &&
+          other.reversedByTransactionId == reversedByTransactionId &&
+          other.signedAmountValue == signedAmountValue;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    title,
+    occurredAt,
+    amount,
+    status,
+    memberId,
+    memberName,
+    paymentMethod,
+    note,
+    reversesTransactionId,
+    reversedByTransactionId,
+    signedAmountValue,
+  );
 }

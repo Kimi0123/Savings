@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/routes/route_names.dart';
 import '../../../../shared/widgets/app_error_state.dart';
+import '../../../approvals/presentation/providers/approvals_providers.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/contribution_progress_card.dart';
@@ -68,6 +71,9 @@ class HomeScreen extends ConsumerWidget {
               BalanceCard(
                 verifiedBalance: summary.verifiedBalance,
                 pendingAmount: summary.pendingAmount,
+                lastReconciledAt: summary.lastReconciledAt,
+                lastReconciliationDifference:
+                    summary.lastReconciliationDifference,
               ),
               const SizedBox(height: AppSpacing.s16),
               SavingsGrowthChart(points: summary.balanceHistory),
@@ -78,8 +84,58 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.s16),
               UpcomingDeadlinesCard(deadlines: summary.upcomingDeadlines),
               const SizedBox(height: AppSpacing.s16),
+              const _ApprovalsCard(),
+              const SizedBox(height: AppSpacing.s16),
               RecentActivityCard(items: summary.recentActivity),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApprovalsCard extends ConsumerWidget {
+  const _ApprovalsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final approvals = ref.watch(approvalsProvider);
+    final openCount = approvals.whenOrNull(
+      data: (requests) =>
+          requests.where((request) => request.status.name == 'open').length,
+    );
+    return Semantics(
+      button: true,
+      hint: 'opens approvals',
+      child: Card(
+        child: InkWell(
+          onTap: () => context.push(RouteNames.approvalsPath),
+          borderRadius: BorderRadius.circular(AppSpacing.s12),
+          child: Padding(
+            padding: AppSpacing.screenPadding,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Approvals',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (openCount != null)
+                        Text(
+                          openCount == 0
+                              ? 'No open requests'
+                              : '$openCount open',
+                        ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
           ),
         ),
       ),

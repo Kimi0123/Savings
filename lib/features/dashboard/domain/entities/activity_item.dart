@@ -24,6 +24,9 @@ class ActivityItem {
   /// The verification status of this entry.
   final PaymentStatus status;
 
+  /// Signed amount derived from the canonical ledger entry, when provided.
+  final Money? signedAmountValue;
+
   /// Creates a const [ActivityItem].
   const ActivityItem({
     required this.id,
@@ -32,8 +35,10 @@ class ActivityItem {
     required this.occurredAt,
     required this.amount,
     required this.status,
+    this.signedAmountValue,
   });
 
   /// Returns the amount as a signed value: negative for outflows, positive for inflows.
-  Money get signedAmount => kind.isOutflow ? -amount : amount;
+  Money get signedAmount =>
+      signedAmountValue ?? (kind.isOutflow ? -amount : amount);
 }

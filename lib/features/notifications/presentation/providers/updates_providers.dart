@@ -3,17 +3,27 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
+import '../../../authentication/domain/entities/auth_state.dart';
+import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../data/repositories/mock_updates_repository.dart';
 import '../../domain/entities/update_item.dart';
 import '../../domain/repositories/updates_repository.dart';
 
 /// Provider exposing the active [UpdatesRepository] instance.
 final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
+  final store = ref.watch(mockGroupStoreProvider);
+  final authState = ref.watch(authControllerProvider);
   return MockUpdatesRepository(
-    groups: ref.watch(mockGroupStoreProvider).groups,
+    store: store,
+    groups: store.groups,
+    currentUser: () => switch (authState) {
+      Authenticated(:final user) => user,
+      _ => null,
+    },
+    now: ref.watch(clockProvider),
   );
 });
 

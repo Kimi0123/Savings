@@ -66,6 +66,12 @@ class DashboardSummary {
   /// "to date" value when [isCurrentMonth] is true.
   final List<BalanceHistoryPoint> balanceHistory;
 
+  /// Date of the latest bank reconciliation, when one has been recorded.
+  final DateTime? lastReconciledAt;
+
+  /// Bank balance minus recorded balance for the latest reconciliation.
+  final Money? lastReconciliationDifference;
+
   /// Creates a [DashboardSummary].
   const DashboardSummary({
     required this.groupName,
@@ -79,6 +85,8 @@ class DashboardSummary {
     required this.recentActivity,
     required this.upcomingDeadlines,
     required this.balanceHistory,
+    this.lastReconciledAt,
+    this.lastReconciliationDifference,
   });
 
   /// Count of members whose contribution has been verified for this period.

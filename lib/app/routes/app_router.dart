@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/enums/activity_kind.dart';
 import '../../features/authentication/domain/entities/auth_state.dart';
 import '../../features/authentication/presentation/providers/auth_providers.dart';
 import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
@@ -9,7 +10,15 @@ import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
+import '../../features/contributions/presentation/screens/contribution_period_screen.dart';
+import '../../features/contributions/presentation/screens/contributions_screen.dart';
+import '../../features/payments/presentation/screens/my_payments_screen.dart';
+import '../../features/payments/presentation/screens/submit_payment_screen.dart';
+import '../../features/payments/presentation/screens/verify_payments_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/approvals/presentation/screens/approval_detail_screen.dart';
+import '../../features/approvals/presentation/screens/approvals_screen.dart';
+import '../../features/approvals/presentation/screens/new_approval_screen.dart';
 import '../../features/group/presentation/screens/group_details_screen.dart';
 import '../../features/group/presentation/screens/group_setup_screen.dart';
 import '../../features/group/presentation/screens/create_group_screen.dart';
@@ -20,7 +29,14 @@ import '../../features/members/presentation/screens/member_detail_screen.dart';
 import '../../features/members/presentation/screens/members_screen.dart';
 import '../../features/notifications/presentation/screens/updates_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/reports/presentation/screens/reports_screen.dart';
+import '../../features/reports/presentation/screens/monthly_report_screen.dart';
+import '../../features/reports/presentation/screens/member_report_screen.dart';
+import '../../features/reports/presentation/screens/annual_report_screen.dart';
+import '../../features/reports/presentation/screens/outflow_report_screen.dart';
+import '../../features/reports/presentation/screens/reconciliation_screen.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
+import '../../features/transactions/presentation/screens/record_transaction_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../shell/app_shell.dart';
 import 'auth_redirect.dart';
@@ -114,6 +130,61 @@ GoRouter createRouter({
                 name: RouteNames.home,
                 path: RouteNames.homePath,
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    name: RouteNames.contributions,
+                    path: 'contributions',
+                    builder: (context, state) => const ContributionsScreen(),
+                    routes: [
+                      GoRoute(
+                        name: RouteNames.verifyPayments,
+                        path: 'verify',
+                        builder: (context, state) =>
+                            const VerifyPaymentsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.myPayments,
+                        path: 'payments',
+                        builder: (context, state) => const MyPaymentsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.contributionPeriod,
+                        path: ':periodId',
+                        builder: (context, state) => ContributionPeriodScreen(
+                          periodId: state.pathParameters['periodId'] ?? '',
+                        ),
+                        routes: [
+                          GoRoute(
+                            name: RouteNames.submitPayment,
+                            path: 'pay',
+                            builder: (context, state) => SubmitPaymentScreen(
+                              periodId: state.pathParameters['periodId'] ?? '',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    name: RouteNames.approvals,
+                    path: 'approvals',
+                    builder: (context, state) => const ApprovalsScreen(),
+                    routes: [
+                      GoRoute(
+                        name: RouteNames.newApproval,
+                        path: 'new',
+                        builder: (context, state) => const NewApprovalScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.approvalDetail,
+                        path: ':requestId',
+                        builder: (context, state) => ApprovalDetailScreen(
+                          requestId: state.pathParameters['requestId'] ?? '',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -143,6 +214,12 @@ GoRouter createRouter({
                 path: RouteNames.activityPath,
                 builder: (context, state) => const ActivityScreen(),
                 routes: [
+                  GoRoute(
+                    name: RouteNames.recordTransaction,
+                    path: 'record',
+                    builder: (context, state) =>
+                        const RecordTransactionScreen(),
+                  ),
                   GoRoute(
                     name: RouteNames.activityDetail,
                     path: ':transactionId',
@@ -189,6 +266,53 @@ GoRouter createRouter({
                         path: 'settings',
                         builder: (context, state) =>
                             const GroupSettingsScreen(),
+                      ),
+                      GoRoute(
+                        name: RouteNames.reports,
+                        path: 'reports',
+                        builder: (context, state) => const ReportsScreen(),
+                        routes: [
+                          GoRoute(
+                            name: RouteNames.reportMonthly,
+                            path: 'monthly',
+                            builder: (context, state) =>
+                                const MonthlyReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportMembers,
+                            path: 'members',
+                            builder: (context, state) =>
+                                const MemberReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportAnnual,
+                            path: 'annual',
+                            builder: (context, state) =>
+                                const AnnualReportScreen(),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportExpenses,
+                            path: 'expenses',
+                            builder: (context, state) =>
+                                const OutflowReportScreen(
+                                  kind: ActivityKind.expense,
+                                ),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reportWithdrawals,
+                            path: 'withdrawals',
+                            builder: (context, state) =>
+                                const OutflowReportScreen(
+                                  kind: ActivityKind.withdrawal,
+                                ),
+                          ),
+                          GoRoute(
+                            name: RouteNames.reconciliation,
+                            path: 'reconciliation',
+                            builder: (context, state) =>
+                                const ReconciliationScreen(),
+                          ),
+                        ],
                       ),
                     ],
                   ),

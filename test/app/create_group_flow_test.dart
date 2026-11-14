@@ -8,6 +8,8 @@ import 'package:broke_travelers/core/mock/mock_group_store.dart';
 import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
 import 'package:broke_travelers/features/authentication/presentation/providers/auth_providers.dart';
+import 'package:broke_travelers/features/notifications/data/repositories/mock_updates_repository.dart';
+import 'package:broke_travelers/features/notifications/presentation/providers/updates_providers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,9 @@ void main() {
         overrides: [
           mockGroupStoreProvider.overrideWithValue(store),
           authRepositoryProvider.overrideWithValue(auth),
+          updatesRepositoryProvider.overrideWithValue(
+            MockUpdatesRepository(latency: Duration.zero, store: store),
+          ),
         ],
       );
       addTearDown(container.dispose);

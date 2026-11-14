@@ -73,6 +73,49 @@ void main() {
       },
     );
 
+    test(
+      'member history assigns catch-up entry to its explicit contribution period',
+      () async {
+        final group = kMockGroups['g1']!;
+        final groups = groupsWith(
+          entries: [
+            ...group.entries,
+            MockLedgerEntry(
+              id: 'october-catch-up',
+              kind: ActivityKind.contribution,
+              title: "Nirvan's October contribution",
+              occurredAt: DateTime(2026, 11, 8),
+              periodMonth: DateTime(2026, 10, 1),
+              magnitudePaisa: 70000,
+              status: PaymentStatus.verified,
+              memberId: 'm1',
+            ),
+          ],
+        );
+        final repository = MockMembersRepository(
+          latency: Duration.zero,
+          groups: groups,
+        );
+
+        final detail = await repository.getMemberDetail(
+          groupId: 'g1',
+          memberId: 'm1',
+        );
+
+        expect(detail, isNotNull);
+        final october = detail!.history.singleWhere(
+          (record) => record.month == DateTime(2026, 10),
+        );
+        final november = detail.history.singleWhere(
+          (record) => record.month == DateTime(2026, 11),
+        );
+        expect(october.recordedAt, DateTime(2026, 11, 8));
+        expect(october.paid, Money.rupees(700));
+        expect(november.recordedAt, DateTime(2026, 11, 1));
+        expect(november.paid, Money.rupees(700));
+      },
+    );
+
     test('derives the viewer marker from the session user id', () async {
       final roster = [
         ...kMockRoster.take(1),

@@ -83,4 +83,60 @@ void main() {
       expect(CalendarDateUtils.relativeDueLabel(-5), equals('5 days overdue'));
     });
   });
+
+  group('dueDateFor', () {
+    test(
+      'all 12 months clamp dueDay 31 to their respective last calendar day',
+      () {
+        const year = 2026;
+        final expectedDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        for (var month = 1; month <= 12; month++) {
+          final result = dueDateFor(year, month, 31);
+          expect(result.year, year);
+          expect(result.month, month);
+          expect(result.day, expectedDays[month - 1]);
+          expect(CalendarDateUtils.dueDate(year, month, 31), result);
+        }
+      },
+    );
+
+    test('leap year (2028) vs non-leap (2027) February', () {
+      // Leap year 2028: February has 29 days
+      expect(dueDateFor(2028, 2, 1), DateTime(2028, 2, 1));
+      expect(dueDateFor(2028, 2, 28), DateTime(2028, 2, 28));
+      expect(dueDateFor(2028, 2, 29), DateTime(2028, 2, 29));
+      expect(dueDateFor(2028, 2, 30), DateTime(2028, 2, 29));
+      expect(dueDateFor(2028, 2, 31), DateTime(2028, 2, 29));
+
+      // Non-leap year 2027: February has 28 days
+      expect(dueDateFor(2027, 2, 1), DateTime(2027, 2, 1));
+      expect(dueDateFor(2027, 2, 28), DateTime(2027, 2, 28));
+      expect(dueDateFor(2027, 2, 29), DateTime(2027, 2, 28));
+      expect(dueDateFor(2027, 2, 30), DateTime(2027, 2, 28));
+      expect(dueDateFor(2027, 2, 31), DateTime(2027, 2, 28));
+    });
+
+    test(
+      'dueDay variations (1, 28, 29, 30, 31) in 30-day and 31-day months',
+      () {
+        // 31-day month: January 2026
+        expect(dueDateFor(2026, 1, 1), DateTime(2026, 1, 1));
+        expect(dueDateFor(2026, 1, 28), DateTime(2026, 1, 28));
+        expect(dueDateFor(2026, 1, 29), DateTime(2026, 1, 29));
+        expect(dueDateFor(2026, 1, 30), DateTime(2026, 1, 30));
+        expect(dueDateFor(2026, 1, 31), DateTime(2026, 1, 31));
+
+        // 30-day month: April 2026
+        expect(dueDateFor(2026, 4, 1), DateTime(2026, 4, 1));
+        expect(dueDateFor(2026, 4, 28), DateTime(2026, 4, 28));
+        expect(dueDateFor(2026, 4, 29), DateTime(2026, 4, 29));
+        expect(dueDateFor(2026, 4, 30), DateTime(2026, 4, 30));
+        expect(dueDateFor(2026, 4, 31), DateTime(2026, 4, 30));
+
+        // Day below 1 clamps to 1
+        expect(dueDateFor(2026, 4, 0), DateTime(2026, 4, 1));
+        expect(dueDateFor(2026, 4, -5), DateTime(2026, 4, 1));
+      },
+    );
+  });
 }

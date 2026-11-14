@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_semantic_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -14,11 +15,16 @@ class BalanceCard extends StatelessWidget {
   /// Sum of submitted payments pending verification (excluded from balance).
   final Money pendingAmount;
 
+  final DateTime? lastReconciledAt;
+  final Money? lastReconciliationDifference;
+
   /// Creates a const [BalanceCard].
   const BalanceCard({
     super.key,
     required this.verifiedBalance,
     required this.pendingAmount,
+    this.lastReconciledAt,
+    this.lastReconciliationDifference,
   });
 
   @override
@@ -59,6 +65,11 @@ class BalanceCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              _ReconciliationCaption(
+                date: lastReconciledAt,
+                difference: lastReconciliationDifference,
               ),
               const SizedBox(height: AppSpacing.s16),
               const Divider(),
@@ -111,6 +122,48 @@ class BalanceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ReconciliationCaption extends StatelessWidget {
+  final DateTime? date;
+  final Money? difference;
+
+  const _ReconciliationCaption({required this.date, required this.difference});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = switch ((date, difference)) {
+      (null, _) => 'Not reconciled yet',
+      (final date?, final difference?) when difference.isZero =>
+        'Last reconciled ${DateFormat('d MMM y').format(date)} · matched',
+      (final date?, final difference?) =>
+        'Last reconciled ${DateFormat('d MMM y').format(date)} · difference ${difference.formatted} (${difference.isNegative ? 'bank is lower' : 'bank is higher'})',
+      _ => 'Not reconciled yet',
+    };
+    return Row(
+      children: [
+        Icon(
+          date == null
+              ? LucideIcons.circleHelp
+              : difference?.isZero == true
+              ? LucideIcons.circleCheck
+              : LucideIcons.circleAlert,
+          size: 16,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: AppSpacing.s4),
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

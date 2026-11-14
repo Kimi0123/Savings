@@ -10,12 +10,75 @@ enum UpdateKind {
   reminder('Reminder'),
 
   /// Notifications regarding member payment verification events.
-  paymentVerification('Payment');
+  paymentVerification('Payment'),
+
+  /// Notifications regarding group approvals and voting.
+  approval('Approval'),
+
+  /// Notifications regarding statement and ledger reconciliation events.
+  reconciliation('Reconciliation');
 
   /// Human-readable label for this update kind.
   final String label;
 
   const UpdateKind(this.label);
+}
+
+/// Navigation destination associated with an update item.
+sealed class UpdateTarget {
+  const UpdateTarget();
+
+  /// Navigates to member's payments view.
+  const factory UpdateTarget.payments() = UpdateTargetPayments;
+
+  /// Navigates to treasurer pending reviews view.
+  const factory UpdateTarget.verifyPayments() = UpdateTargetVerifyPayments;
+
+  /// Navigates to an approval request's detail view.
+  const factory UpdateTarget.approvalDetail(String approvalId) =
+      UpdateTargetApprovalDetail;
+
+  /// Navigates to bank reconciliation history/entry.
+  const factory UpdateTarget.reconciliation() = UpdateTargetReconciliation;
+
+  /// Navigates to group contributions view.
+  const factory UpdateTarget.contributions() = UpdateTargetContributions;
+
+  /// No interactive navigation target.
+  const factory UpdateTarget.none() = UpdateTargetNone;
+}
+
+final class UpdateTargetPayments extends UpdateTarget {
+  const UpdateTargetPayments();
+}
+
+final class UpdateTargetVerifyPayments extends UpdateTarget {
+  const UpdateTargetVerifyPayments();
+}
+
+final class UpdateTargetApprovalDetail extends UpdateTarget {
+  final String approvalId;
+  const UpdateTargetApprovalDetail(this.approvalId);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdateTargetApprovalDetail && other.approvalId == approvalId;
+
+  @override
+  int get hashCode => approvalId.hashCode;
+}
+
+final class UpdateTargetReconciliation extends UpdateTarget {
+  const UpdateTargetReconciliation();
+}
+
+final class UpdateTargetContributions extends UpdateTarget {
+  const UpdateTargetContributions();
+}
+
+final class UpdateTargetNone extends UpdateTarget {
+  const UpdateTargetNone();
 }
 
 /// A single notification or bulletin update item.
@@ -38,6 +101,9 @@ class UpdateItem {
   /// Initial or recorded read state of the update item.
   final bool isRead;
 
+  /// Optional navigation target when the user taps this item.
+  final UpdateTarget target;
+
   /// Creates a const [UpdateItem].
   const UpdateItem({
     required this.id,
@@ -46,6 +112,7 @@ class UpdateItem {
     required this.body,
     required this.createdAt,
     required this.isRead,
+    this.target = const UpdateTarget.none(),
   });
 
   /// Creates a copy of this [UpdateItem] with the given fields replaced.
@@ -56,6 +123,7 @@ class UpdateItem {
     String? body,
     DateTime? createdAt,
     bool? isRead,
+    UpdateTarget? target,
   }) {
     return UpdateItem(
       id: id ?? this.id,
@@ -64,6 +132,7 @@ class UpdateItem {
       body: body ?? this.body,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
+      target: target ?? this.target,
     );
   }
 
@@ -76,13 +145,15 @@ class UpdateItem {
         other.title == title &&
         other.body == body &&
         other.createdAt == createdAt &&
-        other.isRead == isRead;
+        other.isRead == isRead &&
+        other.target == target;
   }
 
   @override
-  int get hashCode => Object.hash(id, kind, title, body, createdAt, isRead);
+  int get hashCode =>
+      Object.hash(id, kind, title, body, createdAt, isRead, target);
 
   @override
   String toString() =>
-      'UpdateItem(id: $id, kind: $kind, title: $title, isRead: $isRead)';
+      'UpdateItem(id: $id, kind: $kind, title: $title, isRead: $isRead, target: $target)';
 }

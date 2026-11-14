@@ -5,6 +5,7 @@ import '../../shared/enums/activity_kind.dart';
 import '../../shared/enums/group_role.dart';
 import '../../shared/enums/payment_method.dart';
 import '../../shared/enums/payment_status.dart';
+import 'month_math.dart';
 
 /// A single raw ledger entry in the mock data store.
 ///
@@ -38,6 +39,15 @@ class MockLedgerEntry {
   /// Optional descriptive memo or note attached to this entry.
   final String? note;
 
+  /// Month the contribution is for; defaults to the month of [occurredAt].
+  final DateTime? periodMonth;
+
+  /// This entry is a reversal of the entry with this id.
+  final String? reversesEntryId;
+
+  /// Normalized period month, defaulting to the month the activity occurred.
+  DateTime get effectivePeriodMonth => monthStart(periodMonth ?? occurredAt);
+
   /// Creates a [MockLedgerEntry].
   const MockLedgerEntry({
     required this.id,
@@ -49,7 +59,25 @@ class MockLedgerEntry {
     this.memberId,
     this.paymentMethod,
     this.note,
+    this.periodMonth,
+    this.reversesEntryId,
   });
+
+  /// Returns a new entry with its verification [status] changed.
+  MockLedgerEntry copyWith({PaymentStatus? status, String? reversesEntryId}) =>
+      MockLedgerEntry(
+        id: id,
+        kind: kind,
+        title: title,
+        occurredAt: occurredAt,
+        magnitudePaisa: magnitudePaisa,
+        status: status ?? this.status,
+        memberId: memberId,
+        paymentMethod: paymentMethod,
+        note: note,
+        periodMonth: periodMonth,
+        reversesEntryId: reversesEntryId ?? this.reversesEntryId,
+      );
 }
 
 /// A member of the savings group in the mock data store.

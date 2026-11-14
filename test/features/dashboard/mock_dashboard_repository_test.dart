@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:broke_travelers/core/error/group_access_exception.dart';
+import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 import 'package:broke_travelers/shared/enums/activity_kind.dart';
 import 'package:broke_travelers/shared/enums/payment_status.dart';
@@ -180,6 +181,41 @@ void main() {
         expect(p.verifiedBalanceAtMonthEnd, isNot(equals(balancePlusPending)));
       }
     });
+
+    test(
+      'catch-up contribution follows its period for obligations but occurrence for balance history',
+      () async {
+        final group = kMockGroups['g1']!;
+        final entries = [
+          ...group.entries,
+          MockLedgerEntry(
+            id: 'october-catch-up',
+            kind: ActivityKind.contribution,
+            title: "Nirvan's October contribution",
+            occurredAt: DateTime(2026, 11, 8),
+            periodMonth: DateTime(2026, 10, 1),
+            magnitudePaisa: 70000,
+            status: PaymentStatus.verified,
+            memberId: 'm1',
+          ),
+        ];
+        final summary = await MockDashboardRepository(
+          latency: Duration.zero,
+          groups: groupsWith(entries: entries),
+        ).getDashboardSummary(groupId: 'g1');
+
+        expect(summary.verifiedThisPeriod, Money.rupees(2100));
+        expect(summary.verifiedBalance, Money.rupees(8000));
+        expect(
+          summary.balanceHistory[1].verifiedBalanceAtMonthEnd,
+          Money.rupees(5200),
+        );
+        expect(
+          summary.balanceHistory[2].verifiedBalanceAtMonthEnd,
+          Money.rupees(8000),
+        );
+      },
+    );
 
     group('Injected entries scenarios (real single derivation path)', () {
       test(

@@ -13,6 +13,8 @@ import '../../../../shared/widgets/activity_kind_icon.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../../../shared/widgets/app_status_chip.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../../shared/enums/group_role.dart';
 import '../../domain/entities/activity_filter.dart';
 import '../../domain/entities/transaction_record.dart';
 import '../../domain/transaction_queries.dart';
@@ -36,9 +38,27 @@ class ActivityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionsAsync = ref.watch(transactionsProvider);
     final filter = ref.watch(activityFilterProvider);
+    final profileAsync = ref.watch(profileProvider);
+    final canRecord = profileAsync.when(
+      data: (profile) => profile.roles.contains(GroupRole.treasurer),
+      loading: () => false,
+      error: (error, stack) => false,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Activity')),
+      floatingActionButton: canRecord
+          ? Semantics(
+              button: true,
+              label: 'Record transaction',
+              child: FloatingActionButton.extended(
+                onPressed: () => context.push(RouteNames.recordTransactionPath),
+                icon: const Icon(LucideIcons.plus),
+                label: const Text('Record'),
+                tooltip: 'Record transaction',
+              ),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () => _handleRefresh(ref),
         child: transactionsAsync.when(
@@ -133,6 +153,7 @@ class ActivityScreen extends ConsumerWidget {
                     ),
                   ],
                 ],
+                const SizedBox(height: AppSpacing.s64),
               ],
             );
           },
@@ -346,7 +367,18 @@ class _TransactionRow extends StatelessWidget {
     } else {
       amountStr = 'plus ${item.amount.formatted}';
     }
-    return '${item.title}, $dateStr, $amountStr, ${item.status.label.toLowerCase()}';
+    final relationship = item.isReversal
+        ? 'reversal'
+        : item.reversedByTransactionId != null
+        ? 'reversed'
+        : null;
+    return [
+      item.title,
+      dateStr,
+      amountStr,
+      item.status.label.toLowerCase(),
+      ...?relationship == null ? null : [relationship],
+    ].join(', ');
   }
 
   @override
@@ -357,9 +389,12 @@ class _TransactionRow extends StatelessWidget {
 
     final icon = activityKindIcon(item.kind);
     final dateStr = DateFormat('d MMM').format(item.occurredAt);
-    final subtitleText = item.paymentMethod != null
-        ? '$dateStr · ${item.paymentMethod!.label}'
-        : dateStr;
+    final subtitleText = [
+      if (item.isReversal) 'Reversal',
+      dateStr,
+      if (item.reversedByTransactionId != null) 'Reversed',
+      if (item.paymentMethod != null) item.paymentMethod!.label,
+    ].join(' · ');
 
     final trailingColumn = Column(
       crossAxisAlignment: isLargeText

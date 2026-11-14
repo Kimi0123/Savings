@@ -9,11 +9,16 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:broke_travelers/app/routes/route_names.dart';
 import 'package:broke_travelers/app/theme/app_theme.dart';
+import 'package:broke_travelers/features/profile/data/repositories/mock_profile_repository.dart';
+import 'package:broke_travelers/features/profile/presentation/providers/profile_providers.dart';
 import 'package:broke_travelers/features/transactions/data/repositories/mock_transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/domain/entities/transaction_record.dart';
 import 'package:broke_travelers/features/transactions/domain/repositories/transactions_repository.dart';
 import 'package:broke_travelers/features/transactions/presentation/providers/transactions_providers.dart';
 import 'package:broke_travelers/features/transactions/presentation/screens/activity_screen.dart';
+import 'package:broke_travelers/shared/enums/activity_kind.dart';
+import 'package:broke_travelers/shared/enums/payment_method.dart';
+import 'package:broke_travelers/shared/models/money.dart';
 import 'package:broke_travelers/shared/widgets/app_empty_state.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
@@ -31,6 +36,24 @@ class _CompleterTransactionsRepository implements TransactionsRepository {
     required String groupId,
     required String transactionId,
   }) async => null;
+
+  @override
+  Future<TransactionRecord> recordTransaction({
+    required String groupId,
+    required ActivityKind kind,
+    required Money amount,
+    required DateTime occurredAt,
+    required String title,
+    String? note,
+    PaymentMethod? method,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<TransactionRecord> reverseTransaction({
+    required String groupId,
+    required String transactionId,
+    required String reason,
+  }) => throw UnimplementedError();
 }
 
 class _FlakyTransactionsRepository implements TransactionsRepository {
@@ -56,6 +79,24 @@ class _FlakyTransactionsRepository implements TransactionsRepository {
   }) => MockTransactionsRepository(
     latency: Duration.zero,
   ).getTransaction(groupId: groupId, transactionId: transactionId);
+
+  @override
+  Future<TransactionRecord> recordTransaction({
+    required String groupId,
+    required ActivityKind kind,
+    required Money amount,
+    required DateTime occurredAt,
+    required String title,
+    String? note,
+    PaymentMethod? method,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<TransactionRecord> reverseTransaction({
+    required String groupId,
+    required String transactionId,
+    required String reason,
+  }) => throw UnimplementedError();
 }
 
 Widget _buildActivityScreen({
@@ -68,6 +109,9 @@ Widget _buildActivityScreen({
   return ProviderScope(
     overrides: [
       ...authOverrides ?? testAuthOverrides(),
+      profileRepositoryProvider.overrideWithValue(
+        MockProfileRepository(latency: Duration.zero),
+      ),
       if (repository != null)
         transactionsRepositoryProvider.overrideWithValue(repository),
     ],

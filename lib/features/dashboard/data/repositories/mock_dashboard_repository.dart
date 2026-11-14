@@ -1,8 +1,12 @@
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/mock/mock_ledger_data.dart';
+import '../../../../core/mock/ledger_math.dart';
+import '../../../../core/mock/obligation_status.dart';
+import '../../../../core/mock/mock_group_store.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
+import '../../../../shared/utils/calendar_date_utils.dart';
 import '../../domain/entities/activity_item.dart';
 import '../../domain/entities/balance_history_point.dart';
 import '../../domain/entities/dashboard_summary.dart';
@@ -22,14 +26,16 @@ class MockDashboardRepository implements DashboardRepository {
 
   /// In-memory group data map.
   final Map<String, MockGroupData> groups;
+  final MockGroupStore? store;
   final String? Function()? currentUserId;
 
   /// Creates a [MockDashboardRepository].
   MockDashboardRepository({
     this.latency = const Duration(milliseconds: 400),
     Map<String, MockGroupData>? groups,
+    this.store,
     String? Function()? currentUserId,
-  }) : groups = groups ?? kMockGroups,
+  }) : groups = groups ?? store?.groups ?? kMockGroups,
        currentUserId = currentUserId ?? (() => 'u-demo');
 
   @override
@@ -50,22 +56,15 @@ class MockDashboardRepository implements DashboardRepository {
 
     // -----------------------------------------------------------------------
     // 1. Member statuses for the current period — single derivation path.
-    //    For each roster member, find their most recent contribution entry
-    //    dated within the period. No entry -> notSubmitted.
+    //    Contribution status uses the shared period derivation rules.
     // -----------------------------------------------------------------------
     final activeMembers = roster.map((r) {
-      final periodEntry = ledger
-          .where(
-            (e) =>
-                e.memberId == r.id &&
-                e.kind == ActivityKind.contribution &&
-                !e.occurredAt.isBefore(kMockPeriodStart),
-          )
-          .toList();
-      periodEntry.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-      final status = periodEntry.isEmpty
-          ? PaymentStatus.notSubmitted
-          : periodEntry.first.status;
+      final status = deriveObligationStatus(
+        entries: ledger,
+        memberId: r.id,
+        periodStart: kMockPeriodStart,
+        anchorPeriodStart: kMockPeriodStart,
+      );
       final isViewer = r.userId != null && r.userId == currentUserId?.call();
       final displayName = isViewer ? '${r.name} (you)' : r.name;
       return MemberPaymentStatus(
@@ -81,15 +80,7 @@ class MockDashboardRepository implements DashboardRepository {
     // -----------------------------------------------------------------------
 
     // verifiedBalance: signed cumulative sum of all verified entries.
-    var totalVerifiedPaisa = 0;
-    for (final e in ledger) {
-      if (e.status != PaymentStatus.verified) continue;
-      if (e.kind.isOutflow) {
-        totalVerifiedPaisa -= e.magnitudePaisa;
-      } else {
-        totalVerifiedPaisa += e.magnitudePaisa;
-      }
-    }
+    final totalVerifiedPaisa = verifiedBalancePaisa(ledger);
 
     // pendingAmount: sum of pending inflow magnitudes (never affects balance).
     var pendingPaisa = 0;
@@ -106,7 +97,7 @@ class MockDashboardRepository implements DashboardRepository {
       if (e.status == PaymentStatus.verified &&
           e.kind == ActivityKind.contribution &&
           activeMemberIds.contains(e.memberId) &&
-          !e.occurredAt.isBefore(kMockPeriodStart)) {
+          e.effectivePeriodMonth == monthStart(kMockPeriodStart)) {
         verifiedThisPeriodPaisa += e.magnitudePaisa;
       }
     }
@@ -132,6 +123,7 @@ class MockDashboardRepository implements DashboardRepository {
             occurredAt: e.occurredAt,
             amount: Money.paisa(e.magnitudePaisa),
             status: e.status,
+            signedAmountValue: Money.paisa(signedPaisa(e)),
           ),
         )
         .toList();
@@ -142,7 +134,7 @@ class MockDashboardRepository implements DashboardRepository {
     final novOutstanding = activeMembers
         .where((m) => m.status != PaymentStatus.verified)
         .length;
-    final dueDate = DateTime(
+    final dueDate = dueDateFor(
       kMockPeriodStart.year,
       kMockPeriodStart.month,
       groupData.dueDay,
@@ -155,7 +147,7 @@ class MockDashboardRepository implements DashboardRepository {
       ),
       UpcomingDeadline(
         title: 'December contributions',
-        dueDate: DateTime(
+        dueDate: dueDateFor(
           kMockPeriodStart.year,
           kMockPeriodStart.month + 1,
           groupData.dueDay,
@@ -169,6 +161,9 @@ class MockDashboardRepository implements DashboardRepository {
     //    through the period month. Pending entries never contribute.
     // -----------------------------------------------------------------------
     final balanceHistory = _buildBalanceHistory(ledger);
+    final latestReconciliation = store?.reconciliations
+        .where((item) => item.groupId == groupId)
+        .lastOrNull;
 
     return DashboardSummary(
       groupName: groupData.name,
@@ -182,6 +177,10 @@ class MockDashboardRepository implements DashboardRepository {
       recentActivity: recentActivity,
       upcomingDeadlines: upcomingDeadlines,
       balanceHistory: balanceHistory,
+      lastReconciledAt: latestReconciliation?.statementDate,
+      lastReconciliationDifference: latestReconciliation == null
+          ? null
+          : Money.paisa(latestReconciliation.differencePaisa),
     );
   }
 
@@ -200,8 +199,8 @@ class MockDashboardRepository implements DashboardRepository {
     for (final e in ledger) {
       if (e.occurredAt.isBefore(earliest)) earliest = e.occurredAt;
     }
-    final startMonth = DateTime(earliest.year, earliest.month);
-    final endMonth = DateTime(kMockPeriodStart.year, kMockPeriodStart.month);
+    final startMonth = monthStart(earliest);
+    final endMonth = monthStart(kMockPeriodStart);
 
     // Build a sorted list of months from startMonth to endMonth (inclusive).
     final months = <DateTime>[];
@@ -209,13 +208,11 @@ class MockDashboardRepository implements DashboardRepository {
     while (!cursor.isAfter(endMonth)) {
       months.add(cursor);
       // Advance by one month.
-      final next = cursor.month == 12
-          ? DateTime(cursor.year + 1, 1)
-          : DateTime(cursor.year, cursor.month + 1);
-      cursor = next;
+      cursor = nextMonthStart(cursor);
     }
 
-    // Cumulative scan of verified entries sorted by date.
+    // Cumulative scan by occurredAt: balance history is a ledger timeline,
+    // not a contribution-period view.
     final verifiedSorted =
         ledger.where((e) => e.status == PaymentStatus.verified).toList()
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
@@ -225,19 +222,13 @@ class MockDashboardRepository implements DashboardRepository {
     final history = <BalanceHistoryPoint>[];
 
     for (final month in months) {
-      final nextMonth = month.month == 12
-          ? DateTime(month.year + 1, 1)
-          : DateTime(month.year, month.month + 1);
+      final nextMonth = nextMonthStart(month);
 
       // Accumulate all verified entries that fall within this month.
       while (entryIdx < verifiedSorted.length &&
           verifiedSorted[entryIdx].occurredAt.isBefore(nextMonth)) {
         final e = verifiedSorted[entryIdx];
-        if (e.kind.isOutflow) {
-          cumulativePaisa -= e.magnitudePaisa;
-        } else {
-          cumulativePaisa += e.magnitudePaisa;
-        }
+        cumulativePaisa += signedPaisa(e);
         entryIdx++;
       }
 

@@ -20,6 +20,8 @@ import 'package:broke_travelers/features/dashboard/presentation/widgets/member_p
 import 'package:broke_travelers/features/dashboard/presentation/widgets/recent_activity_card.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/savings_growth_chart.dart';
 import 'package:broke_travelers/features/dashboard/presentation/widgets/upcoming_deadlines_card.dart';
+import 'package:broke_travelers/features/approvals/data/repositories/mock_approvals_repository.dart';
+import 'package:broke_travelers/features/approvals/presentation/providers/approvals_providers.dart';
 import 'package:broke_travelers/shared/models/money.dart';
 import 'package:broke_travelers/shared/widgets/app_error_state.dart';
 
@@ -60,6 +62,9 @@ Widget _buildHomeScreen({
   return ProviderScope(
     overrides: [
       ...authOverrides ?? testAuthOverrides(),
+      approvalsRepositoryProvider.overrideWithValue(
+        MockApprovalsRepository(latency: Duration.zero),
+      ),
       if (repository != null)
         dashboardRepositoryProvider.overrideWithValue(repository),
       if (clock != null) clockProvider.overrideWithValue(clock),
