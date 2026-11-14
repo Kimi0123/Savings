@@ -25,6 +25,10 @@ void main() {
         authErrorMessage(AuthErrorCode.unknown),
         'Something went wrong. Please try again.',
       );
+      expect(
+        authErrorMessage(AuthErrorCode.emailNotVerified),
+        'Please verify your email address before joining or creating a group.',
+      );
     });
   });
 }

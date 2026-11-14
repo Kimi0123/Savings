@@ -16,5 +16,7 @@ String authErrorMessage(AuthErrorCode code) {
       return 'Network error. Check your connection and try again.';
     case AuthErrorCode.unknown:
       return 'Something went wrong. Please try again.';
+    case AuthErrorCode.emailNotVerified:
+      return 'Please verify your email address before joining or creating a group.';
   }
 }
