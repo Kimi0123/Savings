@@ -18,7 +18,8 @@ Phase 2 Complete: Full offline mock-data client interface across all five primar
 
 ## How to Run
 - Install dependencies: `flutter pub get`
-- Run application: `flutter run`
+- Run application (default offline mock mode): `flutter run`
+- Run application against API backend: `flutter run --dart-define=API_BASE_URL=https://<api-host>/v1`
 - Run test suite: `flutter test`
 - Static analysis: `flutter analyze`
 - Format check: `dart format --set-exit-if-changed .`
