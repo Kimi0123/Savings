@@ -3,14 +3,22 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../core/api/api_config.dart';
+import '../features/authentication/data/auth_gateway.dart';
 import '../features/authentication/data/firebase_auth_gateway.dart';
 import '../features/authentication/presentation/providers/auth_providers.dart';
 import 'app.dart';
 
 /// Initializes core bindings, configures error diagnostics, and starts the app.
-Future<void> bootstrap() async {
+Future<void> bootstrap({
+  ApiConfig? config,
+  Future<void> Function()? initializeFirebase,
+  AuthGateway Function()? gatewayBuilder,
+  List<Override>? containerOverrides,
+  void Function(Widget app)? runner,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Global Flutter framework error handler
@@ -33,37 +41,60 @@ Future<void> bootstrap() async {
     return true;
   };
 
-  final config = ApiConfig.fromEnvironment();
+  final effectiveConfig = config ?? ApiConfig.fromEnvironment();
+  final effectiveRunner = runner ?? runApp;
 
-  if (config.isEnabled) {
+  if (effectiveConfig.isEnabled) {
     // API mode: initialize Firebase and wire the real gateway + warm-up.
     Object? firebaseError;
     try {
-      await Firebase.initializeApp();
+      if (initializeFirebase != null) {
+        await initializeFirebase();
+      } else {
+        await Firebase.initializeApp();
+      }
     } catch (e) {
       firebaseError = e;
     }
 
     if (firebaseError != null) {
       // Firebase init failed — show a non-crashing error screen.
-      runApp(_FirebaseErrorApp(error: firebaseError));
+      effectiveRunner(_FirebaseErrorApp(error: firebaseError));
       return;
     }
 
-    final gateway = FirebaseAuthGateway(firebaseAuth: FirebaseAuth.instance);
+    final gateway = gatewayBuilder != null
+        ? gatewayBuilder()
+        : FirebaseAuthGateway(firebaseAuth: FirebaseAuth.instance);
 
-    runApp(
-      ProviderScope(
-        overrides: [authGatewayProvider.overrideWithValue(gateway)],
+    final container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(gateway),
+        ...?containerOverrides,
+      ],
+    );
+
+    // Warm-up: fire a background GET /v1/health unawaited at launch.
+    container.read(apiClientProvider).warmUp();
+
+    effectiveRunner(
+      UncontrolledProviderScope(
+        container: container,
         child: const BrokeTravelersApp(),
       ),
     );
-
-    // Warm-up: fire a background ping after the first frame.
-    // The apiClientProvider is resolved at first use; warm-up is best-effort.
   } else {
     // Mock/offline mode: no Firebase, no API client.
-    runApp(const ProviderScope(child: BrokeTravelersApp()));
+    if (containerOverrides != null && containerOverrides.isNotEmpty) {
+      effectiveRunner(
+        ProviderScope(
+          overrides: containerOverrides,
+          child: const BrokeTravelersApp(),
+        ),
+      );
+    } else {
+      effectiveRunner(const ProviderScope(child: BrokeTravelersApp()));
+    }
   }
 }
 
