@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -53,6 +55,8 @@ class _RecordTransactionScreenState
   PaymentMethod? _method;
   String? _error;
   bool _submitted = false;
+  String? _idempotencyKey;
+  bool _lastFailedNetwork = false;
 
   DateTime get _today {
     final now = ref.read(clockProvider)();
@@ -123,6 +127,9 @@ class _RecordTransactionScreenState
       _amountFocus.requestFocus();
       return;
     }
+    if (!_lastFailedNetwork || _idempotencyKey == null) {
+      _idempotencyKey = generateIdempotencyKey();
+    }
     try {
       await ref
           .read(recordTransactionControllerProvider.notifier)
@@ -133,14 +140,23 @@ class _RecordTransactionScreenState
             title: _titleController.text.trim(),
             note: _noteController.text,
             method: _kind == ActivityKind.expense ? _method : null,
+            idempotencyKey: _idempotencyKey,
           );
+      _idempotencyKey = null;
+      _lastFailedNetwork = false;
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Transaction recorded')),
       );
+    } on ApiException catch (e) {
+      _lastFailedNetwork = e.code == 'network_error';
+      setState(() {
+        _error = "We couldn't record the transaction. Please try again.";
+      });
     } on TransactionRecordingException catch (error) {
+      _lastFailedNetwork = false;
       setState(() {
         _error = switch (error.code) {
           TransactionRecordingErrorCode.insufficientBalance =>
@@ -151,14 +167,17 @@ class _RecordTransactionScreenState
         };
       });
     } on PermissionDeniedException {
+      _lastFailedNetwork = false;
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on GroupAccessException {
+      _lastFailedNetwork = false;
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on Exception {
+      _lastFailedNetwork = false;
       setState(() {
         _error = "We couldn't record the transaction. Please try again.";
       });

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../shared/enums/payment_method.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -49,6 +51,8 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
   PaymentMethod _method = PaymentMethod.esewa;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   String? _errorMessage;
+  String? _idempotencyKey;
+  bool _lastFailedNetwork = false;
 
   @override
   void dispose() {
@@ -76,6 +80,10 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
       return;
     }
 
+    if (!_lastFailedNetwork || _idempotencyKey == null) {
+      _idempotencyKey = generateIdempotencyKey();
+    }
+
     try {
       await ref
           .read(submitPaymentControllerProvider.notifier)
@@ -84,14 +92,21 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
             method: _method,
             reference: _referenceController.text,
             note: _noteController.text,
+            idempotencyKey: _idempotencyKey,
           );
+      _idempotencyKey = null;
+      _lastFailedNetwork = false;
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Payment submitted for verification')),
       );
+    } on ApiException catch (e) {
+      _lastFailedNetwork = e.code == 'network_error';
+      if (mounted) setState(() => _errorMessage = _messageFor(e));
     } catch (error) {
+      _lastFailedNetwork = false;
       if (mounted) setState(() => _errorMessage = _messageFor(error));
     }
   }

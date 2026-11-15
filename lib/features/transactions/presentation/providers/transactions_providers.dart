@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -98,6 +100,8 @@ void _invalidateTransactionReads(
 
 /// Records ledger entries while preventing duplicate in-flight requests.
 class RecordTransactionController extends Notifier<bool> {
+  String? _idempotencyKey;
+
   @override
   bool build() => false;
 
@@ -109,9 +113,12 @@ class RecordTransactionController extends Notifier<bool> {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final key =
+        idempotencyKey ?? (_idempotencyKey ??= generateIdempotencyKey());
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -123,8 +130,16 @@ class RecordTransactionController extends Notifier<bool> {
             title: title,
             note: note,
             method: method,
+            idempotencyKey: key,
           );
+      _idempotencyKey = null;
       if (ref.mounted) _invalidateTransactionReads(ref, changed: result);
+    } on ApiException catch (e) {
+      if (e.code != 'network_error') _idempotencyKey = null;
+      rethrow;
+    } catch (_) {
+      _idempotencyKey = null;
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }
@@ -139,6 +154,8 @@ final recordTransactionControllerProvider =
 
 /// Reverses ledger entries while preventing duplicate in-flight requests.
 class ReverseTransactionController extends Notifier<bool> {
+  final Map<String, String> _idempotencyKeys = {};
+
   @override
   bool build() => false;
 
@@ -146,9 +163,13 @@ class ReverseTransactionController extends Notifier<bool> {
   Future<void> reverse({
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final key =
+        idempotencyKey ??
+        _idempotencyKeys.putIfAbsent(transactionId, generateIdempotencyKey);
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -156,7 +177,9 @@ class ReverseTransactionController extends Notifier<bool> {
             groupId: requireGroupId(ref),
             transactionId: transactionId,
             reason: reason,
+            idempotencyKey: key,
           );
+      _idempotencyKeys.remove(transactionId);
       if (ref.mounted) {
         _invalidateTransactionReads(
           ref,
@@ -164,6 +187,12 @@ class ReverseTransactionController extends Notifier<bool> {
           alsoChangedId: transactionId,
         );
       }
+    } on ApiException catch (e) {
+      if (e.code != 'network_error') _idempotencyKeys.remove(transactionId);
+      rethrow;
+    } catch (_) {
+      _idempotencyKeys.remove(transactionId);
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }

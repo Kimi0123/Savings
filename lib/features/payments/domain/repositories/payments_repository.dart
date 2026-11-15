@@ -12,6 +12,7 @@ abstract interface class PaymentsRepository {
     required PaymentMethod method,
     String? reference,
     String? note,
+    String? idempotencyKey,
   });
 
   /// Returns the authenticated member's contribution submissions.
@@ -26,6 +27,7 @@ abstract interface class PaymentsRepository {
   Future<void> verifyPayment({
     required String groupId,
     required String submissionId,
+    String? idempotencyKey,
   });
 
   /// Rejects a pending contribution submission with a reason and optional note.
@@ -34,5 +36,6 @@ abstract interface class PaymentsRepository {
     required String submissionId,
     required RejectionReason reason,
     String? note,
+    String? idempotencyKey,
   });
 }
