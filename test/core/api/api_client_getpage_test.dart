@@ -10,11 +10,9 @@ import 'package:broke_travelers/core/api/api_exception.dart';
 import 'package:broke_travelers/core/api/id_token_provider.dart';
 
 class _FakeTokenProvider implements IdTokenProvider {
-  final String? _token;
-  _FakeTokenProvider([this._token = 'test-token']);
-
   @override
-  Future<String?> currentIdToken({bool forceRefresh = false}) async => _token;
+  Future<String?> currentIdToken({bool forceRefresh = false}) async =>
+      'test-token';
 }
 
 ApiClient _makeClient({required MockClient mockHttp}) {
@@ -63,7 +61,11 @@ void main() {
       final client = _makeClient(
         mockHttp: MockClient((req) async {
           return http.Response(
-            jsonEncode({'items': [], 'nextCursor': null, 'hasMore': false}),
+            jsonEncode({
+              'items': <dynamic>[],
+              'nextCursor': null,
+              'hasMore': false,
+            }),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -126,7 +128,7 @@ void main() {
         mockHttp: MockClient((req) async {
           return http.Response(
             jsonEncode({
-              'items': [],
+              'items': <dynamic>[],
               'nextCursor': null,
               'hasMore': 'not-a-bool',
             }),
@@ -150,7 +152,11 @@ void main() {
         final client = _makeClient(
           mockHttp: MockClient((req) async {
             return http.Response(
-              jsonEncode({'items': [], 'nextCursor': 12345, 'hasMore': false}),
+              jsonEncode({
+                'items': <dynamic>[],
+                'nextCursor': 12345,
+                'hasMore': false,
+              }),
               200,
               headers: {'content-type': 'application/json'},
             );

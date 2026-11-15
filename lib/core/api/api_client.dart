@@ -363,7 +363,7 @@ class ApiClient {
       );
     }
     return (
-      items: rawItems as List<dynamic>,
+      items: rawItems,
       nextCursor: nextCursor as String?,
       hasMore: hasMore,
     );
