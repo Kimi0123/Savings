@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_config.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/error/group_access_exception.dart';
@@ -87,10 +88,17 @@ class _RecordTransactionScreenState
   }
 
   Future<void> _selectDate() async {
+    // In API mode, the server rejects occurredAt older than 366 days *with
+    // time of day* (src/domain/transaction-validators.ts). Since we serialize
+    // occurredAt as NPT 00:00, today-366 is below the cutoff after midnight
+    // NPT; use today-365 in API mode to stay within the window.
+    // In mock mode there is no server-side window; keep today-366 exactly.
+    final apiEnabled = ref.read(apiEnabledProvider);
+    final firstDate = _today.subtract(Duration(days: apiEnabled ? 365 : 366));
     final selected = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: _today.subtract(const Duration(days: 366)),
+      firstDate: firstDate,
       lastDate: _today,
       helpText: 'Select transaction date',
     );

@@ -47,12 +47,22 @@ DateTime parseUtcInstant(String raw) {
   return parsed.toUtc();
 }
 
-/// Serializes a local date from a date picker into a UTC midnight ISO-8601 instant
-/// (e.g. `'2026-11-15T00:00:00.000Z'`), independent of the host device's local timezone.
+/// Serializes a local date from a date picker into the UTC instant that
+/// corresponds to Nepal Standard Time (NPT, UTC+05:45) 00:00 on that
+/// calendar date, independent of the host device's local timezone.
+///
+/// NPT midnight = UTC previous calendar day at 18:15.
+/// For example, NPT 2026-11-15 00:00 = UTC 2026-11-14T18:15:00.000Z.
+///
+/// The server (src/domain/transaction-validators.ts) validates occurredAt
+/// against the NPT wall clock. Sending the NPT start of day avoids a
+/// mismatch where a date-picker value for "today" is rejected as a future
+/// instant because UTC midnight of that date is 05:45 NPT, not 00:00 NPT.
 String serializeOccurredAt(DateTime localDate) {
+  // NPT 00:00 on (y,m,d) is UTC (y,m,d) 00:00 minus 5h45m.
   return DateTime.utc(
     localDate.year,
     localDate.month,
     localDate.day,
-  ).toIso8601String();
+  ).subtract(const Duration(hours: 5, minutes: 45)).toIso8601String();
 }
