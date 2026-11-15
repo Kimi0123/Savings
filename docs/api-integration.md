@@ -1,6 +1,6 @@
 # API Integration Guide
 
-This document describes how to run Broke Travelers against the backend REST API, the deferred Firebase steps for Phase 5.8b, and the classification of API error codes.
+This document describes how to run Broke Travelers against the backend REST API, the Firebase Auth setup completed in Phase 5.8b, and the classification of API error codes.
 
 ---
 
@@ -11,13 +11,18 @@ By default, Broke Travelers runs completely offline with in-memory mock reposito
 To connect to a deployed backend API instance (e.g. staging on Render):
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://<api-host>/v1
+flutter run \
+  --dart-define=API_BASE_URL=https://<api-host>/v1 \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>.apps.googleusercontent.com
 ```
 
 ### Configuration Resolution
 - `ApiConfig.fromEnvironment()` inspects `--dart-define=API_BASE_URL`.
 - If unset or empty: `apiEnabledProvider` is `false`, and the app defaults to `MockAuthRepository` and `MockProfileRepository`.
 - If provided: `apiEnabledProvider` is `true`, stripping any trailing slashes and ensuring the `/v1` base path.
+
+### Mock default guarantee
+Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. Firebase is never imported or initialized. All 1,200+ tests pass without any native plugin or Firebase setup.
 
 ### Multi-Group Handling
 - The backend orders groups by `joinedAt ASC`.
@@ -30,22 +35,48 @@ flutter run --dart-define=API_BASE_URL=https://<api-host>/v1
 
 ---
 
-## 2. Deferred Phase 5.8b Steps (Firebase Identity Gateway)
+## 2. Firebase Setup (Phase 5.8b — Completed)
 
-In Phase 5.8a, identity abstraction is established via `AuthGateway` (`lib/features/authentication/data/auth_gateway.dart`).
+### Android Prerequisites
 
-The placeholder `UnimplementedAuthGateway` (`lib/features/authentication/data/repositories/unimplemented_auth_gateway.dart`) is wired by default when `apiEnabledProvider` is `true`.
+1. **Create a Firebase project** at https://console.firebase.google.com and add an Android app with package `com.example.broke_travelers`.
+2. Download `google-services.json` and place it at `android/app/google-services.json`.
+   - This file is listed in `.gitignore` and `android/.gitignore` — **never commit it**.
+3. Enable **Email/Password** and **Google** sign-in providers in Firebase Console → Authentication → Sign-in method.
+4. From the Google Cloud Console OAuth client associated with your Firebase project, copy the **Web application client ID** (not the Android client ID). Pass it as `--dart-define=GOOGLE_SERVER_CLIENT_ID=<client-id>`.
 
-Phase 5.8b will implement:
-1. **Firebase Core & Auth Packages**: Add `firebase_core` and `firebase_auth` dependencies.
-2. **Platform Configuration**: Configure `google-services.json` (Android) and `GoogleService-Info.plist` (iOS).
-3. **FirebaseAuthGateway**: Concrete implementation of `AuthGateway` wrapping `FirebaseAuth.instance`:
-   - `signInWithEmail`: signs into Firebase Auth, maps FirebaseAuthException codes to `AuthErrorCode`.
-   - `registerWithEmail`: creates Firebase user, updates display name, sends verification email.
-   - `currentIdToken({bool forceRefresh})`: retrieves token with `getIdToken(forceRefresh)`.
-   - `currentIdentity()`: returns `GatewayIdentity` (uid, displayName, email).
-   - `signOut()`: signs out of Firebase Auth.
-4. **Provider Override**: Override `authGatewayProvider` with `FirebaseAuthGateway` in `main.dart` when running with Firebase.
+### What Was Done in 5.8b
+
+| File | Purpose |
+|---|---|
+| `lib/features/authentication/data/firebase_auth_gateway.dart` | `FirebaseAuthGateway` — concrete `AuthGateway` + `IdTokenProvider` |
+| `lib/app/bootstrap.dart` | Firebase init; `authGatewayProvider` override; fallback error screen |
+| `lib/core/api/api_client.dart` | Added `close()` for resource cleanup |
+| `lib/features/authentication/presentation/providers/auth_providers.dart` | `apiClientProvider` (shared, disposed); `signInWithGoogle()` on `AuthController` |
+| `lib/features/profile/presentation/providers/profile_providers.dart` | `apiProfileRepositoryProvider` using shared `apiClientProvider` |
+| `lib/features/authentication/presentation/screens/login_screen.dart` | "Continue with Google" button when `apiEnabledProvider` is true |
+| `android/settings.gradle.kts`, `android/app/build.gradle.kts` | Google Services Gradle plugin v4.4.2 |
+| `.gitignore`, `android/.gitignore` | `google-services.json` and `.kotlin/` ignored |
+
+### Key Design Decisions
+
+- **No `FirebaseOptions` / `firebase_options.dart`**: The gateway uses native JSON init (`google-services.json`) — no Dart-generated options file is needed.
+- **`GOOGLE_SERVER_CLIENT_ID`** is required for the Google Sign-In ID token to be accepted by the backend. If missing, `signInWithGoogle()` throws `AuthException(AuthErrorCode.unknown)` immediately (no network call made).
+- **User cancel** (`GoogleSignInExceptionCode.canceled`) maps to `AuthErrorCode.cancelled`. The login screen handles `cancelled` silently — no error banner is shown.
+- **Shared `ApiClient`**: `apiClientProvider` creates one `http.Client` instance shared across auth and profile repositories. It is disposed when the provider scope is removed.
+- **Error fallback screen**: If `Firebase.initializeApp()` throws (e.g. malformed `google-services.json`), `bootstrap()` renders a minimal `_FirebaseErrorApp` widget instead of crashing.
+
+### Manual Test Checklist (Android only)
+
+1. Build in mock mode (no `--dart-define`) — confirm all tests pass and app starts without Firebase errors.
+2. Build with `--dart-define=API_BASE_URL=... --dart-define=GOOGLE_SERVER_CLIENT_ID=...`:
+   - Launch on Android emulator/device with `google-services.json` present.
+   - Confirm the "Continue with Google" button appears on the login screen.
+   - Tap "Continue with Google" → Google account picker appears → sign in succeeds → user lands on home.
+   - Tap "Sign in" with email/password credentials → sign in succeeds.
+   - Pull-to-refresh profile screen → profile loads from API.
+3. Remove `google-services.json` → confirm fallback error screen appears on API builds.
+4. Dismiss Google sign-in picker (press back) → confirm no error banner appears (cancelled is silent).
 
 ---
 
