@@ -28,6 +28,9 @@ Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. 
 - The backend orders groups by `joinedAt ASC`.
 - Per contract section 1.2, the Flutter app uses `groups[0]` as the primary group until a full group switcher interface is introduced in Phase 6.
 
+### Known limitations
+groups, members, invitations, contributions, payments, approvals, reports and updates still use mock repositories in API mode, so creating a group in API mode does not reach the server until 5.8c.
+
 ### Idempotency Keys
 - Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, financial posts) require an `Idempotency-Key` header.
 - The app generates UUIDv4 keys via `generateIdempotencyKey()` in `lib/core/api/idempotency_key.dart`.
