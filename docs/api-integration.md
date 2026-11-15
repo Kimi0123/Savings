@@ -29,7 +29,7 @@ Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. 
 - Per contract section 1.2, the Flutter app uses `groups[0]` as the primary group until a full group switcher interface is introduced in Phase 6.
 
 ### Known limitations
-groups, members, invitations, contributions, payments, approvals, reports and updates still use mock repositories in API mode, so creating a group in API mode does not reach the server until 5.8c.
+Contributions, payments, approvals, reports, reconciliations, and updates still use mock repositories in API mode (Phase 5.8d / Phase 6). Groups, members, invitations, authentication, and user profile are fully API-backed when `apiEnabledProvider` is true.
 
 ### Idempotency Keys
 - Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, financial posts) require an `Idempotency-Key` header.
@@ -83,7 +83,52 @@ groups, members, invitations, contributions, payments, approvals, reports and up
 
 ---
 
-## 3. Error Code Mapping & UNMAPPED Codes
+## 3. Groups, Invitations and Members (Phase 5.8c — Completed)
+
+In Phase 5.8c, the three core group/social repositories (`GroupsRepository`, `InvitationsRepository`, and `MembersRepository`) were connected to the backend REST API with strict DTO parsing and exact error mapping.
+
+### Implemented Repositories & Providers
+
+| Interface | API Implementation | Direct Provider | Switching Provider |
+|---|---|---|---|
+| `GroupsRepository` | `ApiGroupsRepository` | `apiGroupsRepositoryProvider` | `groupsRepositoryProvider` |
+| `InvitationsRepository` | `ApiInvitationsRepository` | `apiInvitationsRepositoryProvider` | `invitationsRepositoryProvider` |
+| `MembersRepository` | `ApiMembersRepository` | `apiMembersRepositoryProvider` | `membersRepositoryProvider` |
+
+When `apiEnabledProvider` is false (default build), the switching providers return `MockGroupsRepository`, `MockInvitationsRepository`, and `MockMembersRepository`.
+
+### Exact API Shapes vs Contract Documentation
+
+During implementation, real API behavior from `broke_travelers_api` was audited and enforced strictly:
+
+1. **Top-Level JSON Arrays**:
+   - `GET /v1/groups/:groupId/invitations` returns a top-level array `[...]` (not `{ "invitations": [...] }`).
+   - `GET /v1/groups/:groupId/members` returns a top-level array `[...]` (not `{ "members": [...] }`).
+   - Handled via `ApiClient.getList()`, which strictly validates the response is a JSON list. `ApiClient.get()` strictly validates JSON objects and rejects lists.
+2. **Invitation Creation & Deletion**:
+   - `POST /v1/groups/:groupId/invitations` returns the invitation object directly at the root `{ id, code, status, expiresAt, createdAt }` (requires `Idempotency-Key`).
+   - `DELETE /v1/groups/:groupId/invitations/:invitationId` returns `204 No Content` with an empty body.
+   - `Invitation.groupId` is populated directly from the repository method argument, never parsed from server JSON.
+3. **Invitation Acceptance**:
+   - `POST /v1/invitations/accept` returns `{ "group": GroupResponse, "membershipId": string }` (requires `Idempotency-Key`). The client strictly extracts `group` and ignores `membershipId`.
+4. **Member History & Nepal Standard Time (UTC+05:45)**:
+   - In `GET /v1/groups/:groupId/members/:memberId`, each history item's `month` is a full UTC instant (e.g. `2026-10-31T18:15:00.000Z`).
+   - Nepal Standard Time is fixed at UTC+05:45 with no Daylight Saving Time. The parser adds 5h45m to the parsed UTC instant, extracts the Nepal calendar year and month, and constructs `DateTime(year, month, 1)`.
+   - This ensures timezone independence: `2026-10-31T18:15:00.000Z` resolves to November 2026 regardless of the device's local timezone.
+5. **Member Not Found vs Group Not Found**:
+   - `GET /v1/groups/:groupId/members/:memberId` returning `404` with code `member_not_found` returns `null` from `getMemberDetail()`.
+   - `404` with code `group_not_found` throws `GroupAccessException`.
+6. **Member Removal**:
+   - `DELETE /v1/groups/:groupId/members/:memberId` returns `204 No Content` with an empty body.
+   - Domain errors `cannot_remove_owner`, `member_has_pending_payments`, and `cannot_remove_last_treasurer` map to `MemberRemovalBlockedException` with corresponding `MemberRemovalBlockReason`.
+7. **Idempotency Keys**:
+   - `CreateGroupScreen`, `JoinGroupScreen`, and `InvitationsScreen` generate a UUIDv4 idempotency key per form attempt and reuse it upon retrying network errors.
+8. **Session Refresh**:
+   - Successful `createGroup` and `acceptInvitation` actions invoke `authControllerProvider.notifier.refreshUser()` to refresh `AuthUser.groupId` in session state.
+
+---
+
+## 4. Error Code Mapping & UNMAPPED Codes
 
 API error envelopes adhere to `{ "error": { "code": string, "message": string, "requestId": string } }`.
 Transport errors, timeouts, and parse failures are normalized into `ApiException`.
