@@ -447,6 +447,30 @@ void main() {
         throwsA(isA<PermissionDeniedException>()),
       );
     });
+
+    test(
+      'cannot_remove_last_treasurer maps to MemberRemovalBlockedException(lastTreasurer)',
+      () async {
+        final repo = _makeApiRepoError(
+          'cannot_remove_last_treasurer',
+          status: 409,
+        );
+        expect(
+          () => repo.setTreasurerRole(
+            groupId: 'g1',
+            memberId: 'm2',
+            isTreasurer: false,
+          ),
+          throwsA(
+            isA<MemberRemovalBlockedException>().having(
+              (e) => e.reason,
+              'reason',
+              MemberRemovalBlockReason.lastTreasurer,
+            ),
+          ),
+        );
+      },
+    );
   });
 
   group('ApiMembersRepository — removeMember', () {
