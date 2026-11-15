@@ -143,6 +143,88 @@ void main() {
     );
 
     test(
+      'RecordTransactionController generates new key if input changes after network error',
+      () async {
+        final repo = _RecordingTransactionsRepo();
+        final container = ProviderContainer(
+          overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
+            transactionsRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(
+          recordTransactionControllerProvider.notifier,
+        );
+
+        // 1. Initial attempt fails with network error
+        repo.failRecordWithNetwork = true;
+        await expectLater(
+          controller.record(
+            kind: ActivityKind.expense,
+            amount: const Money.paisa(25000),
+            occurredAt: DateTime(2026, 11, 15),
+            title: 'Office stationery',
+          ),
+          throwsA(isA<ApiException>()),
+        );
+        final key1 = repo.recordKeys.first;
+
+        // 2. Retry with changed amount -> must generate new key
+        await controller.record(
+          kind: ActivityKind.expense,
+          amount: const Money.paisa(35000),
+          occurredAt: DateTime(2026, 11, 15),
+          title: 'Office stationery',
+        );
+        final key2 = repo.recordKeys.last;
+        expect(key2, isNot(equals(key1)));
+      },
+    );
+
+    test(
+      'ReverseTransactionController generates new key if reason changes after network error',
+      () async {
+        final repo = _RecordingTransactionsRepo();
+        final container = ProviderContainer(
+          overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
+            transactionsRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(
+          reverseTransactionControllerProvider.notifier,
+        );
+
+        // 1. Initial attempt fails with network error
+        repo.failReverseWithNetwork = true;
+        await expectLater(
+          controller.reverse(
+            transactionId: 'ledger:tx-1',
+            reason: 'Wrong amount',
+          ),
+          throwsA(isA<ApiException>()),
+        );
+        final key1 = repo.reverseKeys.first;
+
+        // 2. Retry with changed reason -> must generate new key
+        await controller.reverse(
+          transactionId: 'ledger:tx-1',
+          reason: 'Duplicate entry',
+        );
+        final key2 = repo.reverseKeys.last;
+        expect(key2, isNot(equals(key1)));
+      },
+    );
+
+    test(
       'ReverseTransactionController generates fresh key, reuses on network retry, discards on success',
       () async {
         final repo = _RecordingTransactionsRepo();

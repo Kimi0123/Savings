@@ -56,8 +56,7 @@ class _RecordTransactionScreenState
   PaymentMethod? _method;
   String? _error;
   bool _submitted = false;
-  String? _idempotencyKey;
-  bool _lastFailedNetwork = false;
+  final _idempotencySlot = IdempotencySlot();
 
   DateTime get _today {
     final now = ref.read(clockProvider)();
@@ -135,9 +134,10 @@ class _RecordTransactionScreenState
       _amountFocus.requestFocus();
       return;
     }
-    if (!_lastFailedNetwork || _idempotencyKey == null) {
-      _idempotencyKey = generateIdempotencyKey();
-    }
+    final method = _kind == ActivityKind.expense ? _method : null;
+    final fingerprint =
+        '${_kind.name}|${amount.paisa}|${_date.year}-${_date.month}-${_date.day}|${_titleController.text.trim()}|${_noteController.text.trim()}|${method?.name ?? ''}';
+    final key = _idempotencySlot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(recordTransactionControllerProvider.notifier)
@@ -147,11 +147,10 @@ class _RecordTransactionScreenState
             occurredAt: _date,
             title: _titleController.text.trim(),
             note: _noteController.text,
-            method: _kind == ActivityKind.expense ? _method : null,
-            idempotencyKey: _idempotencyKey,
+            method: method,
+            idempotencyKey: key,
           );
-      _idempotencyKey = null;
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
@@ -159,14 +158,18 @@ class _RecordTransactionScreenState
         const SnackBar(content: Text('Transaction recorded')),
       );
     } on ApiException catch (e) {
-      _lastFailedNetwork = e.code == 'network_error';
+      if (e.code == 'network_error') {
+        _idempotencySlot.onNetworkError();
+      } else {
+        _idempotencySlot.reset();
+      }
       setState(() {
         _error = e.code == 'idempotency_conflict'
             ? e.message
             : "We couldn't record the transaction. Please try again.";
       });
     } on TransactionRecordingException catch (error) {
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       setState(() {
         _error = switch (error.code) {
           TransactionRecordingErrorCode.insufficientBalance =>
@@ -177,17 +180,17 @@ class _RecordTransactionScreenState
         };
       });
     } on PermissionDeniedException {
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on GroupAccessException {
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on Exception {
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       setState(() {
         _error = "We couldn't record the transaction. Please try again.";
       });

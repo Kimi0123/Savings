@@ -112,7 +112,7 @@ void _invalidateTransactionReads(
 
 /// Records ledger entries while preventing duplicate in-flight requests.
 class RecordTransactionController extends Notifier<bool> {
-  String? _idempotencyKey;
+  final _slot = IdempotencySlot();
 
   @override
   bool build() => false;
@@ -129,8 +129,9 @@ class RecordTransactionController extends Notifier<bool> {
   }) async {
     if (state) return;
     state = true;
-    final key =
-        idempotencyKey ?? (_idempotencyKey ??= generateIdempotencyKey());
+    final fingerprint =
+        '${kind.name}|${amount.paisa}|${occurredAt.year}-${occurredAt.month}-${occurredAt.day}|${title.trim()}|${note?.trim() ?? ''}|${method?.name ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -144,13 +145,17 @@ class RecordTransactionController extends Notifier<bool> {
             method: method,
             idempotencyKey: key,
           );
-      _idempotencyKey = null;
+      _slot.reset();
       if (ref.mounted) _invalidateTransactionReads(ref, changed: result);
     } on ApiException catch (e) {
-      if (e.code != 'network_error') _idempotencyKey = null;
+      if (e.code == 'network_error') {
+        _slot.onNetworkError();
+      } else {
+        _slot.reset();
+      }
       rethrow;
     } catch (_) {
-      _idempotencyKey = null;
+      _slot.reset();
       rethrow;
     } finally {
       if (ref.mounted) state = false;
@@ -166,7 +171,7 @@ final recordTransactionControllerProvider =
 
 /// Reverses ledger entries while preventing duplicate in-flight requests.
 class ReverseTransactionController extends Notifier<bool> {
-  final Map<String, String> _idempotencyKeys = {};
+  final _slots = IdempotencySlotMap();
 
   @override
   bool build() => false;
@@ -179,9 +184,9 @@ class ReverseTransactionController extends Notifier<bool> {
   }) async {
     if (state) return;
     state = true;
+    final fingerprint = reason.trim();
     final key =
-        idempotencyKey ??
-        _idempotencyKeys.putIfAbsent(transactionId, generateIdempotencyKey);
+        idempotencyKey ?? _slots.getOrCreateKey(transactionId, fingerprint);
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -191,7 +196,7 @@ class ReverseTransactionController extends Notifier<bool> {
             reason: reason,
             idempotencyKey: key,
           );
-      _idempotencyKeys.remove(transactionId);
+      _slots.reset(transactionId);
       if (ref.mounted) {
         _invalidateTransactionReads(
           ref,
@@ -200,10 +205,14 @@ class ReverseTransactionController extends Notifier<bool> {
         );
       }
     } on ApiException catch (e) {
-      if (e.code != 'network_error') _idempotencyKeys.remove(transactionId);
+      if (e.code == 'network_error') {
+        _slots.onNetworkError(transactionId);
+      } else {
+        _slots.reset(transactionId);
+      }
       rethrow;
     } catch (_) {
-      _idempotencyKeys.remove(transactionId);
+      _slots.reset(transactionId);
       rethrow;
     } finally {
       if (ref.mounted) state = false;

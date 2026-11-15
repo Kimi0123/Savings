@@ -51,8 +51,7 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
   PaymentMethod _method = PaymentMethod.esewa;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   String? _errorMessage;
-  String? _idempotencyKey;
-  bool _lastFailedNetwork = false;
+  final _idempotencySlot = IdempotencySlot();
 
   @override
   void dispose() {
@@ -80,9 +79,9 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
       return;
     }
 
-    if (!_lastFailedNetwork || _idempotencyKey == null) {
-      _idempotencyKey = generateIdempotencyKey();
-    }
+    final fingerprint =
+        '${widget.periodId}|${_method.name}|${_referenceController.text.trim()}|${_noteController.text.trim()}';
+    final key = _idempotencySlot.getOrCreateKey(fingerprint);
 
     try {
       await ref
@@ -92,10 +91,9 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
             method: _method,
             reference: _referenceController.text,
             note: _noteController.text,
-            idempotencyKey: _idempotencyKey,
+            idempotencyKey: key,
           );
-      _idempotencyKey = null;
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
@@ -103,10 +101,14 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
         const SnackBar(content: Text('Payment submitted for verification')),
       );
     } on ApiException catch (e) {
-      _lastFailedNetwork = e.code == 'network_error';
+      if (e.code == 'network_error') {
+        _idempotencySlot.onNetworkError();
+      } else {
+        _idempotencySlot.reset();
+      }
       if (mounted) setState(() => _errorMessage = _messageFor(e));
     } catch (error) {
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       if (mounted) setState(() => _errorMessage = _messageFor(error));
     }
   }

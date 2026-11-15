@@ -64,7 +64,7 @@ final pendingReviewsProvider =
 
 /// Records payment submissions while preventing duplicate in-flight requests.
 class SubmitPaymentController extends Notifier<bool> {
-  String? _idempotencyKey;
+  final _slot = IdempotencySlot();
 
   @override
   bool build() => false;
@@ -79,8 +79,9 @@ class SubmitPaymentController extends Notifier<bool> {
   }) async {
     if (state) return;
     state = true;
-    final key =
-        idempotencyKey ?? (_idempotencyKey ??= generateIdempotencyKey());
+    final fingerprint =
+        '$periodId|${method.name}|${reference?.trim() ?? ''}|${note?.trim() ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(paymentsRepositoryProvider)
@@ -92,7 +93,7 @@ class SubmitPaymentController extends Notifier<bool> {
             note: note,
             idempotencyKey: key,
           );
-      _idempotencyKey = null;
+      _slot.reset();
       ref.invalidate(contributionPeriodsProvider);
       ref.invalidate(contributionPeriodProvider);
       ref.invalidate(dashboardSummaryProvider);
@@ -101,10 +102,14 @@ class SubmitPaymentController extends Notifier<bool> {
       ref.invalidate(updatesProvider);
       ref.invalidate(myPaymentsProvider);
     } on ApiException catch (e) {
-      if (e.code != 'network_error') _idempotencyKey = null;
+      if (e.code == 'network_error') {
+        _slot.onNetworkError();
+      } else {
+        _slot.reset();
+      }
       rethrow;
     } catch (_) {
-      _idempotencyKey = null;
+      _slot.reset();
       rethrow;
     } finally {
       if (ref.mounted) state = false;
@@ -120,8 +125,8 @@ final submitPaymentControllerProvider =
 
 /// Verifies or rejects payments while preventing duplicate in-flight reviews.
 class ReviewPaymentController extends Notifier<bool> {
-  final Map<String, String> _verifyKeys = {};
-  final Map<String, String> _rejectKeys = {};
+  final _verifySlots = IdempotencySlotMap();
+  final _rejectSlots = IdempotencySlotMap();
 
   @override
   bool build() => false;
@@ -131,6 +136,7 @@ class ReviewPaymentController extends Notifier<bool> {
     operation, {
     VoidCallback? onSuccess,
     VoidCallback? onNonNetworkError,
+    VoidCallback? onNetworkError,
   }) async {
     if (state) return;
     state = true;
@@ -149,7 +155,11 @@ class ReviewPaymentController extends Notifier<bool> {
       ref.invalidate(updatesProvider);
       ref.invalidate(profileProvider);
     } on ApiException catch (e) {
-      if (e.code != 'network_error') onNonNetworkError?.call();
+      if (e.code == 'network_error') {
+        onNetworkError?.call();
+      } else {
+        onNonNetworkError?.call();
+      }
       rethrow;
     } catch (_) {
       onNonNetworkError?.call();
@@ -163,15 +173,16 @@ class ReviewPaymentController extends Notifier<bool> {
   Future<void> verify(String submissionId, {String? idempotencyKey}) {
     final key =
         idempotencyKey ??
-        _verifyKeys.putIfAbsent(submissionId, generateIdempotencyKey);
+        _verifySlots.getOrCreateKey(submissionId, submissionId);
     return _review(
       (repository, groupId) => repository.verifyPayment(
         groupId: groupId,
         submissionId: submissionId,
         idempotencyKey: key,
       ),
-      onSuccess: () => _verifyKeys.remove(submissionId),
-      onNonNetworkError: () => _verifyKeys.remove(submissionId),
+      onSuccess: () => _verifySlots.reset(submissionId),
+      onNonNetworkError: () => _verifySlots.reset(submissionId),
+      onNetworkError: () => _verifySlots.onNetworkError(submissionId),
     );
   }
 
@@ -182,9 +193,10 @@ class ReviewPaymentController extends Notifier<bool> {
     String? note, {
     String? idempotencyKey,
   }) {
+    final fingerprint = '${reason.name}|${note?.trim() ?? ''}';
     final key =
         idempotencyKey ??
-        _rejectKeys.putIfAbsent(submissionId, generateIdempotencyKey);
+        _rejectSlots.getOrCreateKey(submissionId, fingerprint);
     return _review(
       (repository, groupId) => repository.rejectPayment(
         groupId: groupId,
@@ -193,8 +205,9 @@ class ReviewPaymentController extends Notifier<bool> {
         note: note,
         idempotencyKey: key,
       ),
-      onSuccess: () => _rejectKeys.remove(submissionId),
-      onNonNetworkError: () => _rejectKeys.remove(submissionId),
+      onSuccess: () => _rejectSlots.reset(submissionId),
+      onNonNetworkError: () => _rejectSlots.reset(submissionId),
+      onNetworkError: () => _rejectSlots.onNetworkError(submissionId),
     );
   }
 }

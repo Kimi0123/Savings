@@ -247,5 +247,87 @@ void main() {
         expect(freshKey, isNot(equals(firstKey)));
       },
     );
+
+    test(
+      'SubmitPaymentController generates new key if input changes after network error',
+      () async {
+        final repo = _RecordingPaymentsRepo();
+        final container = ProviderContainer(
+          overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
+            paymentsRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(
+          submitPaymentControllerProvider.notifier,
+        );
+
+        // 1. Initial attempt fails with network error
+        repo.failSubmitWithNetwork = true;
+        await expectLater(
+          controller.submit(
+            periodId: '2026-11',
+            method: PaymentMethod.esewa,
+            reference: 'REF-1111',
+          ),
+          throwsA(isA<ApiException>()),
+        );
+        final key1 = repo.submitKeys.first;
+
+        // 2. Retry with changed reference -> new key
+        await controller.submit(
+          periodId: '2026-11',
+          method: PaymentMethod.esewa,
+          reference: 'REF-2222',
+        );
+        final key2 = repo.submitKeys.last;
+        expect(key2, isNot(equals(key1)));
+      },
+    );
+
+    test(
+      'ReviewPaymentController reject generates new key if reason changes after network error',
+      () async {
+        final repo = _RecordingPaymentsRepo();
+        final container = ProviderContainer(
+          overrides: [
+            ...testAuthOverrides(
+              fixedState: const AuthState.authenticated(kDefaultTestAuthUser),
+            ),
+            paymentsRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(
+          reviewPaymentControllerProvider.notifier,
+        );
+
+        // 1. Initial attempt fails with network error
+        repo.failRejectWithNetwork = true;
+        await expectLater(
+          controller.reject(
+            'sub-1',
+            RejectionReason.notReceived,
+            'Not received',
+          ),
+          throwsA(isA<ApiException>()),
+        );
+        final key1 = repo.rejectKeys.first;
+
+        // 2. Retry with changed reason -> new key
+        await controller.reject(
+          'sub-1',
+          RejectionReason.wrongAmount,
+          'Not received',
+        );
+        final key2 = repo.rejectKeys.last;
+        expect(key2, isNot(equals(key1)));
+      },
+    );
   });
 }

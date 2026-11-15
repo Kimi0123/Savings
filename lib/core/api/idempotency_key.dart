@@ -3,6 +3,8 @@ library;
 
 import 'dart:math';
 
+export 'idempotency_tracker.dart';
+
 /// Generates a UUIDv4 string using [Random.secure].
 ///
 /// Format: `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`
