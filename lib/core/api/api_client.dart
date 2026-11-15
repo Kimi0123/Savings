@@ -92,6 +92,20 @@ class ApiClient {
     );
   }
 
+  /// Performs a GET request expecting a paginated JSON object:
+  /// `{ items: [...], nextCursor: string | null, hasMore: bool }`.
+  Future<({List<dynamic> items, String? nextCursor, bool hasMore})> getPage(
+    String path, {
+    Map<String, String>? queryParameters,
+  }) async {
+    return _execute(
+      (headers) =>
+          http.Request('GET', _uri(path, queryParameters))
+            ..headers.addAll(headers),
+      parseSuccess: _parsePageResponse,
+    );
+  }
+
   /// Performs a POST request to [path] with [body] JSON-encoded.
   Future<Map<String, dynamic>> post(
     String path, {
@@ -312,6 +326,46 @@ class ApiClient {
       code: 'invalid_response',
       message: 'Received an unexpected response from the server.',
       httpStatus: statusCode,
+    );
+  }
+
+  static ({List<dynamic> items, String? nextCursor, bool hasMore})
+  _parsePageResponse(Object? parsed, int statusCode) {
+    if (parsed is! Map<String, dynamic>) {
+      throw ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+        httpStatus: statusCode,
+      );
+    }
+    final rawItems = parsed['items'];
+    if (rawItems is! List) {
+      throw ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+        httpStatus: statusCode,
+      );
+    }
+    final nextCursor = parsed['nextCursor'];
+    if (nextCursor != null && nextCursor is! String) {
+      throw ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+        httpStatus: statusCode,
+      );
+    }
+    final hasMore = parsed['hasMore'];
+    if (hasMore is! bool) {
+      throw ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+        httpStatus: statusCode,
+      );
+    }
+    return (
+      items: rawItems as List<dynamic>,
+      nextCursor: nextCursor as String?,
+      hasMore: hasMore,
     );
   }
 

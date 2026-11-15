@@ -4,6 +4,7 @@ library;
 import '../../../../core/api/api_client.dart';
 import '../../../../core/api/api_error_mapper.dart';
 import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/npt_instant.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
@@ -209,18 +210,7 @@ class ApiMembersRepository implements MembersRepository {
 
   /// Parses an API instant into Nepal Standard Time (UTC+05:45) and returns
   /// the 1st of that calendar month in the local DateTime convention.
-  static DateTime _parseHistoryMonth(String raw) {
-    final parsed = DateTime.tryParse(raw);
-    if (parsed == null) {
-      throw const ApiException(
-        code: 'invalid_response',
-        message: 'Received an unexpected response from the server.',
-      );
-    }
-    final utc = parsed.toUtc();
-    final npt = utc.add(const Duration(hours: 5, minutes: 45));
-    return DateTime(npt.year, npt.month, 1);
-  }
+  static DateTime _parseHistoryMonth(String raw) => parseNptMonthInstant(raw);
 
   static GroupRole _parseGroupRole(String role) {
     return switch (role) {
