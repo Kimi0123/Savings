@@ -61,12 +61,14 @@ class _RecordingPaymentsRepository implements PaymentsRepository {
     required PaymentMethod method,
     String? reference,
     String? note,
+    String? idempotencyKey,
   }) => delegate.submitPayment(
     groupId: groupId,
     periodId: periodId,
     method: method,
     reference: reference,
     note: note,
+    idempotencyKey: idempotencyKey,
   );
 
   @override
@@ -85,11 +87,16 @@ class _RecordingPaymentsRepository implements PaymentsRepository {
   Future<void> verifyPayment({
     required String groupId,
     required String submissionId,
+    String? idempotencyKey,
   }) async {
     verifyCalls++;
     await verifyGate?.future;
     if (verifyError != null) throw verifyError!;
-    await delegate.verifyPayment(groupId: groupId, submissionId: submissionId);
+    await delegate.verifyPayment(
+      groupId: groupId,
+      submissionId: submissionId,
+      idempotencyKey: idempotencyKey,
+    );
   }
 
   @override
@@ -98,6 +105,7 @@ class _RecordingPaymentsRepository implements PaymentsRepository {
     required String submissionId,
     required RejectionReason reason,
     String? note,
+    String? idempotencyKey,
   }) async {
     rejectCalls++;
     await delegate.rejectPayment(
@@ -105,6 +113,7 @@ class _RecordingPaymentsRepository implements PaymentsRepository {
       submissionId: submissionId,
       reason: reason,
       note: note,
+      idempotencyKey: idempotencyKey,
     );
   }
 }

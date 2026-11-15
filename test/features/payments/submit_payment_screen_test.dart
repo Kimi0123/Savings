@@ -62,6 +62,7 @@ class _PaymentStub implements PaymentsRepository {
     required PaymentMethod method,
     String? reference,
     String? note,
+    String? idempotencyKey,
   }) async {
     submitCalls++;
     await gate?.future;
@@ -87,6 +88,7 @@ class _PaymentStub implements PaymentsRepository {
   Future<void> verifyPayment({
     required String groupId,
     required String submissionId,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 
   @override
@@ -95,6 +97,7 @@ class _PaymentStub implements PaymentsRepository {
     required String submissionId,
     required RejectionReason reason,
     String? note,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 
