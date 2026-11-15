@@ -66,7 +66,7 @@ class ApiClient {
 
   // ── Public request methods ────────────────────────────────────────────────
 
-  /// Performs a GET request to [path] relative to the base URL.
+  /// Performs a GET request to [path] relative to the base URL expecting a JSON object.
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, String>? queryParameters,
@@ -75,6 +75,20 @@ class ApiClient {
       (headers) =>
           http.Request('GET', _uri(path, queryParameters))
             ..headers.addAll(headers),
+      parseSuccess: _parseMapResponse,
+    );
+  }
+
+  /// Performs a GET request to [path] relative to the base URL expecting a JSON array.
+  Future<List<dynamic>> getList(
+    String path, {
+    Map<String, String>? queryParameters,
+  }) async {
+    return _execute(
+      (headers) =>
+          http.Request('GET', _uri(path, queryParameters))
+            ..headers.addAll(headers),
+      parseSuccess: _parseListResponse,
     );
   }
 
@@ -92,7 +106,7 @@ class ApiClient {
         request.headers['Idempotency-Key'] = idempotencyKey;
       }
       return request;
-    });
+    }, parseSuccess: _parseMapResponse);
   }
 
   /// Performs a PATCH request to [path] with [body] JSON-encoded.
@@ -109,7 +123,7 @@ class ApiClient {
         request.headers['Idempotency-Key'] = idempotencyKey;
       }
       return request;
-    });
+    }, parseSuccess: _parseMapResponse);
   }
 
   /// Performs a DELETE request to [path].
@@ -124,7 +138,7 @@ class ApiClient {
         request.headers['Idempotency-Key'] = idempotencyKey;
       }
       return request;
-    });
+    }, parseSuccess: _parseMapResponse);
   }
 
   // ── Internals ─────────────────────────────────────────────────────────────
@@ -153,27 +167,29 @@ class ApiClient {
 
   /// Executes [buildRequest] with the current token; on 401 retries once
   /// with a refreshed token.
-  Future<Map<String, dynamic>> _execute(
-    http.Request Function(Map<String, String> headers) buildRequest,
-  ) async {
+  Future<T> _execute<T>(
+    http.Request Function(Map<String, String> headers) buildRequest, {
+    required T Function(Object? parsed, int statusCode) parseSuccess,
+  }) async {
     final token = await _getToken(forceRefresh: false);
     try {
-      return await _send(buildRequest, token);
+      return await _send(buildRequest, token, parseSuccess: parseSuccess);
     } on ApiException catch (e) {
       if (e.code == 'unauthenticated' && e.httpStatus == 401) {
         // Retry once with a forced token refresh.
         final refreshed = await _getToken(forceRefresh: true);
-        return _send(buildRequest, refreshed);
+        return _send(buildRequest, refreshed, parseSuccess: parseSuccess);
       }
       rethrow;
     }
   }
 
   /// Sends a single request and parses the response.
-  Future<Map<String, dynamic>> _send(
+  Future<T> _send<T>(
     http.Request Function(Map<String, String> headers) buildRequest,
-    String? token,
-  ) async {
+    String? token, {
+    required T Function(Object? parsed, int statusCode) parseSuccess,
+  }) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -215,15 +231,21 @@ class ApiClient {
       );
     }
 
-    return _parseResponse(streamed.statusCode, streamed.headers, body);
+    return _parseResponse(
+      streamed.statusCode,
+      streamed.headers,
+      body,
+      parseSuccess: parseSuccess,
+    );
   }
 
-  /// Parses a raw HTTP response into a data map, or throws [ApiException].
-  Map<String, dynamic> _parseResponse(
+  /// Parses a raw HTTP response into a data object, or throws [ApiException].
+  T _parseResponse<T>(
     int statusCode,
     Map<String, String> headers,
-    String body,
-  ) {
+    String body, {
+    required T Function(Object? parsed, int statusCode) parseSuccess,
+  }) {
     // Parse body as JSON regardless of status code.
     Object? parsed;
     try {
@@ -238,13 +260,7 @@ class ApiClient {
     }
 
     if (statusCode >= 200 && statusCode < 300) {
-      if (parsed is Map<String, dynamic>) return parsed;
-      if (parsed == null) return const {};
-      throw ApiException(
-        code: 'invalid_response',
-        message: 'Received an unexpected response from the server.',
-        httpStatus: statusCode,
-      );
+      return parseSuccess(parsed, statusCode);
     }
 
     // Error response — extract envelope fields.
@@ -273,6 +289,29 @@ class ApiClient {
       httpStatus: statusCode,
       requestId: requestId,
       retryAfterSeconds: retryAfterSeconds,
+    );
+  }
+
+  static Map<String, dynamic> _parseMapResponse(
+    Object? parsed,
+    int statusCode,
+  ) {
+    if (parsed is Map<String, dynamic>) return parsed;
+    if (parsed == null) return const {};
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Received an unexpected response from the server.',
+      httpStatus: statusCode,
+    );
+  }
+
+  static List<dynamic> _parseListResponse(Object? parsed, int statusCode) {
+    if (parsed is List) return parsed;
+    if (parsed == null) return const [];
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Received an unexpected response from the server.',
+      httpStatus: statusCode,
     );
   }
 
