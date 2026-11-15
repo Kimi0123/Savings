@@ -9,7 +9,10 @@ import '../core/api/api_config.dart';
 import '../features/authentication/data/auth_gateway.dart';
 import '../features/authentication/data/firebase_auth_gateway.dart';
 import '../features/authentication/presentation/providers/auth_providers.dart';
+import '../shared/widgets/app_primary_button.dart';
 import 'app.dart';
+import 'theme/app_spacing.dart';
+import 'theme/app_theme.dart';
 
 /// Initializes core bindings, configures error diagnostics, and starts the app.
 Future<void> bootstrap({
@@ -58,8 +61,14 @@ Future<void> bootstrap({
     }
 
     if (firebaseError != null) {
-      // Firebase init failed — show a non-crashing error screen.
-      effectiveRunner(_FirebaseErrorApp(error: firebaseError));
+      // Firebase init failed — show a themed error screen with in-place retry.
+      effectiveRunner(
+        FirebaseErrorApp(
+          initializeFirebase: initializeFirebase,
+          gatewayBuilder: gatewayBuilder,
+          containerOverrides: containerOverrides,
+        ),
+      );
       return;
     }
 
@@ -98,48 +107,171 @@ Future<void> bootstrap({
   }
 }
 
-/// Minimal error screen shown when Firebase initialization fails.
+/// Themed error application shown when Firebase initialization fails.
 ///
-/// Allows the user to see a human-readable error without crashing. No
-/// credentials, tokens, or internal paths are displayed.
-class _FirebaseErrorApp extends StatelessWidget {
-  final Object error;
+/// Follows AGENTS.md UI guidelines: Material 3 themed with [AppTheme],
+/// colors derived strictly from [Theme.of(context)], dimensions from [AppSpacing],
+/// tap target >= 48dp, and friendly static message without raw error text.
+///
+/// Retries initialization in place without recursion that stacks [runApp] calls.
+class FirebaseErrorApp extends StatefulWidget {
+  final Future<void> Function()? initializeFirebase;
+  final AuthGateway Function()? gatewayBuilder;
+  final List<Override>? containerOverrides;
+  final WidgetBuilder? appBuilder;
+  final ThemeMode themeMode;
 
-  const _FirebaseErrorApp({required this.error});
+  const FirebaseErrorApp({
+    super.key,
+    this.initializeFirebase,
+    this.gatewayBuilder,
+    this.containerOverrides,
+    this.appBuilder,
+    this.themeMode = ThemeMode.system,
+  });
+
+  @override
+  State<FirebaseErrorApp> createState() => FirebaseErrorAppState();
+}
+
+class FirebaseErrorAppState extends State<FirebaseErrorApp> {
+  bool _isRetrying = false;
+  bool _isSuccess = false;
+  ProviderContainer? _container;
+
+  @override
+  void dispose() {
+    _container?.dispose();
+    super.dispose();
+  }
+
+  /// Retries initialization in place.
+  Future<void> retry() async {
+    if (_isRetrying) return;
+    setState(() {
+      _isRetrying = true;
+    });
+
+    try {
+      if (widget.initializeFirebase != null) {
+        await widget.initializeFirebase!();
+      } else {
+        await Firebase.initializeApp();
+      }
+
+      // Success
+      if (widget.appBuilder != null) {
+        if (mounted) {
+          setState(() {
+            _isRetrying = false;
+            _isSuccess = true;
+          });
+        }
+        return;
+      }
+
+      final gateway = widget.gatewayBuilder != null
+          ? widget.gatewayBuilder!()
+          : FirebaseAuthGateway(firebaseAuth: FirebaseAuth.instance);
+
+      final container = ProviderContainer(
+        overrides: [
+          authGatewayProvider.overrideWithValue(gateway),
+          ...?widget.containerOverrides,
+        ],
+      );
+
+      container.read(apiClientProvider).warmUp();
+
+      if (mounted) {
+        setState(() {
+          _isRetrying = false;
+          _isSuccess = true;
+          _container = container;
+        });
+      }
+    } catch (_) {
+      // Retry failed again: stay on error screen with message and retry button.
+      // Do NOT fall back to mocks.
+      if (mounted) {
+        setState(() {
+          _isRetrying = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isSuccess) {
+      if (widget.appBuilder != null) {
+        return widget.appBuilder!(context);
+      }
+      if (_container != null) {
+        return UncontrolledProviderScope(
+          container: _container!,
+          child: const BrokeTravelersApp(),
+        );
+      }
+    }
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: widget.themeMode,
       home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-                const SizedBox(height: 16),
-                const Text(
-                  'Setup required',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: AppSpacing.screenPadding,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSpacing.authContentMaxWidth,
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'The app could not connect to its services. '
-                  'Please ensure firebase configuration is complete and try again.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: () {
-                    // Best-effort retry by re-running bootstrap.
-                    bootstrap();
+                child: Builder(
+                  builder: (context) {
+                    final theme = Theme.of(context);
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: AppSpacing.s48,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(height: AppSpacing.s16),
+                        Text(
+                          'Configuration Error',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: AppSpacing.s8),
+                        Text(
+                          'The app is not configured correctly. Please reinstall or contact support.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: AppSpacing.s24),
+                        SizedBox(
+                          height: AppSpacing.minTapTarget,
+                          child: AppPrimaryButton(
+                            label: 'Retry',
+                            isLoading: _isRetrying,
+                            onPressed: _isRetrying ? null : retry,
+                          ),
+                        ),
+                      ],
+                    );
                   },
-                  child: const Text('Retry'),
                 ),
-              ],
+              ),
             ),
           ),
         ),
