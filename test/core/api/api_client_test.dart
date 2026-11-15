@@ -450,6 +450,64 @@ void main() {
       final result = await client.delete('/test');
       expect(result, isEmpty);
     });
+
+    test('get() rejects JSON array with invalid_response', () async {
+      final client = _makeClient(
+        mockHttp: MockClient(
+          (_) async => http.Response(
+            jsonEncode([
+              {'id': '1'},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      expect(
+        () => client.get('/test'),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('getList() rejects JSON object with invalid_response', () async {
+      final client = _makeClient(
+        mockHttp: MockClient((_) async => _jsonResponse({'data': 'value'})),
+      );
+      expect(
+        () => client.getList('/test'),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('getList() returns parsed list on 200', () async {
+      final client = _makeClient(
+        mockHttp: MockClient(
+          (_) async => http.Response(
+            jsonEncode([
+              {'id': 'item-1'},
+              {'id': 'item-2'},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      final result = await client.getList('/test');
+      expect(result.length, equals(2));
+      expect((result[0] as Map)['id'], equals('item-1'));
+    });
+
+    test('getList() returns empty list for 204 no content', () async {
+      final client = _makeClient(
+        mockHttp: MockClient((_) async => http.Response('', 204)),
+      );
+      final result = await client.getList('/test');
+      expect(result, isEmpty);
+    });
   });
 
   // ── ApiConfig.forTest ─────────────────────────────────────────────────────
