@@ -127,6 +127,9 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
           'Check the payment details and try again.',
       };
     }
+    if (error is ApiException && error.code == 'idempotency_conflict') {
+      return error.message;
+    }
     return _submitError;
   }
 

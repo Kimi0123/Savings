@@ -22,11 +22,10 @@ import 'api_exception.dart';
 /// - `member_has_pending_payments`   → [MemberRemovalBlockedException(pendingPayments)]
 /// - `cannot_remove_last_treasurer`  → [MemberRemovalBlockedException(lastTreasurer)]
 /// - `insufficient_balance`          → [LedgerPostingException(insufficientBalance)]
-/// - `idempotency_conflict`          → [LedgerPostingException(insufficientBalance)]
-///   (closest existing code; conflict is surfaced as a posting failure)
 /// - `report_range_invalid`          → [ReportRangeException]
 ///
 /// UNMAPPED codes (handled as [ApiException] by the UI layer):
+/// - `idempotency_conflict`          — surfaces with message "This request was already submitted. Go back and try again."
 /// - `member_not_found`              — handled per screen
 /// - `unauthenticated`               — handled by [ApiAuthRepository]
 /// - `user_not_provisioned`          — handled by [ApiAuthRepository]
@@ -96,9 +95,6 @@ class ApiErrorMapper {
         MemberRemovalBlockReason.lastTreasurer,
       ),
       'insufficient_balance' => const LedgerPostingException(
-        LedgerPostingErrorCode.insufficientBalance,
-      ),
-      'idempotency_conflict' => const LedgerPostingException(
         LedgerPostingErrorCode.insufficientBalance,
       ),
       'report_range_invalid' => const ReportRangeException(),

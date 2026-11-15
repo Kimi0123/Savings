@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
@@ -156,6 +157,14 @@ class _ReviewCard extends ConsumerWidget {
     } on PaymentReviewException catch (error) {
       if (!context.mounted) return;
       _showMessage(context, _reviewError(error.code));
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      _showMessage(
+        context,
+        e.code == 'idempotency_conflict'
+            ? e.message
+            : "We couldn't update this payment. Please try again.",
+      );
     } on PermissionDeniedException {
       if (!context.mounted) return;
       _showMessage(context, _accessError);

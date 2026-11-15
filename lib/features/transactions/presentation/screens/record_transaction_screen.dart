@@ -161,7 +161,9 @@ class _RecordTransactionScreenState
     } on ApiException catch (e) {
       _lastFailedNetwork = e.code == 'network_error';
       setState(() {
-        _error = "We couldn't record the transaction. Please try again.";
+        _error = e.code == 'idempotency_conflict'
+            ? e.message
+            : "We couldn't record the transaction. Please try again.";
       });
     } on TransactionRecordingException catch (error) {
       _lastFailedNetwork = false;

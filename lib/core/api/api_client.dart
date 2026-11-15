@@ -395,7 +395,7 @@ class ApiClient {
       'insufficient_balance' =>
         'Insufficient verified balance to record transaction.',
       'idempotency_conflict' =>
-        'Conflicting request payload for this idempotency key.',
+        'This request was already submitted. Go back and try again.',
       'idempotency_key_required' =>
         'Idempotency-Key header is required for this operation.',
       'invalid_idempotency_key' =>

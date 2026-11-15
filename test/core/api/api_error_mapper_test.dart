@@ -98,16 +98,6 @@ void main() {
       },
     );
 
-    test(
-      'idempotency_conflict → LedgerPostingException(insufficientBalance)',
-      () {
-        final ex = ApiErrorMapper.map(
-          _apiEx('idempotency_conflict', httpStatus: 409),
-        );
-        expect(ex, isA<LedgerPostingException>());
-      },
-    );
-
     test('report_range_invalid → ReportRangeException', () {
       expect(
         ApiErrorMapper.map(_apiEx('report_range_invalid', httpStatus: 400)),
@@ -118,6 +108,7 @@ void main() {
     // ── Unmapped codes — returned as ApiException unchanged ──────────────────
 
     final unmappedCodes = [
+      'idempotency_conflict',
       'member_not_found',
       'unauthenticated',
       'user_not_provisioned',

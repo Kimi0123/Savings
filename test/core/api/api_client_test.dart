@@ -619,6 +619,28 @@ void main() {
       });
     }
 
+    test(
+      'idempotency_conflict produces exact user-visible conflict message',
+      () async {
+        final client = _makeClient(
+          mockHttp: MockClient(
+            (_) async => _errorResponse('idempotency_conflict', status: 409),
+          ),
+        );
+        try {
+          await client.get('/test');
+          fail('expected ApiException');
+        } on ApiException catch (e) {
+          expect(
+            e.message,
+            equals(
+              'This request was already submitted. Go back and try again.',
+            ),
+          );
+        }
+      },
+    );
+
     test('unknown code produces a non-empty fallback message', () async {
       final client = _makeClient(
         mockHttp: MockClient(
