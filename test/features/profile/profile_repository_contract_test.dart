@@ -38,6 +38,8 @@ Map<String, dynamic> _fixtureBody({
   String? groupId,
   int? monthlyContributionPaisa,
   dynamic monthlyContributionPaisaRaw,
+  int? dueDay,
+  String? joinedAt,
 }) {
   final gid = groupId ?? _kGroupId;
   final paisa =
@@ -53,9 +55,9 @@ Map<String, dynamic> _fixtureBody({
         'role': role,
         'isTreasurer': isTreasurer,
         'monthlyContributionPaisa': paisa,
-        'dueDay': _kDueDay,
+        'dueDay': dueDay ?? _kDueDay,
         'memberCount': memberCount,
-        'joinedAt': _kJoinedAt,
+        'joinedAt': joinedAt ?? _kJoinedAt,
       },
     ],
   };
@@ -229,6 +231,56 @@ void main() {
       final repo = _makeApiRepo(
         _fixtureBody(monthlyContributionPaisaRaw: '70000'),
       );
+      expect(
+        repo.getProfile(groupId: _kGroupId),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('rejects negative monthlyContributionPaisa as invalid_response', () {
+      final repo = _makeApiRepo(_fixtureBody(monthlyContributionPaisa: -100));
+      expect(
+        repo.getProfile(groupId: _kGroupId),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('rejects negative memberCount as invalid_response', () {
+      final repo = _makeApiRepo(_fixtureBody(memberCount: -1));
+      expect(
+        repo.getProfile(groupId: _kGroupId),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('rejects dueDay 0 as invalid_response', () {
+      final repo = _makeApiRepo(_fixtureBody(dueDay: 0));
+      expect(
+        repo.getProfile(groupId: _kGroupId),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('rejects dueDay 32 as invalid_response', () {
+      final repo = _makeApiRepo(_fixtureBody(dueDay: 32));
+      expect(
+        repo.getProfile(groupId: _kGroupId),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'invalid_response'),
+        ),
+      );
+    });
+
+    test('rejects malformed joinedAt date as invalid_response', () {
+      final repo = _makeApiRepo(_fixtureBody(joinedAt: 'not-a-valid-date'));
       expect(
         repo.getProfile(groupId: _kGroupId),
         throwsA(

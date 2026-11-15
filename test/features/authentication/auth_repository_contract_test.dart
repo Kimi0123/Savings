@@ -29,6 +29,7 @@ import 'package:broke_travelers/features/profile/presentation/providers/profile_
 class _StubGateway implements AuthGateway {
   GatewayIdentity? _identity;
   String? _token;
+  bool signOutCalled = false;
 
   _StubGateway({this._identity, this._token});
 
@@ -72,6 +73,7 @@ class _StubGateway implements AuthGateway {
   Future<void> signOut() async {
     _identity = null;
     _token = null;
+    signOutCalled = true;
   }
 }
 
@@ -289,23 +291,55 @@ void main() {
       );
     });
 
-    test('401 from /session after sign-in surfaces as invalidCredentials', () {
-      final gateway = _StubGateway();
-      final repo = _makeApiRepo(
-        gateway: gateway,
-        mockHandler: (_) => _errorResponse('unauthenticated', status: 401),
-      );
-      expect(
-        repo.signIn(email: 'test@example.com', password: 'password'),
-        throwsA(
-          isA<AuthException>().having(
-            (e) => e.code,
-            'code',
-            AuthErrorCode.invalidCredentials,
+    test(
+      '401 from /session after sign-in surfaces as invalidCredentials and signs out',
+      () async {
+        final gateway = _StubGateway();
+        final repo = _makeApiRepo(
+          gateway: gateway,
+          mockHandler: (_) => _errorResponse('unauthenticated', status: 401),
+        );
+        await expectLater(
+          repo.signIn(email: 'test@example.com', password: 'password'),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.invalidCredentials,
+            ),
           ),
-        ),
-      );
-    });
+        );
+        expect(gateway.signOutCalled, isTrue);
+        expect(await gateway.currentIdentity(), isNull);
+      },
+    );
+
+    test(
+      'malformed session body throws AuthErrorCode.unknown and signs out',
+      () async {
+        final gateway = _StubGateway();
+        final repo = _makeApiRepo(
+          gateway: gateway,
+          mockHandler: (_) => http.Response(
+            jsonEncode({'malformed': true}),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        );
+        await expectLater(
+          repo.signIn(email: 'test@example.com', password: 'password'),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.unknown,
+            ),
+          ),
+        );
+        expect(gateway.signOutCalled, isTrue);
+        expect(await gateway.currentIdentity(), isNull);
+      },
+    );
 
     test('sendPasswordReset completes even on network error', () async {
       // Gateway throws — sendPasswordReset must still complete normally.

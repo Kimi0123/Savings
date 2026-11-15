@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
+// ignore: depend_on_referenced_packages
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,6 +24,27 @@ class _FakeTokenProvider implements IdTokenProvider {
   Future<String?> currentIdToken({bool forceRefresh = false}) async {
     if (forceRefresh) refreshCallCount++;
     return _token;
+  }
+}
+
+class _ThrowingTokenProvider implements IdTokenProvider {
+  final Object error;
+
+  _ThrowingTokenProvider({required this.error});
+
+  @override
+  Future<String?> currentIdToken({bool forceRefresh = false}) async {
+    throw error;
+  }
+}
+
+class _RefreshFailingTokenProvider implements IdTokenProvider {
+  @override
+  Future<String?> currentIdToken({bool forceRefresh = false}) async {
+    if (forceRefresh) {
+      throw Exception('Force refresh failed');
+    }
+    return 'initial-token';
   }
 }
 
@@ -215,7 +239,90 @@ void main() {
       expect(thrown!.message, isNot(contains(secret)));
     });
 
+    test(
+      'token provider throwing surfaces as unauthenticated ApiException without raw exception or token text',
+      () async {
+        const secret = 'super-secret-provider-leak-check';
+        final client = ApiClient(
+          config: ApiConfig.forTest('https://api.example.com/v1'),
+          tokenProvider: _ThrowingTokenProvider(
+            error: Exception('Provider failed with $secret'),
+          ),
+          client: MockClient((_) async => _jsonResponse({'ok': true})),
+        );
+
+        ApiException? thrown;
+        try {
+          await client.get('/test');
+        } on ApiException catch (e) {
+          thrown = e;
+        }
+        expect(thrown, isNotNull);
+        expect(thrown!.code, equals('unauthenticated'));
+        expect(thrown.httpStatus, equals(401));
+        expect(thrown.toString(), isNot(contains(secret)));
+        expect(thrown.message, isNot(contains(secret)));
+      },
+    );
+
+    test(
+      'forceRefresh throwing surfaces as ApiException with no second retry',
+      () async {
+        int serverCalls = 0;
+        final client = ApiClient(
+          config: ApiConfig.forTest('https://api.example.com/v1'),
+          tokenProvider: _RefreshFailingTokenProvider(),
+          client: MockClient((req) async {
+            serverCalls++;
+            return _errorResponse('unauthenticated', status: 401);
+          }),
+        );
+
+        await expectLater(
+          () => client.get('/test'),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.code, 'code', 'unauthenticated')
+                .having((e) => e.httpStatus, 'httpStatus', 401),
+          ),
+        );
+        expect(serverCalls, equals(1));
+      },
+    );
+
     // ── Timeout policy ───────────────────────────────────────────────────────
+
+    test(
+      'body stream that never completes times out as network_error with fake async',
+      () {
+        fakeAsync((FakeAsync async) {
+          final controller = StreamController<List<int>>();
+          final streamedResponse = http.StreamedResponse(
+            controller.stream,
+            200,
+          );
+          final client = _makeClient(
+            firstRequestTimeout: const Duration(seconds: 60),
+            subsequentRequestTimeout: const Duration(seconds: 20),
+            mockHttp: MockClient.streaming(
+              (req, bodyStream) async => streamedResponse,
+            ),
+          );
+
+          ApiException? error;
+          client.get('/test').catchError((Object? e) {
+            error = e as ApiException;
+            return <String, dynamic>{};
+          });
+
+          async.elapse(const Duration(seconds: 61));
+
+          expect(error, isNotNull);
+          expect(error!.code, equals('network_error'));
+          controller.close();
+        });
+      },
+    );
 
     test('first request uses 60s timeout, subsequent uses 20s', () async {
       // We inject very short durations so the test completes quickly.
