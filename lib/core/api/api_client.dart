@@ -132,20 +132,32 @@ class ApiClient {
     );
   }
 
+  /// Safely retrieves an ID token from [_tokenProvider], wrapping any error
+  /// as an [ApiException] with code `unauthenticated`.
+  Future<String?> _getToken({bool forceRefresh = false}) async {
+    try {
+      return await _tokenProvider.currentIdToken(forceRefresh: forceRefresh);
+    } catch (_) {
+      throw ApiException(
+        code: 'unauthenticated',
+        message: _fixedMessageForCode('unauthenticated'),
+        httpStatus: 401,
+      );
+    }
+  }
+
   /// Executes [buildRequest] with the current token; on 401 retries once
   /// with a refreshed token.
   Future<Map<String, dynamic>> _execute(
     http.Request Function(Map<String, String> headers) buildRequest,
   ) async {
-    final token = await _tokenProvider.currentIdToken();
+    final token = await _getToken(forceRefresh: false);
     try {
       return await _send(buildRequest, token);
     } on ApiException catch (e) {
       if (e.code == 'unauthenticated' && e.httpStatus == 401) {
         // Retry once with a forced token refresh.
-        final refreshed = await _tokenProvider.currentIdToken(
-          forceRefresh: true,
-        );
+        final refreshed = await _getToken(forceRefresh: true);
         return _send(buildRequest, refreshed);
       }
       rethrow;
@@ -169,8 +181,13 @@ class ApiClient {
     http.StreamedResponse streamed;
     final String body;
     try {
-      streamed = await _inner.send(buildRequest(headers)).timeout(timeout);
-      body = await streamed.stream.bytesToString();
+      final (res, b) = await () async {
+        final res = await _inner.send(buildRequest(headers));
+        final b = await res.stream.bytesToString();
+        return (res, b);
+      }().timeout(timeout);
+      streamed = res;
+      body = b;
     } on TimeoutException {
       throw const ApiException(
         code: 'network_error',
