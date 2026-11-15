@@ -97,7 +97,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } on AuthException catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = authErrorMessage(e.code);
+          _errorMessage =
+              authErrorMessage(e.code) ??
+              'Something went wrong. Please try again.';
         });
       }
     } finally {

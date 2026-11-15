@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_config.dart';
 import '../../../../core/mock/mock_auth_data.dart';
 import '../../../../shared/widgets/app_mark.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
@@ -89,7 +90,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on AuthException catch (e) {
       if (mounted) {
         _passwordController.clear();
-        setState(() => _errorMessage = authErrorMessage(e.code));
+        final message =
+            authErrorMessage(e.code) ??
+            'Something went wrong. Please try again.';
+        setState(() => _errorMessage = message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  Future<void> _submitGoogle() async {
+    if (_submitting) return;
+    _clearError();
+    setState(() => _submitting = true);
+    try {
+      await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    } on AuthException catch (e) {
+      if (mounted) {
+        final message = authErrorMessage(e.code);
+        if (message != null) {
+          setState(() => _errorMessage = message);
+        }
       }
     } finally {
       if (mounted) {
@@ -244,6 +268,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onPressed: _submit,
                           isLoading: _submitting,
                         ),
+                        // "Continue with Google" only shown when API is enabled.
+                        if (ref.watch(apiEnabledProvider)) ...[
+                          const SizedBox(height: AppSpacing.s12),
+                          OutlinedButton.icon(
+                            onPressed: _submitting ? null : _submitGoogle,
+                            icon: const Icon(
+                              LucideIcons.globe,
+                              size: AppSpacing.s16,
+                            ),
+                            label: const Text('Continue with Google'),
+                          ),
+                        ],
                         if (kDebugMode) ...[
                           const SizedBox(height: AppSpacing.s12),
                           TextButton.icon(

@@ -59,6 +59,11 @@ class ApiClient {
     );
   }
 
+  /// Closes the underlying HTTP client and frees network resources.
+  void close() {
+    _inner.close();
+  }
+
   // ── Public request methods ────────────────────────────────────────────────
 
   /// Performs a GET request to [path] relative to the base URL.

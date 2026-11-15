@@ -17,10 +17,29 @@ import '../../domain/repositories/auth_repository.dart';
 
 /// Provides the [AuthGateway] implementation.
 ///
-/// Defaults to [UnimplementedAuthGateway]. Phase 5.8b will override this with
-/// a FirebaseAuthGateway via ProviderContainer.overrides or a separate provider.
+/// Defaults to [UnimplementedAuthGateway]. Overridden with [FirebaseAuthGateway]
+/// in `main.dart` when running with API enabled.
 final authGatewayProvider = Provider<AuthGateway>((ref) {
   return const UnimplementedAuthGateway();
+});
+
+/// Shared [ApiClient] instance across all API repositories.
+///
+/// Disposes the underlying client when the provider is disposed.
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final config = ref.watch(apiConfigProvider);
+  final gateway = ref.watch(authGatewayProvider);
+  final client = ApiClient(config: config, tokenProvider: gateway);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Direct provider for the API-backed [AuthRepository].
+final apiAuthRepositoryProvider = Provider<AuthRepository>((ref) {
+  return ApiAuthRepository(
+    gateway: ref.watch(authGatewayProvider),
+    client: ref.watch(apiClientProvider),
+  );
 });
 
 /// Exposes the active [AuthRepository] instance.
@@ -31,12 +50,7 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final apiEnabled = ref.watch(apiEnabledProvider);
   if (apiEnabled) {
-    final config = ref.watch(apiConfigProvider);
-    final gateway = ref.watch(authGatewayProvider);
-    return ApiAuthRepository(
-      gateway: gateway,
-      client: ApiClient(config: config, tokenProvider: gateway),
-    );
+    return ref.watch(apiAuthRepositoryProvider);
   }
   return MockAuthRepository(store: ref.watch(mockGroupStoreProvider));
 });
@@ -73,6 +87,21 @@ class AuthController extends Notifier<AuthState> {
     final repository = ref.read(authRepositoryProvider);
     try {
       final user = await repository.signIn(email: email, password: password);
+      state = Authenticated(user);
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+  }
+
+  /// Attempts to sign in using Google Sign-In.
+  ///
+  /// Updates state to [Authenticated] on success; rethrows [AuthException] on failure.
+  Future<void> signInWithGoogle() async {
+    final repository = ref.read(authRepositoryProvider);
+    try {
+      final user = await repository.signInWithGoogle();
       state = Authenticated(user);
     } on AuthException {
       rethrow;
