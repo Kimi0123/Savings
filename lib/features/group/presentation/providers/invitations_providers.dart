@@ -1,15 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
+import '../../data/repositories/api_invitations_repository.dart';
 import '../../data/repositories/mock_invitations_repository.dart';
 import '../../domain/entities/invitation.dart';
 import '../../domain/repositories/invitations_repository.dart';
 
+/// Direct provider for the API-backed [InvitationsRepository].
+final apiInvitationsRepositoryProvider = Provider<InvitationsRepository>((ref) {
+  return ApiInvitationsRepository(client: ref.watch(apiClientProvider));
+});
+
 final invitationsRepositoryProvider = Provider<InvitationsRepository>((ref) {
+  final apiEnabled = ref.watch(apiEnabledProvider);
+  if (apiEnabled) {
+    return ref.watch(apiInvitationsRepositoryProvider);
+  }
   return MockInvitationsRepository(
     store: ref.watch(mockGroupStoreProvider),
     currentUser: () => switch (ref.read(authControllerProvider)) {
