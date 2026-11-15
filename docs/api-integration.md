@@ -29,12 +29,12 @@ Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. 
 - Per contract section 1.2, the Flutter app uses `groups[0]` as the primary group until a full group switcher interface is introduced in Phase 6.
 
 ### Known limitations
-Contributions, payments, approvals, reports, reconciliations, and updates still use mock repositories in API mode (Phase 5.8d / Phase 6). Groups, members, invitations, authentication, and user profile are fully API-backed when `apiEnabledProvider` is true.
+Approvals, reports, reconciliations, updates, and dashboard still use mock repositories in API mode (Phase 6). Groups, members, invitations, authentication, user profile, contributions, payments, and transactions are fully API-backed when `apiEnabledProvider` is true.
 
 ### Idempotency Keys
-- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, financial posts) require an `Idempotency-Key` header.
+- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, `POST /v1/groups/:id/invitations`, `POST /v1/groups/:id/payments`, `POST /v1/groups/:id/payments/:id/verify`, `POST /v1/groups/:id/payments/:id/reject`, `POST /v1/groups/:id/transactions`, `POST /v1/groups/:id/transactions/:id/reverse`) require an `Idempotency-Key` header.
 - The app generates UUIDv4 keys via `generateIdempotencyKey()` in `lib/core/api/idempotency_key.dart`.
-- The same key must be retained across retries of the same user submission.
+- The same key must be retained across retries of the same user submission (reused on `network_error` retry, discarded on success or non-network error).
 
 ---
 
@@ -128,7 +128,69 @@ During implementation, real API behavior from `broke_travelers_api` was audited 
 
 ---
 
-## 4. Error Code Mapping & UNMAPPED Codes
+## 4. Contributions, Payments and Transactions (Phase 5.8d — Completed)
+
+In Phase 5.8d, the three financial and ledger repositories (`ContributionsRepository`, `PaymentsRepository`, and `TransactionsRepository`) were connected to the backend REST API with strict DTO parsing, exact error mapping, and NPT instant handling.
+
+### Implemented Repositories & Providers
+
+| Interface | API Implementation | Direct Provider | Switching Provider |
+|---|---|---|---|
+| `ContributionsRepository` | `ApiContributionsRepository` | `apiContributionsRepositoryProvider` | `contributionsRepositoryProvider` |
+| `PaymentsRepository` | `ApiPaymentsRepository` | `apiPaymentsRepositoryProvider` | `paymentsRepositoryProvider` |
+| `TransactionsRepository` | `ApiTransactionsRepository` | `apiTransactionsRepositoryProvider` | `transactionsRepositoryProvider` |
+
+When `apiEnabledProvider` is false (default build), the switching providers return `MockContributionsRepository`, `MockPaymentsRepository`, and `MockTransactionsRepository`.
+
+### Exact API Shapes vs Contract Documentation
+
+During implementation, real API behavior from `broke_travelers_api` was audited and enforced strictly:
+
+1. **Top-Level JSON Arrays**:
+   - `GET /v1/groups/:groupId/contributions/periods` returns a top-level JSON array `ContributionPeriodSummaryDto[]` (not wrapped in an envelope).
+   - `GET /v1/groups/:groupId/payments/my` returns a top-level JSON array `PaymentSubmissionDto[]` with masked reference numbers (e.g. `ESW-****-1234`).
+   - `GET /v1/groups/:groupId/payments/pending` returns a top-level JSON array `PendingPaymentReviewDto[]` with raw reference numbers for Treasurer verification.
+   - Handled via `ApiClient.getList()`, which strictly validates the response is a JSON list.
+2. **Payment Period Date Parsing**:
+   - `PaymentSubmission.periodMonth` and `PendingPaymentReview.periodMonth` from the API are `"YYYY-MM-01"` calendar date strings (e.g. `"2026-11-01"`), **not** NPT UTC instants.
+   - Parsed with `DateTime.tryParse()` and normalized to `DateTime(parsed.year, parsed.month, 1)`.
+3. **Contribution Periods & Nepal Standard Time (UTC+05:45)**:
+   - In `ContributionPeriodSummaryDto`, `month` is a full UTC instant representing the start of the Nepal month (e.g. `2026-10-31T18:15:00.000Z` for November 2026 in NPT).
+   - Nepal Standard Time helpers in `lib/core/api/npt_instant.dart`:
+     - `parseNptMonthInstant(raw)`: adds 5h45m to the parsed UTC instant and returns `DateTime(npt.year, npt.month, 1)`.
+     - `parseNptDateInstant(raw)`: adds 5h45m and returns `DateTime(npt.year, npt.month, npt.day)`.
+     - `parseUtcInstant(raw)`: parses ISO-8601 UTC instant into a UTC `DateTime`.
+     - `serializeOccurredAt(localDate)`: serializes a local date from a date picker into a UTC midnight ISO-8601 instant (`DateTime.utc(y, m, d).toIso8601String()`), device-timezone independent.
+4. **Transactions Pagination & Hard Cap**:
+   - `GET /v1/groups/:groupId/transactions` returns a paginated JSON object: `{ items: ActivityItemDto[], nextCursor: string | null, hasMore: bool }`.
+   - Handled via `ApiClient.getPage()`, following cursors with a page size of 50 items up to a safety hard cap of 20 pages (1,000 items max).
+5. **URL-Encoded Colon IDs**:
+   - Transaction IDs have compound prefixes (e.g. `ledger:uuid` or `submission:uuid`).
+   - All URL paths referencing transaction IDs (`/transactions/:tid` and `/transactions/:tid/reverse`) URL-encode the colons using `Uri.encodeComponent()` (e.g. `ledger%3A<uuid>`).
+6. **Payment Reviews (Verify / Reject)**:
+   - `POST /v1/groups/:groupId/payments/:submissionId/verify` returns `{ submission, ledgerEntry, ledgerEntryId }`. The Flutter client returns `void` and ignores the response body.
+   - `POST /v1/groups/:groupId/payments/:submissionId/reject` returns `{ submission }`. The Flutter client returns `void`.
+7. **Idempotency Keys**:
+   - Idempotency keys (`UUIDv4`) are required and sent for:
+     - `submitPayment` (`POST /groups/:groupId/payments`)
+     - `verifyPayment` (`POST /groups/:groupId/payments/:submissionId/verify`)
+     - `rejectPayment` (`POST /groups/:groupId/payments/:submissionId/reject`)
+     - `recordTransaction` (`POST /groups/:groupId/transactions`)
+     - `reverseTransaction` (`POST /groups/:groupId/transactions/:transactionId/reverse`)
+   - Form controllers manage keys: generate fresh key per user submission, retain on `network_error` retry, and discard on success or non-network error.
+8. **Reference Privacy**:
+   - Member payments list displays server-masked references.
+   - Pending reviews for Treasurers include the raw reference for manual cross-verification with bank/e-wallet statements.
+   - Raw references are never logged or included in error/exception objects.
+9. **Error Code Mapping**:
+   - `submitPayment`: `not_obligated`, `period_not_open`, `period_not_found`, `already_submitted`, `duplicate_reference`, `invalid_payment_input` -> `PaymentSubmissionException`.
+   - `verifyPayment` / `rejectPayment`: `submission_not_found`, `already_reviewed`, `cannot_review_own_payment`, `invalid_review_input` -> `PaymentReviewException`.
+   - `recordTransaction` / `reverseTransaction`: `invalid_transaction_input`, `transaction_not_found`, `transaction_not_reversible`, `transaction_already_reversed` -> `TransactionRecordingException`.
+   - `getTransaction`: `transaction_not_found` (404) returns `null`.
+
+---
+
+## 5. Error Code Mapping & UNMAPPED Codes
 
 API error envelopes adhere to `{ "error": { "code": string, "message": string, "requestId": string } }`.
 Transport errors, timeouts, and parse failures are normalized into `ApiException`.
