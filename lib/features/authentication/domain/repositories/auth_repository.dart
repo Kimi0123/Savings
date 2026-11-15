@@ -31,6 +31,11 @@ abstract interface class AuthRepository {
   /// Completes normally regardless of account existence to prevent enumeration.
   Future<void> sendPasswordReset({required String email});
 
+  /// Authenticates using Google Sign-In.
+  ///
+  /// Throws [AuthException] on cancellation, configuration error, or transport failure.
+  Future<AuthUser> signInWithGoogle();
+
   /// Terminates the current session and signs out the user.
   Future<void> signOut();
 }

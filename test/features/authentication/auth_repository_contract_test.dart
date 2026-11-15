@@ -70,6 +70,16 @@ class _StubGateway implements AuthGateway {
   Future<void> sendPasswordReset({required String email}) async {}
 
   @override
+  Future<void> signInWithGoogle() async {
+    _identity = const GatewayIdentity(
+      uid: 'uid-google',
+      displayName: 'GoogleUser',
+      email: 'google@example.com',
+    );
+    _token = 'google-token';
+  }
+
+  @override
   Future<void> signOut() async {
     _identity = null;
     _token = null;
@@ -198,6 +208,13 @@ void main() {
         ),
       );
     });
+
+    test('signInWithGoogle returns demo user', () async {
+      final repo = MockAuthRepository(latency: Duration.zero);
+      final user = await repo.signInWithGoogle();
+      expect(user.id, MockAuthData.demoUserId);
+      expect(user.email, MockAuthData.demoUserEmail);
+    });
   });
 
   group('ApiAuthRepository', () {
@@ -271,6 +288,17 @@ void main() {
         password: 'password',
       );
       expect(user, isA<AuthUser>());
+    });
+
+    test('signInWithGoogle authenticates and provisions user', () async {
+      final gateway = _StubGateway();
+      final repo = _makeApiRepo(
+        gateway: gateway,
+        mockHandler: (_) => _sessionResponse(groupId: 'g-1'),
+      );
+      final user = await repo.signInWithGoogle();
+      expect(user, isA<AuthUser>());
+      expect(user.groupId, 'g-1');
     });
 
     test('email_not_verified 403 surfaces as emailNotVerified', () {
@@ -419,6 +447,19 @@ void main() {
     test('registerWithEmail throws AuthException(unknown)', () {
       expect(
         gateway.registerWithEmail(name: 'n', email: 'a@b.com', password: 'p'),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.code,
+            'code',
+            AuthErrorCode.unknown,
+          ),
+        ),
+      );
+    });
+
+    test('signInWithGoogle throws AuthException(unknown)', () {
+      expect(
+        gateway.signInWithGoogle(),
         throwsA(
           isA<AuthException>().having(
             (e) => e.code,

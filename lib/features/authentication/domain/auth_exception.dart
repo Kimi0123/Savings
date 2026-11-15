@@ -24,6 +24,9 @@ enum AuthErrorCode {
   /// joining a group requires a verified email. The Flutter app should prompt
   /// the user to verify their inbox before retrying.
   emailNotVerified,
+
+  /// The user cancelled the authentication operation (e.g. dismissed Google sign-in).
+  cancelled,
 }
 
 /// Domain exception thrown on authentication failures.

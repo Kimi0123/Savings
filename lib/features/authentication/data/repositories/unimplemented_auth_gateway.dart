@@ -42,5 +42,8 @@ class UnimplementedAuthGateway implements AuthGateway {
       _notImplemented();
 
   @override
+  Future<void> signInWithGoogle() async => _notImplemented();
+
+  @override
   Future<void> signOut() async => _notImplemented();
 }

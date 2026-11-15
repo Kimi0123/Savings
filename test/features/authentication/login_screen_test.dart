@@ -41,6 +41,11 @@ class _FakeFailingAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset({required String email}) async {}
 
   @override
+  Future<AuthUser> signInWithGoogle() async {
+    throw const AuthException(AuthErrorCode.invalidCredentials);
+  }
+
+  @override
   Future<void> signOut() async {}
 }
 
@@ -78,6 +83,11 @@ class _FakeSlowAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<AuthUser> signInWithGoogle() async {
+    throw const AuthException(AuthErrorCode.invalidCredentials);
+  }
 
   @override
   Future<void> signOut() async {}

@@ -82,6 +82,26 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> signInWithGoogle() async {
+    try {
+      await _gateway.signInWithGoogle();
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+
+    final GatewayIdentity? identity;
+    try {
+      identity = await _gateway.currentIdentity();
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+
+    return _postSession(identity?.displayName ?? '');
+  }
+
+  @override
   Future<AuthUser> register({
     required String name,
     required String email,

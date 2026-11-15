@@ -107,6 +107,19 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> signInWithGoogle() async {
+    await _simulateLatency();
+    const demoUser = AuthUser(
+      id: MockAuthData.demoUserId,
+      name: MockAuthData.demoUserName,
+      email: MockAuthData.demoUserEmail,
+      groupId: MockAuthData.demoUserGroupId,
+    );
+    _currentUser = demoUser;
+    return _withMembership(demoUser);
+  }
+
+  @override
   Future<AuthUser> register({
     required String name,
     required String email,

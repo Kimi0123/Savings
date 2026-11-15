@@ -48,6 +48,11 @@ abstract interface class AuthGateway implements IdTokenProvider {
   /// (no enumeration).
   Future<void> sendPasswordReset({required String email});
 
+  /// Authenticates with Firebase via Google Sign-In.
+  ///
+  /// Throws [AuthException] on cancellation, configuration error, or transport failure.
+  Future<void> signInWithGoogle();
+
   /// Signs out the current Firebase user.
   Future<void> signOut();
 }
