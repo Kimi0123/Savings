@@ -3,7 +3,10 @@ import '../entities/invitation.dart';
 
 abstract interface class InvitationsRepository {
   Future<List<Invitation>> getInvitations({required String groupId});
-  Future<Invitation> createInvitation({required String groupId});
+  Future<Invitation> createInvitation({
+    required String groupId,
+    String? idempotencyKey,
+  });
   Future<void> revokeInvitation({
     required String groupId,
     required String invitationId,

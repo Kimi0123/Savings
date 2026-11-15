@@ -79,8 +79,10 @@ class _RecordingInvitationsRepository implements InvitationsRepository {
   }
 
   @override
-  Future<Invitation> createInvitation({required String groupId}) =>
-      throw UnimplementedError();
+  Future<Invitation> createInvitation({
+    required String groupId,
+    String? idempotencyKey,
+  }) => throw UnimplementedError();
 
   @override
   Future<List<Invitation>> getInvitations({required String groupId}) =>

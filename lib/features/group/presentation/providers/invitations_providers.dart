@@ -58,13 +58,16 @@ final joinInvitationControllerProvider =
 class InvitationActionsController extends Notifier<bool> {
   @override
   bool build() => false;
-  Future<void> create() async {
+  Future<void> create({String? idempotencyKey}) async {
     if (state) return;
     state = true;
     try {
       await ref
           .read(invitationsRepositoryProvider)
-          .createInvitation(groupId: requireGroupId(ref));
+          .createInvitation(
+            groupId: requireGroupId(ref),
+            idempotencyKey: idempotencyKey,
+          );
       ref.invalidate(invitationsProvider);
     } finally {
       if (ref.mounted) state = false;

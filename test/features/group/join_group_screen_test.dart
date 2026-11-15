@@ -20,8 +20,10 @@ class _InvalidInvitationRepository implements InvitationsRepository {
     const InvitationException(InvitationErrorCode.invalidCode),
   );
   @override
-  Future<Invitation> createInvitation({required String groupId}) =>
-      throw UnimplementedError();
+  Future<Invitation> createInvitation({
+    required String groupId,
+    String? idempotencyKey,
+  }) => throw UnimplementedError();
   @override
   Future<List<Invitation>> getInvitations({required String groupId}) =>
       throw UnimplementedError();
