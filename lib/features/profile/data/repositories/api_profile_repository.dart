@@ -68,9 +68,9 @@ class ApiProfileRepository implements ProfileRepository {
     final role = _requireString(groupEntry, 'role');
     final isTreasurer = _requireBool(groupEntry, 'isTreasurer');
 
-    // Money: must be a JSON integer — reject doubles and strings.
+    // Money: must be a JSON integer — reject doubles, strings, negative, or out-of-range.
     final rawPaisa = groupEntry['monthlyContributionPaisa'];
-    if (rawPaisa is! int) {
+    if (rawPaisa is! int || rawPaisa < 0 || rawPaisa > 1000000000) {
       throw const ApiException(
         code: 'invalid_response',
         message: 'Received an unexpected response from the server.',
@@ -78,8 +78,29 @@ class ApiProfileRepository implements ProfileRepository {
     }
 
     final dueDay = _requireInt(groupEntry, 'dueDay');
+    if (dueDay < 1 || dueDay > 31) {
+      throw const ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+      );
+    }
+
     final memberCount = _requireInt(groupEntry, 'memberCount');
+    if (memberCount < 0) {
+      throw const ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+      );
+    }
+
     final joinedAt = _requireString(groupEntry, 'joinedAt');
+    final parsedJoinedAt = DateTime.tryParse(joinedAt);
+    if (parsedJoinedAt == null) {
+      throw const ApiException(
+        code: 'invalid_response',
+        message: 'Received an unexpected response from the server.',
+      );
+    }
 
     final roles = <GroupRole>{};
     if (role == 'owner') roles.add(GroupRole.owner);
@@ -93,7 +114,7 @@ class ApiProfileRepository implements ProfileRepository {
       monthlyContribution: Money.paisa(rawPaisa),
       dueDay: dueDay,
       memberCount: memberCount,
-      memberSince: DateTime.parse(joinedAt).toUtc(),
+      memberSince: parsedJoinedAt.toUtc(),
     );
   }
 

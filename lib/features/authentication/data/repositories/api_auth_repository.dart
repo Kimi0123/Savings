@@ -39,7 +39,11 @@ class ApiAuthRepository implements AuthRepository {
       return null;
     }
     if (identity == null) return null;
-    return _postSession(identity.displayName ?? '');
+    try {
+      return await _postSession(identity.displayName ?? '');
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -51,9 +55,7 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException(AuthErrorCode.unknown);
     }
     if (identity == null) throw const AuthException(AuthErrorCode.unknown);
-    final user = await _postSession(identity.displayName ?? '');
-    if (user == null) throw const AuthException(AuthErrorCode.unknown);
-    return user;
+    return _postSession(identity.displayName ?? '');
   }
 
   @override
@@ -76,12 +78,7 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException(AuthErrorCode.unknown);
     }
 
-    final user = await _postSession(identity?.displayName ?? '');
-    if (user == null) {
-      await _gateway.signOut();
-      throw const AuthException(AuthErrorCode.invalidCredentials);
-    }
-    return user;
+    return _postSession(identity?.displayName ?? '');
   }
 
   @override
@@ -102,12 +99,7 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException(AuthErrorCode.unknown);
     }
 
-    final user = await _postSession(name);
-    if (user == null) {
-      await _gateway.signOut();
-      throw const AuthException(AuthErrorCode.unknown);
-    }
-    return user;
+    return _postSession(name);
   }
 
   @override
@@ -133,9 +125,9 @@ class ApiAuthRepository implements AuthRepository {
 
   /// POSTs /v1/session and maps the response to an [AuthUser].
   ///
-  /// Returns null if the identity becomes unavailable mid-call.
-  /// Throws [AuthException] on a 403 `email_not_verified` or other API error.
-  Future<AuthUser?> _postSession(String displayName) async {
+  /// Signs out and throws [AuthException] on 401, malformed session body,
+  /// or other server errors.
+  Future<AuthUser> _postSession(String displayName) async {
     final Map<String, dynamic> body;
     try {
       body = await _client.post('/session', body: {'displayName': displayName});
@@ -150,10 +142,16 @@ class ApiAuthRepository implements AuthRepository {
       if (e.code == 'network_error') {
         throw const AuthException(AuthErrorCode.network);
       }
+      await _gateway.signOut();
       throw const AuthException(AuthErrorCode.unknown);
     }
 
-    return _mapSessionResponse(body);
+    final user = _mapSessionResponse(body);
+    if (user == null) {
+      await _gateway.signOut();
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+    return user;
   }
 
   /// Maps the POST /v1/session response body to an [AuthUser].
