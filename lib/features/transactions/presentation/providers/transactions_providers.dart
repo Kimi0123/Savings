@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/idempotency_key.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
@@ -14,13 +15,24 @@ import '../../../../shared/models/money.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../data/repositories/api_transactions_repository.dart';
 import '../../data/repositories/mock_transactions_repository.dart';
 import '../../domain/entities/activity_filter.dart';
 import '../../domain/entities/transaction_record.dart';
 import '../../domain/repositories/transactions_repository.dart';
 
+/// Direct provider for the API-backed [TransactionsRepository].
+final apiTransactionsRepositoryProvider = Provider<TransactionsRepository>((
+  ref,
+) {
+  return ApiTransactionsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiTransactionsRepositoryProvider);
+  }
   final store = ref.watch(mockGroupStoreProvider);
   final authState = ref.watch(authControllerProvider);
   return MockTransactionsRepository(

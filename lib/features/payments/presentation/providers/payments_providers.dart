@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/enums/payment_method.dart';
@@ -15,14 +16,23 @@ import '../../../members/presentation/providers/members_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../transactions/presentation/providers/transactions_providers.dart';
+import '../../data/repositories/api_payments_repository.dart';
 import '../../data/repositories/mock_payments_repository.dart';
 import '../../domain/entities/pending_review.dart';
 import '../../domain/entities/rejection_reason.dart';
 import '../../domain/entities/payment_submission.dart';
 import '../../domain/repositories/payments_repository.dart';
 
+/// Direct provider for the API-backed [PaymentsRepository].
+final apiPaymentsRepositoryProvider = Provider<PaymentsRepository>((ref) {
+  return ApiPaymentsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [PaymentsRepository].
 final paymentsRepositoryProvider = Provider<PaymentsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiPaymentsRepositoryProvider);
+  }
   final store = ref.watch(mockGroupStoreProvider);
   return MockPaymentsRepository(
     store: store,
