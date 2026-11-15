@@ -8,7 +8,10 @@ abstract interface class InvitationsRepository {
     required String groupId,
     required String invitationId,
   });
-  Future<Group> acceptInvitation({required String code});
+  Future<Group> acceptInvitation({
+    required String code,
+    String? idempotencyKey,
+  });
 }
 
 enum InvitationErrorCode { invalidCode, alreadyInGroup, tooManyAttempts }

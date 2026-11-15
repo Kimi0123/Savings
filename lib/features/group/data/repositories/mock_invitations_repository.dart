@@ -165,7 +165,10 @@ class MockInvitationsRepository implements InvitationsRepository {
   }
 
   @override
-  Future<Group> acceptInvitation({required String code}) async {
+  Future<Group> acceptInvitation({
+    required String code,
+    String? idempotencyKey,
+  }) async {
     await _delay();
     final user = currentUser();
     if (user == null) {

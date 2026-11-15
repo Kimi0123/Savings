@@ -13,6 +13,7 @@ abstract interface class GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   });
 
   Future<Group> updateGroupSettings({

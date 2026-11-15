@@ -54,6 +54,7 @@ class _FlakyGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 
@@ -72,6 +73,7 @@ class _CompleterGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 
@@ -90,6 +92,7 @@ class _DeniedGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 

@@ -26,6 +26,7 @@ class _FailingGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) => Future<Group>.error(Exception('unexpected'));
 
   @override
@@ -59,6 +60,7 @@ class _ScriptedGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) {
     createCalls++;
     return responses.removeAt(0)();

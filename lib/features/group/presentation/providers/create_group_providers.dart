@@ -14,6 +14,7 @@ class CreateGroupController extends Notifier<bool> {
     required String name,
     required Money contribution,
     required int dueDay,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
@@ -24,6 +25,7 @@ class CreateGroupController extends Notifier<bool> {
             name: name,
             monthlyContribution: contribution,
             dueDay: dueDay,
+            idempotencyKey: idempotencyKey,
           );
       await ref.read(authControllerProvider.notifier).refreshUser();
     } finally {

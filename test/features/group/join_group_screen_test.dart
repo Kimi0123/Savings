@@ -13,7 +13,10 @@ import '../../helpers/test_app.dart';
 
 class _InvalidInvitationRepository implements InvitationsRepository {
   @override
-  Future<Group> acceptInvitation({required String code}) => Future<Group>.error(
+  Future<Group> acceptInvitation({
+    required String code,
+    String? idempotencyKey,
+  }) => Future<Group>.error(
     const InvitationException(InvitationErrorCode.invalidCode),
   );
   @override

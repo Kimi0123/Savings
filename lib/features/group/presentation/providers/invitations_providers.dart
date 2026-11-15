@@ -32,7 +32,7 @@ final invitationsProvider = FutureProvider.autoDispose<List<Invitation>>((
 class JoinInvitationController extends Notifier<bool> {
   @override
   bool build() => false;
-  Future<void> accept(String code) async {
+  Future<void> accept(String code, {String? idempotencyKey}) async {
     if (state) {
       return;
     }
@@ -40,7 +40,7 @@ class JoinInvitationController extends Notifier<bool> {
     try {
       await ref
           .read(invitationsRepositoryProvider)
-          .acceptInvitation(code: code);
+          .acceptInvitation(code: code, idempotencyKey: idempotencyKey);
       await ref.read(authControllerProvider.notifier).refreshUser();
     } finally {
       if (ref.mounted) {
