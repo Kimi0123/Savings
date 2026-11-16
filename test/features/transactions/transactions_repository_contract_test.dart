@@ -319,7 +319,7 @@ void main() {
   // ---------------------------------------------------------------------------
   group('TransactionsRepository — recordTransaction (API)', () {
     test(
-      'sends Idempotency-Key header and serializes occurredAt as UTC midnight',
+      'sends Idempotency-Key header and serializes occurredAt as Nepal start of day',
       () async {
         late http.Request capturedReq;
         final repo = _makeApiRepo((req) async {
@@ -347,7 +347,8 @@ void main() {
         final body = jsonDecode(capturedReq.body) as Map<String, dynamic>;
         expect(body['kind'], 'interest');
         expect(body['amountPaisa'], 50000);
-        expect(body['occurredAt'], '2026-11-15T00:00:00.000Z');
+        // NPT 2026-11-15 00:00 = UTC 2026-11-14T18:15:00.000Z
+        expect(body['occurredAt'], '2026-11-14T18:15:00.000Z');
         expect(body['title'], 'Bank Interest');
         expect(body['note'], 'Q3 interest');
         expect(body['method'], 'bankTransfer');
