@@ -55,7 +55,7 @@ Map<String, dynamic> _submissionJson({
   String periodMonth = '2026-11-01',
   int amountPaisa = 70000,
   String paymentMethod = 'esewa',
-  String? reference = 'ESW-****-1234',
+  String? reference = 'Ref ••••1234',
   String? note,
   String status = 'pendingVerification',
   String submittedAt = '2026-11-10T05:00:00.000Z',
@@ -418,13 +418,13 @@ void main() {
     test('masked reference is passed through as-is', () async {
       final repo = _makeApiRepo(
         (_) async => http.Response(
-          jsonEncode([_submissionJson(reference: 'ESW-****-1234')]),
+          jsonEncode([_submissionJson(reference: 'Ref ••••1234')]),
           200,
           headers: {'content-type': 'application/json'},
         ),
       );
       final list = await repo.getMyPayments(groupId: 'g1');
-      expect(list.first.reference, equals('ESW-****-1234'));
+      expect(list.first.reference, equals('Ref ••••1234'));
     });
   });
 

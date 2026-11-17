@@ -148,7 +148,7 @@ During implementation, real API behavior from `broke_travelers_api` was audited 
 
 1. **Top-Level JSON Arrays**:
    - `GET /v1/groups/:groupId/contributions/periods` returns a top-level JSON array `ContributionPeriodSummaryDto[]` (not wrapped in an envelope).
-   - `GET /v1/groups/:groupId/payments/my` returns a top-level JSON array `PaymentSubmissionDto[]` with masked reference numbers (e.g. `ESW-****-1234`).
+   - `GET /v1/groups/:groupId/payments/my` returns a top-level JSON array `PaymentSubmissionDto[]` with masked reference numbers (e.g. `Ref ••••1234`).
    - `GET /v1/groups/:groupId/payments/pending` returns a top-level JSON array `PendingPaymentReviewDto[]` with raw reference numbers for Treasurer verification.
    - Handled via `ApiClient.getList()`, which strictly validates the response is a JSON list.
 2. **Payment Period Date Parsing**:
