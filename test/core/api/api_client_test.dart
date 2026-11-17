@@ -633,9 +633,7 @@ void main() {
         } on ApiException catch (e) {
           expect(
             e.message,
-            equals(
-              'This request was already submitted. Go back and try again.',
-            ),
+            equals('Conflicting request payload for this idempotency key.'),
           );
         }
       },

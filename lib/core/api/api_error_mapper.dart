@@ -25,7 +25,7 @@ import 'api_exception.dart';
 /// - `report_range_invalid`          → [ReportRangeException]
 ///
 /// UNMAPPED codes (handled as [ApiException] by the UI layer):
-/// - `idempotency_conflict`          — surfaces with message "This request was already submitted. Go back and try again."
+/// - `idempotency_conflict`          — surfaces with message "Conflicting request payload for this idempotency key."
 /// - `member_not_found`              — handled per screen
 /// - `unauthenticated`               — handled by [ApiAuthRepository]
 /// - `user_not_provisioned`          — handled by [ApiAuthRepository]
