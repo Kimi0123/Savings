@@ -148,8 +148,8 @@ class RecordTransactionController extends Notifier<bool> {
       _slot.reset();
       if (ref.mounted) _invalidateTransactionReads(ref, changed: result);
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _slot.onNetworkError();
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
       } else {
         _slot.reset();
       }
@@ -205,8 +205,8 @@ class ReverseTransactionController extends Notifier<bool> {
         );
       }
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _slots.onNetworkError(transactionId);
+      if (isUnknownOutcome(e)) {
+        _slots.onUnknownOutcome(transactionId);
       } else {
         _slots.reset(transactionId);
       }

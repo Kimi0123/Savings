@@ -158,8 +158,8 @@ class _RecordTransactionScreenState
         const SnackBar(content: Text('Transaction recorded')),
       );
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _idempotencySlot.onNetworkError();
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
       } else {
         _idempotencySlot.reset();
       }

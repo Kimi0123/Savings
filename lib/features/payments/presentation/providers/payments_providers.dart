@@ -102,8 +102,8 @@ class SubmitPaymentController extends Notifier<bool> {
       ref.invalidate(updatesProvider);
       ref.invalidate(myPaymentsProvider);
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _slot.onNetworkError();
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
       } else {
         _slot.reset();
       }
@@ -155,7 +155,7 @@ class ReviewPaymentController extends Notifier<bool> {
       ref.invalidate(updatesProvider);
       ref.invalidate(profileProvider);
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
+      if (isUnknownOutcome(e)) {
         onNetworkError?.call();
       } else {
         onNonNetworkError?.call();

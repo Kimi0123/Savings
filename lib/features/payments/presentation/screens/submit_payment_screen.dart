@@ -101,8 +101,8 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
         const SnackBar(content: Text('Payment submitted for verification')),
       );
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _idempotencySlot.onNetworkError();
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
       } else {
         _idempotencySlot.reset();
       }
