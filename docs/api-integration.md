@@ -160,7 +160,7 @@ During implementation, real API behavior from `broke_travelers_api` was audited 
      - `parseNptMonthInstant(raw)`: adds 5h45m to the parsed UTC instant and returns `DateTime(npt.year, npt.month, 1)`.
      - `parseNptDateInstant(raw)`: adds 5h45m and returns `DateTime(npt.year, npt.month, npt.day)`.
      - `parseUtcInstant(raw)`: parses ISO-8601 UTC instant into a UTC `DateTime`.
-     - `serializeOccurredAt(localDate)`: serializes a local date from a date picker into a UTC midnight ISO-8601 instant (`DateTime.utc(y, m, d).toIso8601String()`), device-timezone independent.
+     - `serializeOccurredAt(localDate)`: converts a calendar date chosen in the date picker to the **NPT start-of-day UTC instant** — `DateTime.utc(y, m, d).subtract(Duration(hours: 5, minutes: 45)).toIso8601String()` — independent of the device timezone. See **occurredAt decision** in section 4.1 below.
 4. **Transactions Pagination & Hard Cap**:
    - `GET /v1/groups/:groupId/transactions` returns a paginated JSON object: `{ items: ActivityItemDto[], nextCursor: string | null, hasMore: bool }`.
    - Handled via `ApiClient.getPage()`, following cursors with a page size of 50 items up to a safety hard cap of 20 pages (1,000 items max).
@@ -177,7 +177,7 @@ During implementation, real API behavior from `broke_travelers_api` was audited 
      - `rejectPayment` (`POST /groups/:groupId/payments/:submissionId/reject`)
      - `recordTransaction` (`POST /groups/:groupId/transactions`)
      - `reverseTransaction` (`POST /groups/:groupId/transactions/:transactionId/reverse`)
-   - Form controllers manage keys: generate fresh key per user submission, retain on `network_error` retry, and discard on success or non-network error.
+   - Form controllers manage keys: generate fresh key per user submission, retain when the outcome is **unknown** (`network_error`, `invalid_response`, `unknown_error`, or HTTP status ≥ 500), and discard on success, definitive rejection (HTTP 4xx such as 400, 403, 404, 409, 422, 429), or `idempotency_conflict`. The `isUnknownOutcome()` helper in `lib/core/api/idempotency_tracker.dart` centralises this rule.
 8. **Reference Privacy**:
    - Member payments list displays server-masked references.
    - Pending reviews for Treasurers include the raw reference for manual cross-verification with bank/e-wallet statements.
@@ -208,7 +208,7 @@ Transport errors, timeouts, and parse failures are normalized into `ApiException
 | `member_has_pending_payments` | 409 | `MemberRemovalBlockedException(pendingPayments)` | `lib/core/error/member_removal_blocked_exception.dart` |
 | `cannot_remove_last_treasurer` | 409 | `MemberRemovalBlockedException(lastTreasurer)` | `lib/core/error/member_removal_blocked_exception.dart` |
 | `insufficient_balance` | 409 | `LedgerPostingException(insufficientBalance)` | `lib/core/error/ledger_posting_exception.dart` |
-| `idempotency_conflict` | 409 | `LedgerPostingException(insufficientBalance)` | `lib/core/error/ledger_posting_exception.dart` |
+| `idempotency_conflict` | 409 | `ApiException` with fixed message (see Appendix 3) — surfaces via `e.message` in screens | `lib/core/api/api_client.dart` `_fixedMessageForCode` |
 | `report_range_invalid` | 400 | `ReportRangeException` | `lib/core/error/report_range_exception.dart` |
 
 ### UNMAPPED Error Codes (Handled in UI Screens or Repositories)
@@ -270,3 +270,54 @@ The following codes from Appendix 3 do not map to domain exceptions; they are pr
    - `invalid_statement_date` (400) — future or invalid statement date.
    - `invalid_reconciliation_input` (400) — invalid balance or date format.
    - `reconciliation_already_recorded` (409) — reconciliation for date already exists.
+
+
+---
+
+## 6. Phase 5.8d Decisions, Known Limits and Intentional Differences
+
+### 6.1 occurredAt Serialisation Decision
+
+**Decision**: `serializeOccurredAt(DateTime localDate)` in `lib/core/api/npt_instant.dart` serialises a date-picker result as the **NPT 00:00 start-of-day UTC instant**:
+
+```dart
+DateTime.utc(y, m, d).subtract(const Duration(hours: 5, minutes: 45)).toIso8601String()
+// e.g. 2026-11-15 → "2026-11-14T18:15:00.000Z"
+```
+
+**Rationale**: The server validates `occurredAt` in NPT wall-clock time (`src/domain/transaction-validators.ts`, function `assertValidRecordTransactionInput`):
+- Must not be in the future (NPT now).
+- Must not be more than 366 days before NPT now, **with time of day** — meaning the 366th calendar day is below the cutoff after 00:00 NPT.
+
+Sending UTC 00:00 (the device-local midnight) would be device-timezone-dependent and could land at the wrong calendar day in Nepal. Sending the NPT start of day is timezone-independent and always unambiguously within the allowed window for the picked date.
+
+**Date picker window** (`record_transaction_screen.dart`):
+- In API mode (`apiEnabledProvider` true): `firstDate = today - 365 days`. The 366th NPT day can be rejected with time-of-day precision; using 365 days gives a safe margin.
+- In mock mode: `firstDate = today - 366 days` (no server-side window; keep existing behaviour).
+
+### 6.2 Known Limits
+
+| Limit | Description |
+|---|---|
+| Transaction list hard cap | `GET /v1/groups/:groupId/transactions` is paged (50 items/page, max 20 pages = **1,000 items**). The Flutter client does not load beyond 1,000 items. If the group has more entries, only the latest 1,000 are shown. |
+
+### 6.3 Contract-vs-Code Mismatches Found in 5.8d
+
+The following mismatches were found during 5.8d between `docs/api-contract.md` and the actual API source code and integration tests. The Flutter client follows the **code**, not the contract document.
+
+| Endpoint | Contract says | Code/tests show | Flutter behaviour |
+|---|---|---|---|
+| `GET /v1/groups/:groupId/contributions/periods` | Wrapped envelope | Bare JSON array | Uses `getList()` |
+| `GET /v1/groups/:groupId/payments/my` | Wrapped envelope | Bare JSON array | Uses `getList()` |
+| `GET /v1/groups/:groupId/payments/pending` | Wrapped envelope | Bare JSON array | Uses `getList()` |
+| `PaymentSubmission.periodMonth` | NPT UTC instant | `"YYYY-MM-01"` calendar date string | Parsed with `DateTime.tryParse()` |
+| `PendingPaymentReview.periodMonth` | NPT UTC instant | `"YYYY-MM-01"` calendar date string | Parsed with `DateTime.tryParse()` |
+| `referenceMasked` format in contract | `ESW-***-12345` | `Ref ••••<last4>` or `Ref ••••` (see `src/domain/reference-masking.ts`) | Passes through as-is; never parsed |
+
+### 6.4 Intentional Differences Between Server and Flutter Mock
+
+| Behaviour | Server | Flutter Mock |
+|---|---|---|
+| Short reference masking | Always `Ref ••••` (never reveals ≤4 chars) | `my_payments_screen.dart` renders short references in full for the authenticated owner |
+
+This is a deliberate product decision noted in `src/domain/reference-masking.ts`: *"This intentionally differs from the Flutter client UI expression"*. The server hides short references from the API; the Flutter mock shows them to the owner for usability.
