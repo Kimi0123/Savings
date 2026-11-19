@@ -6,6 +6,7 @@ import '../../../../core/api/api_error_mapper.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/entities/invitation.dart';
+import '../../domain/invitation_code.dart';
 import '../../domain/repositories/invitations_repository.dart';
 import 'api_groups_repository.dart';
 
@@ -70,9 +71,10 @@ class ApiInvitationsRepository implements InvitationsRepository {
     String? idempotencyKey,
   }) async {
     try {
+      final normalized = normalizeInvitationCode(code);
       final res = await _client.post(
         '/invitations/accept',
-        body: {'code': code},
+        body: {'code': normalized},
         idempotencyKey: idempotencyKey,
       );
       final groupJson = res['group'];

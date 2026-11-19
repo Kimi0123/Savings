@@ -61,9 +61,10 @@ class _JoinGroupScreenState extends ConsumerState<JoinGroupScreen> {
     }
     _idempotencyKey ??= generateIdempotencyKey();
     try {
+      final normalized = normalizeInvitationCode(_controller.text);
       await ref
           .read(joinInvitationControllerProvider.notifier)
-          .accept(_controller.text, idempotencyKey: _idempotencyKey);
+          .accept(normalized, idempotencyKey: _idempotencyKey);
       _idempotencyKey = null;
     } on InvitationException catch (error) {
       if (mounted) {

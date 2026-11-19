@@ -179,6 +179,21 @@ void main() {
       expect(group.id, equals('g1'));
       expect(group.name, equals('Himalayan Crew'));
     });
+
+    test('acceptInvitation normalizes code before sending request', () async {
+      late http.Request captured;
+      final repo = _makeApiRepo((request) {
+        captured = request;
+        return http.Response(
+          jsonEncode({'group': _groupJson(), 'membershipId': 'm-new'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      await repo.acceptInvitation(code: 'ABCD-EFGH');
+      final body = jsonDecode(captured.body) as Map<String, dynamic>;
+      expect(body['code'], equals('ABCDEFGH'));
+    });
   });
 
   group('ApiInvitationsRepository Error Mappings', () {
