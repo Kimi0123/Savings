@@ -14,11 +14,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-<<<<<<< HEAD
-          channel: stable
-=======
           flutter-version: '3.44.0' 
->>>>>>> 3b6e7a4e02f3a0237a68b0d9e5a9ad9e32d078ae
           cache: true
 
       - run: flutter --version
@@ -34,8 +30,4 @@ jobs:
           fi
           if git grep -n "double" -- lib/shared/models/money.dart "lib/features/*/domain" "lib/features/*/data" lib/core/mock lib/core/error lib/core/api; then
             echo "double found in money or data code"; exit 1
-<<<<<<< HEAD
           fi
-=======
-          fi
->>>>>>> 3b6e7a4e02f3a0237a68b0d9e5a9ad9e32d078ae
