@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/enums/activity_kind.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
@@ -27,6 +29,7 @@ class _NewApprovalScreenState extends ConsumerState<NewApprovalScreen> {
   final _amountFocus = FocusNode();
   final _titleFocus = FocusNode();
   final _payeeFocus = FocusNode();
+  final _idempotencySlot = IdempotencySlot();
   ActivityKind _kind = ActivityKind.withdrawal;
   bool _submitted = false;
   String? _error;
@@ -57,6 +60,9 @@ class _NewApprovalScreenState extends ConsumerState<NewApprovalScreen> {
     }
     final money = parseRupeesInput(_amount.text);
     if (money == null) return;
+    final fingerprint =
+        '${_kind.name}|${money.paisa}|${_title.text.trim()}|${_payee.text.trim()}|${_description.text.trim()}';
+    final key = _idempotencySlot.getOrCreateKey(fingerprint);
     try {
       final result = await ref
           .read(createApprovalControllerProvider.notifier)
@@ -66,13 +72,16 @@ class _NewApprovalScreenState extends ConsumerState<NewApprovalScreen> {
             title: _title.text,
             payee: _payee.text,
             description: _description.text,
+            idempotencyKey: key,
           );
+      _idempotencySlot.reset();
       if (!mounted || result == null) return;
       context.pop();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Request submitted')));
     } on ApprovalException catch (error) {
+      _idempotencySlot.reset();
       setState(() {
         _error = switch (error.code) {
           ApprovalErrorCode.insufficientBalance =>
@@ -83,7 +92,19 @@ class _NewApprovalScreenState extends ConsumerState<NewApprovalScreen> {
           _ => 'We couldn’t submit your request. Please try again.',
         };
       });
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
+      } else {
+        _idempotencySlot.reset();
+      }
+      setState(() {
+        _error = e.code == 'idempotency_conflict'
+            ? e.message
+            : 'We couldn’t submit your request. Please try again.';
+      });
     } catch (_) {
+      _idempotencySlot.reset();
       setState(() {
         _error = "You can't create requests for this group.";
       });
