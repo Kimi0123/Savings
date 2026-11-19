@@ -17,6 +17,16 @@ enum AuthErrorCode {
 
   /// An unknown or unclassified authentication failure occurred.
   unknown,
+
+  /// The account's email address has not yet been verified.
+  ///
+  /// Returned by the API (HTTP 403 `email_not_verified`) when creating or
+  /// joining a group requires a verified email. The Flutter app should prompt
+  /// the user to verify their inbox before retrying.
+  emailNotVerified,
+
+  /// The user cancelled the authentication operation (e.g. dismissed Google sign-in).
+  cancelled,
 }
 
 /// Domain exception thrown on authentication failures.

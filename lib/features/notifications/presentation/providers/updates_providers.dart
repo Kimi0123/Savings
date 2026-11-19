@@ -3,17 +3,24 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../data/repositories/api_updates_repository.dart';
 import '../../data/repositories/mock_updates_repository.dart';
 import '../../domain/entities/update_item.dart';
 import '../../domain/repositories/updates_repository.dart';
 
-/// Provider exposing the active [UpdatesRepository] instance.
-final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
+/// Direct provider for the API-backed [UpdatesRepository].
+final apiUpdatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
+  return ApiUpdatesRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [UpdatesRepository].
+final mockUpdatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
   final authState = ref.watch(authControllerProvider);
   return MockUpdatesRepository(
@@ -25,6 +32,14 @@ final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
     },
     now: ref.watch(clockProvider),
   );
+});
+
+/// Provider exposing the active [UpdatesRepository] instance.
+final updatesRepositoryProvider = Provider<UpdatesRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiUpdatesRepositoryProvider);
+  }
+  return ref.watch(mockUpdatesRepositoryProvider);
 });
 
 /// Auto-disposing provider fetching all update items, sorted newest first.
@@ -47,13 +62,35 @@ class ReadUpdateIdsNotifier extends Notifier<Set<String>> {
   }
 
   /// Marks a single update item as read.
-  void markRead(String id) {
+  void markRead(String id, {String? groupId}) {
     state = {...state, id};
+    final gid = groupId ?? _safeGroupId();
+    if (gid != null) {
+      ref
+          .read(updatesRepositoryProvider)
+          .markRead(groupId: gid, ids: [id])
+          .catchError((_) {});
+    }
   }
 
   /// Marks all supplied update IDs as read.
-  void markAllRead(Iterable<String> ids) {
+  void markAllRead(Iterable<String> ids, {String? groupId}) {
     state = {...state, ...ids};
+    final gid = groupId ?? _safeGroupId();
+    if (gid != null) {
+      ref
+          .read(updatesRepositoryProvider)
+          .markAllRead(groupId: gid)
+          .catchError((_) {});
+    }
+  }
+
+  String? _safeGroupId() {
+    try {
+      return requireGroupId(ref);
+    } catch (_) {
+      return null;
+    }
   }
 }
 

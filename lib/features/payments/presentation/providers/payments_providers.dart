@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/enums/payment_method.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
@@ -12,14 +16,23 @@ import '../../../members/presentation/providers/members_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../transactions/presentation/providers/transactions_providers.dart';
+import '../../data/repositories/api_payments_repository.dart';
 import '../../data/repositories/mock_payments_repository.dart';
 import '../../domain/entities/pending_review.dart';
 import '../../domain/entities/rejection_reason.dart';
 import '../../domain/entities/payment_submission.dart';
 import '../../domain/repositories/payments_repository.dart';
 
+/// Direct provider for the API-backed [PaymentsRepository].
+final apiPaymentsRepositoryProvider = Provider<PaymentsRepository>((ref) {
+  return ApiPaymentsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [PaymentsRepository].
 final paymentsRepositoryProvider = Provider<PaymentsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiPaymentsRepositoryProvider);
+  }
   final store = ref.watch(mockGroupStoreProvider);
   return MockPaymentsRepository(
     store: store,
@@ -51,6 +64,8 @@ final pendingReviewsProvider =
 
 /// Records payment submissions while preventing duplicate in-flight requests.
 class SubmitPaymentController extends Notifier<bool> {
+  final _slot = IdempotencySlot();
+
   @override
   bool build() => false;
 
@@ -60,9 +75,13 @@ class SubmitPaymentController extends Notifier<bool> {
     required PaymentMethod method,
     String? reference,
     String? note,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final fingerprint =
+        '$periodId|${method.name}|${reference?.trim() ?? ''}|${note?.trim() ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(paymentsRepositoryProvider)
@@ -72,7 +91,9 @@ class SubmitPaymentController extends Notifier<bool> {
             method: method,
             reference: reference,
             note: note,
+            idempotencyKey: key,
           );
+      _slot.reset();
       ref.invalidate(contributionPeriodsProvider);
       ref.invalidate(contributionPeriodProvider);
       ref.invalidate(dashboardSummaryProvider);
@@ -80,6 +101,16 @@ class SubmitPaymentController extends Notifier<bool> {
       ref.invalidate(membersProvider);
       ref.invalidate(updatesProvider);
       ref.invalidate(myPaymentsProvider);
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
+      } else {
+        _slot.reset();
+      }
+      rethrow;
+    } catch (_) {
+      _slot.reset();
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }
@@ -94,18 +125,25 @@ final submitPaymentControllerProvider =
 
 /// Verifies or rejects payments while preventing duplicate in-flight reviews.
 class ReviewPaymentController extends Notifier<bool> {
+  final _verifySlots = IdempotencySlotMap();
+  final _rejectSlots = IdempotencySlotMap();
+
   @override
   bool build() => false;
 
   Future<void> _review(
     Future<void> Function(PaymentsRepository repository, String groupId)
-    operation,
-  ) async {
+    operation, {
+    VoidCallback? onSuccess,
+    VoidCallback? onNonNetworkError,
+    VoidCallback? onNetworkError,
+  }) async {
     if (state) return;
     state = true;
     try {
       final groupId = requireGroupId(ref);
       await operation(ref.read(paymentsRepositoryProvider), groupId);
+      onSuccess?.call();
       if (!ref.mounted) return;
       ref.invalidate(pendingReviewsProvider);
       ref.invalidate(myPaymentsProvider);
@@ -116,30 +154,62 @@ class ReviewPaymentController extends Notifier<bool> {
       ref.invalidate(membersProvider);
       ref.invalidate(updatesProvider);
       ref.invalidate(profileProvider);
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        onNetworkError?.call();
+      } else {
+        onNonNetworkError?.call();
+      }
+      rethrow;
+    } catch (_) {
+      onNonNetworkError?.call();
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }
   }
 
   /// Verifies a pending contribution submission.
-  Future<void> verify(String submissionId) => _review(
-    (repository, groupId) =>
-        repository.verifyPayment(groupId: groupId, submissionId: submissionId),
-  );
+  Future<void> verify(String submissionId, {String? idempotencyKey}) {
+    final key =
+        idempotencyKey ??
+        _verifySlots.getOrCreateKey(submissionId, submissionId);
+    return _review(
+      (repository, groupId) => repository.verifyPayment(
+        groupId: groupId,
+        submissionId: submissionId,
+        idempotencyKey: key,
+      ),
+      onSuccess: () => _verifySlots.reset(submissionId),
+      onNonNetworkError: () => _verifySlots.reset(submissionId),
+      onNetworkError: () => _verifySlots.onNetworkError(submissionId),
+    );
+  }
 
   /// Rejects a pending contribution submission.
   Future<void> reject(
     String submissionId,
     RejectionReason reason,
-    String? note,
-  ) => _review(
-    (repository, groupId) => repository.rejectPayment(
-      groupId: groupId,
-      submissionId: submissionId,
-      reason: reason,
-      note: note,
-    ),
-  );
+    String? note, {
+    String? idempotencyKey,
+  }) {
+    final fingerprint = '${reason.name}|${note?.trim() ?? ''}';
+    final key =
+        idempotencyKey ??
+        _rejectSlots.getOrCreateKey(submissionId, fingerprint);
+    return _review(
+      (repository, groupId) => repository.rejectPayment(
+        groupId: groupId,
+        submissionId: submissionId,
+        reason: reason,
+        note: note,
+        idempotencyKey: key,
+      ),
+      onSuccess: () => _rejectSlots.reset(submissionId),
+      onNonNetworkError: () => _rejectSlots.reset(submissionId),
+      onNetworkError: () => _rejectSlots.onNetworkError(submissionId),
+    );
+  }
 }
 
 /// Provider exposing the in-flight payment-review state.

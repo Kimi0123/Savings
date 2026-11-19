@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes/route_names.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/error/group_access_exception.dart';
+import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../shared/enums/group_role.dart';
 import '../../../../shared/enums/payment_method.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
@@ -65,6 +68,15 @@ class _ApprovalDetailBody extends ConsumerWidget {
           "The group's verified balance is too low to record this payment.",
         _ => 'We couldn’t update the request. Please try again.',
       };
+    }
+    if (error is ApiException) {
+      if (error.code == 'idempotency_conflict') {
+        return error.message;
+      }
+      return 'We couldn’t update the request. Please try again.';
+    }
+    if (error is PermissionDeniedException || error is GroupAccessException) {
+      return "You can't do that for this group.";
     }
     return "You can't do that for this group.";
   }

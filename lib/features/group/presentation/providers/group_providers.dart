@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
@@ -8,12 +9,22 @@ import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../data/repositories/api_groups_repository.dart';
 import '../../data/repositories/mock_groups_repository.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/repositories/groups_repository.dart';
 
+/// Direct provider for the API-backed [GroupsRepository].
+final apiGroupsRepositoryProvider = Provider<GroupsRepository>((ref) {
+  return ApiGroupsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [GroupsRepository] implementation.
 final groupsRepositoryProvider = Provider<GroupsRepository>((ref) {
+  final apiEnabled = ref.watch(apiEnabledProvider);
+  if (apiEnabled) {
+    return ref.watch(apiGroupsRepositoryProvider);
+  }
   final store = ref.watch(mockGroupStoreProvider);
   return MockGroupsRepository(
     groups: store.groups,

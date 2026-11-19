@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../domain/invitation_code.dart';
 import '../../domain/repositories/invitations_repository.dart';
@@ -38,6 +39,7 @@ class _JoinGroupScreenState extends ConsumerState<JoinGroupScreen> {
   final _focus = FocusNode();
   bool _submitted = false;
   String? _error;
+  String? _idempotencyKey;
   @override
   void dispose() {
     _controller.dispose();
@@ -57,10 +59,12 @@ class _JoinGroupScreenState extends ConsumerState<JoinGroupScreen> {
       _focus.requestFocus();
       return;
     }
+    _idempotencyKey ??= generateIdempotencyKey();
     try {
       await ref
           .read(joinInvitationControllerProvider.notifier)
-          .accept(_controller.text);
+          .accept(_controller.text, idempotencyKey: _idempotencyKey);
+      _idempotencyKey = null;
     } on InvitationException catch (error) {
       if (mounted) {
         setState(
@@ -112,6 +116,7 @@ class _JoinGroupScreenState extends ConsumerState<JoinGroupScreen> {
                       autocorrect: false,
                       enableSuggestions: false,
                       textInputAction: TextInputAction.done,
+                      onChanged: (_) => _idempotencyKey = null,
                       onFieldSubmitted: (_) => _submit(),
                       inputFormatters: [_InvitationCodeFormatter()],
                       decoration: const InputDecoration(

@@ -4,16 +4,58 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_error_state.dart';
 import '../../domain/entities/invitation.dart';
 import '../../domain/invitation_code.dart';
 import '../providers/invitations_providers.dart';
 
-class InvitationsScreen extends ConsumerWidget {
+class InvitationsScreen extends ConsumerStatefulWidget {
   const InvitationsScreen({super.key});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InvitationsScreen> createState() => _InvitationsScreenState();
+}
+
+class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
+  final _idempotencySlot = IdempotencySlot();
+
+  Future<void> _handleCreateInvitation() async {
+    final key = _idempotencySlot.getOrCreateKey('create_invitation');
+    try {
+      await ref
+          .read(invitationActionsControllerProvider.notifier)
+          .create(idempotencyKey: key);
+      _idempotencySlot.reset();
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
+      } else {
+        _idempotencySlot.reset();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      _idempotencySlot.reset();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "We couldn't create an invitation. Please try again.",
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final data = ref.watch(invitationsProvider);
     final busy = ref.watch(invitationActionsControllerProvider);
     return Scaffold(
@@ -35,11 +77,7 @@ class InvitationsScreen extends ConsumerWidget {
             padding: AppSpacing.screenPadding,
             children: [
               FilledButton(
-                onPressed: busy
-                    ? null
-                    : () => ref
-                          .read(invitationActionsControllerProvider.notifier)
-                          .create(),
+                onPressed: busy ? null : _handleCreateInvitation,
                 child: const Text('Create invitation'),
               ),
               const SizedBox(height: AppSpacing.s16),

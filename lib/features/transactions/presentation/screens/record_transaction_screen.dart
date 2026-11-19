@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_config.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -53,6 +56,7 @@ class _RecordTransactionScreenState
   PaymentMethod? _method;
   String? _error;
   bool _submitted = false;
+  final _idempotencySlot = IdempotencySlot();
 
   DateTime get _today {
     final now = ref.read(clockProvider)();
@@ -83,10 +87,17 @@ class _RecordTransactionScreenState
   }
 
   Future<void> _selectDate() async {
+    // In API mode, the server rejects occurredAt older than 366 days *with
+    // time of day* (src/domain/transaction-validators.ts). Since we serialize
+    // occurredAt as NPT 00:00, today-366 is below the cutoff after midnight
+    // NPT; use today-365 in API mode to stay within the window.
+    // In mock mode there is no server-side window; keep today-366 exactly.
+    final apiEnabled = ref.read(apiEnabledProvider);
+    final firstDate = _today.subtract(Duration(days: apiEnabled ? 365 : 366));
     final selected = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: _today.subtract(const Duration(days: 366)),
+      firstDate: firstDate,
       lastDate: _today,
       helpText: 'Select transaction date',
     );
@@ -123,6 +134,10 @@ class _RecordTransactionScreenState
       _amountFocus.requestFocus();
       return;
     }
+    final method = _kind == ActivityKind.expense ? _method : null;
+    final fingerprint =
+        '${_kind.name}|${amount.paisa}|${_date.year}-${_date.month}-${_date.day}|${_titleController.text.trim()}|${_noteController.text.trim()}|${method?.name ?? ''}';
+    final key = _idempotencySlot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(recordTransactionControllerProvider.notifier)
@@ -132,15 +147,29 @@ class _RecordTransactionScreenState
             occurredAt: _date,
             title: _titleController.text.trim(),
             note: _noteController.text,
-            method: _kind == ActivityKind.expense ? _method : null,
+            method: method,
+            idempotencyKey: key,
           );
+      _idempotencySlot.reset();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Transaction recorded')),
       );
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
+      } else {
+        _idempotencySlot.reset();
+      }
+      setState(() {
+        _error = e.code == 'idempotency_conflict'
+            ? e.message
+            : "We couldn't record the transaction. Please try again.";
+      });
     } on TransactionRecordingException catch (error) {
+      _idempotencySlot.reset();
       setState(() {
         _error = switch (error.code) {
           TransactionRecordingErrorCode.insufficientBalance =>
@@ -151,14 +180,17 @@ class _RecordTransactionScreenState
         };
       });
     } on PermissionDeniedException {
+      _idempotencySlot.reset();
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on GroupAccessException {
+      _idempotencySlot.reset();
       setState(() {
         _error = "You can't record transactions for this group.";
       });
     } on Exception {
+      _idempotencySlot.reset();
       setState(() {
         _error = "We couldn't record the transaction. Please try again.";
       });

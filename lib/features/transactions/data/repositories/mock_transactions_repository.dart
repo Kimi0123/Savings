@@ -182,6 +182,7 @@ class MockTransactionsRepository implements TransactionsRepository {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final authorized = _authorizeTreasurer(groupId);
@@ -236,6 +237,7 @@ class MockTransactionsRepository implements TransactionsRepository {
     required String groupId,
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final authorized = _authorizeTreasurer(groupId);

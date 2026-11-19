@@ -14,5 +14,6 @@ abstract interface class ReconciliationRepository {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   });
 }

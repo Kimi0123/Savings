@@ -46,6 +46,7 @@ class _CompleterTransactionsRepository implements TransactionsRepository {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 
   @override
@@ -53,6 +54,7 @@ class _CompleterTransactionsRepository implements TransactionsRepository {
     required String groupId,
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 
@@ -89,6 +91,7 @@ class _FlakyTransactionsRepository implements TransactionsRepository {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 
   @override
@@ -96,6 +99,7 @@ class _FlakyTransactionsRepository implements TransactionsRepository {
     required String groupId,
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
@@ -8,13 +9,23 @@ import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../data/repositories/api_members_repository.dart';
 import '../../data/repositories/mock_members_repository.dart';
 import '../../domain/entities/group_member.dart';
 import '../../domain/entities/member_detail.dart';
 import '../../domain/repositories/members_repository.dart';
 
+/// Direct provider for the API-backed [MembersRepository].
+final apiMembersRepositoryProvider = Provider<MembersRepository>((ref) {
+  return ApiMembersRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [MembersRepository] implementation.
 final membersRepositoryProvider = Provider<MembersRepository>((ref) {
+  final apiEnabled = ref.watch(apiEnabledProvider);
+  if (apiEnabled) {
+    return ref.watch(apiMembersRepositoryProvider);
+  }
   final userId = ref.watch(currentUserIdProvider);
   return MockMembersRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,

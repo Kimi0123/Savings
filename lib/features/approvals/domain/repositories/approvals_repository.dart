@@ -16,19 +16,23 @@ abstract interface class ApprovalsRepository {
     required String title,
     required String payee,
     String? description,
+    String? idempotencyKey,
   });
   Future<ApprovalRequest> vote({
     required String groupId,
     required String requestId,
     required ApprovalVoteChoice choice,
+    String? idempotencyKey,
   });
   Future<ApprovalRequest> cancelApproval({
     required String groupId,
     required String requestId,
+    String? idempotencyKey,
   });
   Future<ApprovalRequest> executeApproval({
     required String groupId,
     required String requestId,
     PaymentMethod? method,
+    String? idempotencyKey,
   });
 }

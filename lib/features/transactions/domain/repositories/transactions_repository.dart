@@ -23,6 +23,7 @@ abstract interface class TransactionsRepository {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   });
 
   /// Appends a linked reversal for a verified interest or expense entry.
@@ -30,5 +31,6 @@ abstract interface class TransactionsRepository {
     required String groupId,
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   });
 }

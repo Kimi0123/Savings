@@ -23,6 +23,15 @@ class _CompleterUpdatesRepository implements UpdatesRepository {
   @override
   Future<List<UpdateItem>> getUpdates({required String groupId}) =>
       completer.future;
+
+  @override
+  Future<void> markRead({
+    required String groupId,
+    required List<String> ids,
+  }) async {}
+
+  @override
+  Future<void> markAllRead({required String groupId}) async {}
 }
 
 class _FlakyUpdatesRepository implements UpdatesRepository {
@@ -45,6 +54,15 @@ class _FlakyUpdatesRepository implements UpdatesRepository {
       ),
     ];
   }
+
+  @override
+  Future<void> markRead({
+    required String groupId,
+    required List<String> ids,
+  }) async {}
+
+  @override
+  Future<void> markAllRead({required String groupId}) async {}
 }
 
 final _testItems = [

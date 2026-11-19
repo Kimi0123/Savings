@@ -106,7 +106,10 @@ class MockInvitationsRepository implements InvitationsRepository {
   }
 
   @override
-  Future<Invitation> createInvitation({required String groupId}) async {
+  Future<Invitation> createInvitation({
+    required String groupId,
+    String? idempotencyKey,
+  }) async {
     await _delay();
     _requireOwner(groupId);
     String code;
@@ -165,7 +168,10 @@ class MockInvitationsRepository implements InvitationsRepository {
   }
 
   @override
-  Future<Group> acceptInvitation({required String code}) async {
+  Future<Group> acceptInvitation({
+    required String code,
+    String? idempotencyKey,
+  }) async {
     await _delay();
     final user = currentUser();
     if (user == null) {

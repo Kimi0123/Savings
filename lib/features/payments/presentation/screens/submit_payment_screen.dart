@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../shared/enums/payment_method.dart';
 import '../../../../shared/enums/payment_status.dart';
@@ -49,6 +51,7 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
   PaymentMethod _method = PaymentMethod.esewa;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   String? _errorMessage;
+  final _idempotencySlot = IdempotencySlot();
 
   @override
   void dispose() {
@@ -76,6 +79,10 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
       return;
     }
 
+    final fingerprint =
+        '${widget.periodId}|${_method.name}|${_referenceController.text.trim()}|${_noteController.text.trim()}';
+    final key = _idempotencySlot.getOrCreateKey(fingerprint);
+
     try {
       await ref
           .read(submitPaymentControllerProvider.notifier)
@@ -84,14 +91,24 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
             method: _method,
             reference: _referenceController.text,
             note: _noteController.text,
+            idempotencyKey: key,
           );
+      _idempotencySlot.reset();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Payment submitted for verification')),
       );
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
+      } else {
+        _idempotencySlot.reset();
+      }
+      if (mounted) setState(() => _errorMessage = _messageFor(e));
     } catch (error) {
+      _idempotencySlot.reset();
       if (mounted) setState(() => _errorMessage = _messageFor(error));
     }
   }
@@ -111,6 +128,9 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
         PaymentSubmissionErrorCode.invalidInput =>
           'Check the payment details and try again.',
       };
+    }
+    if (error is ApiException && error.code == 'idempotency_conflict') {
+      return error.message;
     }
     return _submitError;
   }

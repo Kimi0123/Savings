@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../shared/enums/payment_status.dart';
 import '../../../../shared/models/money.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../data/repositories/api_contributions_repository.dart';
 import '../../data/repositories/mock_contributions_repository.dart';
 import '../../domain/entities/contribution_period.dart';
 import '../../domain/repositories/contributions_repository.dart';
@@ -15,10 +17,20 @@ typedef ViewerContributionSummary = ({
   PaymentStatus? currentStatus,
 });
 
+/// Direct provider for the API-backed [ContributionsRepository].
+final apiContributionsRepositoryProvider = Provider<ContributionsRepository>((
+  ref,
+) {
+  return ApiContributionsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [ContributionsRepository] implementation.
 final contributionsRepositoryProvider = Provider<ContributionsRepository>((
   ref,
 ) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiContributionsRepositoryProvider);
+  }
   final userId = ref.watch(currentUserIdProvider);
   return MockContributionsRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,

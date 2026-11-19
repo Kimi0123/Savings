@@ -228,6 +228,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
     required String title,
     required String payee,
     String? description,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final authorized = _authorize(groupId);
@@ -290,6 +291,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
     required String groupId,
     required String requestId,
     required ApprovalVoteChoice choice,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final authorized = _authorize(groupId);
@@ -352,6 +354,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
   Future<ApprovalRequest> cancelApproval({
     required String groupId,
     required String requestId,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final authorized = _authorize(groupId);
@@ -381,6 +384,7 @@ class MockApprovalsRepository implements ApprovalsRepository {
     required String groupId,
     required String requestId,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final authorized = _authorize(groupId);

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_tracker.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
@@ -8,6 +11,8 @@ import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
+import '../../data/repositories/api_reconciliation_repository.dart';
+import '../../data/repositories/api_reports_repository.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../../domain/report_entities.dart';
@@ -17,7 +22,13 @@ import '../../data/repositories/mock_reconciliation_repository.dart';
 import '../../domain/reconciliation.dart';
 import '../../domain/repositories/reconciliation_repository.dart';
 
-final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+/// Direct provider for the API-backed [ReportsRepository].
+final apiReportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+  return ApiReportsRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [ReportsRepository].
+final mockReportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
   final authState = ref.watch(authControllerProvider);
   return MockReportsRepository(
@@ -29,6 +40,13 @@ final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
     },
     now: ref.watch(clockProvider),
   );
+});
+
+final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiReportsRepositoryProvider);
+  }
+  return ref.watch(mockReportsRepositoryProvider);
 });
 
 /// Calendar months supported by the group's reports.
@@ -95,19 +113,36 @@ final outflowReportProvider = FutureProvider.autoDispose
       );
     }, retry: noAutoRetry);
 
+/// Direct provider for the API-backed [ReconciliationRepository].
+final apiReconciliationRepositoryProvider = Provider<ReconciliationRepository>((
+  ref,
+) {
+  return ApiReconciliationRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [ReconciliationRepository].
+final mockReconciliationRepositoryProvider = Provider<ReconciliationRepository>(
+  (ref) {
+    final store = ref.watch(mockGroupStoreProvider);
+    final authState = ref.watch(authControllerProvider);
+    return MockReconciliationRepository(
+      store: store,
+      currentUser: () => switch (authState) {
+        Authenticated(:final user) => user,
+        _ => null,
+      },
+      now: ref.watch(clockProvider),
+    );
+  },
+);
+
 final reconciliationRepositoryProvider = Provider<ReconciliationRepository>((
   ref,
 ) {
-  final store = ref.watch(mockGroupStoreProvider);
-  final authState = ref.watch(authControllerProvider);
-  return MockReconciliationRepository(
-    store: store,
-    currentUser: () => switch (authState) {
-      Authenticated(:final user) => user,
-      _ => null,
-    },
-    now: ref.watch(clockProvider),
-  );
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiReconciliationRepositoryProvider);
+  }
+  return ref.watch(mockReconciliationRepositoryProvider);
 });
 
 final reconciliationsProvider =
@@ -126,6 +161,8 @@ final recordedBalanceProvider = FutureProvider.autoDispose
     }, retry: noAutoRetry);
 
 class RecordReconciliationController extends Notifier<bool> {
+  final _slot = IdempotencySlot();
+
   @override
   bool build() => false;
 
@@ -133,9 +170,13 @@ class RecordReconciliationController extends Notifier<bool> {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final fingerprint =
+        '${statementDate.year}-${statementDate.month}-${statementDate.day}|${bankBalance.paisa}|${note?.trim() ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(reconciliationRepositoryProvider)
@@ -144,13 +185,25 @@ class RecordReconciliationController extends Notifier<bool> {
             statementDate: statementDate,
             bankBalance: bankBalance,
             note: note,
+            idempotencyKey: key,
           );
+      _slot.reset();
       if (ref.mounted) {
         ref.invalidate(reconciliationsProvider);
         ref.invalidate(recordedBalanceProvider);
         ref.invalidate(dashboardSummaryProvider);
         ref.invalidate(updatesProvider);
       }
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
+      } else {
+        _slot.reset();
+      }
+      rethrow;
+    } catch (_) {
+      _slot.reset();
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }

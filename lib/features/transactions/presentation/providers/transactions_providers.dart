@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -12,13 +15,24 @@ import '../../../../shared/models/money.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../data/repositories/api_transactions_repository.dart';
 import '../../data/repositories/mock_transactions_repository.dart';
 import '../../domain/entities/activity_filter.dart';
 import '../../domain/entities/transaction_record.dart';
 import '../../domain/repositories/transactions_repository.dart';
 
+/// Direct provider for the API-backed [TransactionsRepository].
+final apiTransactionsRepositoryProvider = Provider<TransactionsRepository>((
+  ref,
+) {
+  return ApiTransactionsRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [TransactionsRepository] instance.
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiTransactionsRepositoryProvider);
+  }
   final store = ref.watch(mockGroupStoreProvider);
   final authState = ref.watch(authControllerProvider);
   return MockTransactionsRepository(
@@ -98,6 +112,8 @@ void _invalidateTransactionReads(
 
 /// Records ledger entries while preventing duplicate in-flight requests.
 class RecordTransactionController extends Notifier<bool> {
+  final _slot = IdempotencySlot();
+
   @override
   bool build() => false;
 
@@ -109,9 +125,13 @@ class RecordTransactionController extends Notifier<bool> {
     required String title,
     String? note,
     PaymentMethod? method,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final fingerprint =
+        '${kind.name}|${amount.paisa}|${occurredAt.year}-${occurredAt.month}-${occurredAt.day}|${title.trim()}|${note?.trim() ?? ''}|${method?.name ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -123,8 +143,20 @@ class RecordTransactionController extends Notifier<bool> {
             title: title,
             note: note,
             method: method,
+            idempotencyKey: key,
           );
+      _slot.reset();
       if (ref.mounted) _invalidateTransactionReads(ref, changed: result);
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
+      } else {
+        _slot.reset();
+      }
+      rethrow;
+    } catch (_) {
+      _slot.reset();
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }
@@ -139,6 +171,8 @@ final recordTransactionControllerProvider =
 
 /// Reverses ledger entries while preventing duplicate in-flight requests.
 class ReverseTransactionController extends Notifier<bool> {
+  final _slots = IdempotencySlotMap();
+
   @override
   bool build() => false;
 
@@ -146,9 +180,13 @@ class ReverseTransactionController extends Notifier<bool> {
   Future<void> reverse({
     required String transactionId,
     required String reason,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final fingerprint = reason.trim();
+    final key =
+        idempotencyKey ?? _slots.getOrCreateKey(transactionId, fingerprint);
     try {
       final result = await ref
           .read(transactionsRepositoryProvider)
@@ -156,7 +194,9 @@ class ReverseTransactionController extends Notifier<bool> {
             groupId: requireGroupId(ref),
             transactionId: transactionId,
             reason: reason,
+            idempotencyKey: key,
           );
+      _slots.reset(transactionId);
       if (ref.mounted) {
         _invalidateTransactionReads(
           ref,
@@ -164,6 +204,16 @@ class ReverseTransactionController extends Notifier<bool> {
           alsoChangedId: transactionId,
         );
       }
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _slots.onUnknownOutcome(transactionId);
+      } else {
+        _slots.reset(transactionId);
+      }
+      rethrow;
+    } catch (_) {
+      _slots.reset(transactionId);
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }

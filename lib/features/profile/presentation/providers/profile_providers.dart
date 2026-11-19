@@ -4,14 +4,29 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../../core/api/api_config.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
+import '../../data/repositories/api_profile_repository.dart';
 import '../../data/repositories/mock_profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
+/// Direct provider for the API-backed [ProfileRepository].
+final apiProfileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  return ApiProfileRepository(client: ref.watch(apiClientProvider));
+});
+
 /// Provider exposing the active [ProfileRepository] instance.
+///
+/// Chooses the API-backed implementation when [apiEnabledProvider] is true;
+/// otherwise falls back to the in-memory mock. The default build (no
+/// `--dart-define=API_BASE_URL=...`) uses mocks exactly as before.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final apiEnabled = ref.watch(apiEnabledProvider);
+  if (apiEnabled) {
+    return ref.watch(apiProfileRepositoryProvider);
+  }
   final userId = ref.watch(currentUserIdProvider);
   return MockProfileRepository(
     groups: ref.watch(mockGroupStoreProvider).groups,

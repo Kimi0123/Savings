@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/idempotency_key.dart';
 import '../../../../shared/widgets/app_primary_button.dart';
 import '../../domain/group_validators.dart';
 import '../providers/create_group_providers.dart';
@@ -24,6 +25,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   int? _dueDay;
   bool _submitted = false;
   String? _error;
+  String? _idempotencyKey;
 
   @override
   void dispose() {
@@ -54,6 +56,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
       return;
     }
     final contribution = parseMonthlyContribution(_contribution.text)!;
+    _idempotencyKey ??= generateIdempotencyKey();
     try {
       await ref
           .read(createGroupControllerProvider.notifier)
@@ -61,7 +64,9 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
             name: _name.text.trim(),
             contribution: contribution,
             dueDay: _dueDay!,
+            idempotencyKey: _idempotencyKey,
           );
+      _idempotencyKey = null;
     } catch (_) {
       if (mounted) {
         setState(
@@ -97,6 +102,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       controller: _name,
                       focusNode: _nameFocus,
                       textInputAction: TextInputAction.next,
+                      onChanged: (_) => _idempotencyKey = null,
                       decoration: const InputDecoration(
                         labelText: 'Group name',
                       ),
@@ -110,7 +116,10 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) {
+                        _idempotencyKey = null;
+                        setState(() {});
+                      },
                       decoration: const InputDecoration(
                         labelText: 'Monthly contribution per member',
                         prefixText: 'NPR ',
@@ -134,7 +143,10 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       ],
                       onChanged: submitting
                           ? null
-                          : (value) => setState(() => _dueDay = value),
+                          : (value) => setState(() {
+                              _idempotencyKey = null;
+                              _dueDay = value;
+                            }),
                       validator: validateDueDay,
                     ),
                     const SizedBox(height: AppSpacing.s12),

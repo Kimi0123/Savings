@@ -57,6 +57,7 @@ class MockGroupsRepository implements GroupsRepository {
     required String name,
     required Money monthlyContribution,
     required int dueDay,
+    String? idempotencyKey,
   }) async {
     if (latency > Duration.zero) {
       await Future<void>.delayed(latency);

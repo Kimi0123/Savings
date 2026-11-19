@@ -40,6 +40,9 @@ class _FakeDuplicateEmailAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset({required String email}) async {}
 
   @override
+  Future<AuthUser> signInWithGoogle() async => throw UnimplementedError();
+
+  @override
   Future<void> signOut() async {}
 }
 
@@ -77,6 +80,9 @@ class _FakeSlowRegisterAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<AuthUser> signInWithGoogle() async => throw UnimplementedError();
 
   @override
   Future<void> signOut() async {}

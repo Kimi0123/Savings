@@ -5,7 +5,7 @@ A group savings recordkeeping application for shared travel funds.
 Broke Travelers is an immutable financial ledger and group transparency tool. It is NOT a bank, NOT a digital wallet, and NOT a payment processor. It does not hold funds, transmit money, or integrate with payment gateways. Real-world payments occur out-of-band; this app records and tracks verified balances.
 
 ## Status
-Phase 2 Complete: Full offline mock-data client interface across all five primary tabs with verified accessibility, deterministic routing, and zero runtime backend dependencies. All data is local mock data and nothing is persisted or sent anywhere.
+Phase 5 Complete: All features (authentication, profile, groups, members, invitations, contributions, payments, transactions, approvals, reconciliations, reports, dashboard, and updates) are fully API-backed when `apiEnabledProvider` is true (`--dart-define=API_BASE_URL=...`). Default build remains 100% intact with in-memory mock repositories; all test suites pass without network or Firebase setup. See `docs/api-integration.md` for setup and run commands.
 
 ## Tech Stack
 - Flutter 3.44.0 / Dart 3.12.0
@@ -18,10 +18,17 @@ Phase 2 Complete: Full offline mock-data client interface across all five primar
 
 ## How to Run
 - Install dependencies: `flutter pub get`
-- Run application: `flutter run`
+- Run application (default offline mock mode): `flutter run`
+- Run application against API backend (Android only):
+  ```bash
+  flutter run \
+    --dart-define=API_BASE_URL=https://<api-host>/v1 \
+    --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
+  ```
+  > Requires `android/app/google-services.json` (never committed — see `docs/api-integration.md`).
 - Run test suite: `flutter test`
 - Static analysis: `flutter analyze`
-- Format check: `dart format --set-exit-if-changed .`
+- Format check: `dart format --set-exit-if-changed lib test`
 
 ## Architecture
 The codebase follows a strict feature-first architecture:
@@ -54,16 +61,22 @@ Repository interfaces decouple UI from data sources, allowing substitution of mo
 - Phase 1: Flutter foundation [DONE]
 - Phase 2: Main interface [DONE]
 - Phase 3: Functional mobile features (mock authentication, group management, invitations, roles, contributions, payments, verification, approvals, reports, reconciliation, notifications and updates) [DONE]
-- Phase 4: Financial logic [PLANNED]
-- Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [PLANNED]
+- Phase 4: Financial logic [DONE]
+- Phase 5: Backend (Node.js, Express, TypeScript, PostgreSQL, Prisma, Firebase Authentication, API integration) [IN PROGRESS — 5.8b Firebase auth wiring complete]
 - Phase 6: Web dashboard (React, Vite, TypeScript, Tailwind) [PLANNED]
 - Phase 7: Production (security review, financial integrity testing, performance, deployment) [PLANNED]
 
-## Authentication (Mock)
-Authentication uses an in-memory `MockAuthRepository` swappable via `authRepositoryProvider`.
+## Authentication
+In **mock mode** (default): uses `MockAuthRepository` — no network, no Firebase, fully offline.
 - Demo credentials: `nirvan@example.com` / `Demo@1234`.
 - Password fields are obscured; credentials are never logged; password reset messaging prevents account enumeration.
-- Firebase Authentication and backend authorization will be added in a later phase.
+
+In **API mode** (`--dart-define=API_BASE_URL=...`):
+- `FirebaseAuthGateway` wraps Firebase Auth and Google Sign-In.
+- Email/password sign-in is backed by Firebase and POST /v1/session.
+- "Continue with Google" button appears on the login screen (requires `GOOGLE_SERVER_CLIENT_ID`).
+- User cancel from Google sign-in is silently ignored — no error banner shown.
+- See `docs/api-integration.md` for full setup including `google-services.json` placement and OAuth client configuration.
 
 ## Groups (Mock)
 `MockGroupStore` is a shared in-memory store for group records and user memberships. A signed-in user without a group can create one; the creator is inferred from the session.

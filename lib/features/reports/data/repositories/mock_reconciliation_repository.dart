@@ -101,6 +101,7 @@ class MockReconciliationRepository implements ReconciliationRepository {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final access = _authorized(groupId);

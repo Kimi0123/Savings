@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../shared/enums/activity_kind.dart';
@@ -236,6 +237,17 @@ class TransactionDetailScreen extends ConsumerWidget {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.code == 'idempotency_conflict'
+                ? e.message
+                : "We couldn't reverse this transaction. Please try again.",
+          ),
+        ),
+      );
     } on PermissionDeniedException {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

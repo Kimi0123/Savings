@@ -298,6 +298,7 @@ class MockPaymentsRepository implements PaymentsRepository {
     required PaymentMethod method,
     String? reference,
     String? note,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final access = _authorize(groupId);
@@ -513,6 +514,7 @@ class MockPaymentsRepository implements PaymentsRepository {
   Future<void> verifyPayment({
     required String groupId,
     required String submissionId,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final access = _authorizeTreasurer(groupId);
@@ -539,6 +541,7 @@ class MockPaymentsRepository implements PaymentsRepository {
     required String submissionId,
     required RejectionReason reason,
     String? note,
+    String? idempotencyKey,
   }) async {
     await _delay();
     final access = _authorizeTreasurer(groupId);
