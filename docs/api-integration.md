@@ -29,10 +29,10 @@ Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. 
 - Per contract section 1.2, the Flutter app uses `groups[0]` as the primary group until a full group switcher interface is introduced in Phase 6.
 
 ### Known limitations
-Approvals, reports, reconciliations, updates, and dashboard still use mock repositories in API mode (Phase 6). Groups, members, invitations, authentication, user profile, contributions, payments, and transactions are fully API-backed when `apiEnabledProvider` is true.
+Reports, reconciliations, updates, and dashboard still use mock repositories in API mode (Phase 6). Groups, members, invitations, authentication, user profile, contributions, payments, transactions, and approvals are fully API-backed when `apiEnabledProvider` is true.
 
 ### Idempotency Keys
-- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, `POST /v1/groups/:id/invitations`, `POST /v1/groups/:id/payments`, `POST /v1/groups/:id/payments/:id/verify`, `POST /v1/groups/:id/payments/:id/reject`, `POST /v1/groups/:id/transactions`, `POST /v1/groups/:id/transactions/:id/reverse`) require an `Idempotency-Key` header.
+- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, `POST /v1/groups/:id/invitations`, `POST /v1/groups/:id/payments`, `POST /v1/groups/:id/payments/:id/verify`, `POST /v1/groups/:id/payments/:id/reject`, `POST /v1/groups/:id/transactions`, `POST /v1/groups/:id/transactions/:id/reverse`, `POST /v1/groups/:id/approvals`, `POST /v1/groups/:id/approvals/:id/votes`, `POST /v1/groups/:id/approvals/:id/cancel`, `POST /v1/groups/:id/approvals/:id/execute`) require an `Idempotency-Key` header.
 - The app generates UUIDv4 keys via `generateIdempotencyKey()` in `lib/core/api/idempotency_key.dart`.
 - The same key must be retained across retries of the same user submission (reused on `network_error` retry, discarded on success or non-network error).
 
@@ -321,3 +321,112 @@ The following mismatches were found during 5.8d between `docs/api-contract.md` a
 | Short reference masking | Always `Ref ••••` (never reveals ≤4 chars) | `my_payments_screen.dart` renders short references in full for the authenticated owner |
 
 This is a deliberate product decision noted in `src/domain/reference-masking.ts`: *"This intentionally differs from the Flutter client UI expression"*. The server hides short references from the API; the Flutter mock shows them to the owner for usability.
+
+---
+
+## 7. Approvals (Phase 5.8e — Completed)
+
+In Phase 5.8e, `ApprovalsRepository` was connected to the backend REST API. All six approval operations (`getApprovals`, `getApproval`, `createApproval`, `vote`, `cancelApproval`, `executeApproval`) are API-backed when `apiEnabledProvider` is true.
+
+### Implemented Repository & Provider
+
+| Interface | API Implementation | Direct Provider | Switching Provider |
+|---|---|---|---|
+| `ApprovalsRepository` | `ApiApprovalsRepository` | `apiApprovalsRepositoryProvider` | `approvalsRepositoryProvider` |
+
+When `apiEnabledProvider` is false (default build), the switching provider returns `MockApprovalsRepository`.
+
+### Still Mock in API Mode
+
+Reports, reconciliations, dashboard, and updates still use mock repositories in API mode (Phase 6).
+
+### Endpoint Mapping
+
+| Flutter method | Endpoint | Idempotency-Key required | Request body fields | Response shape |
+|---|---|---|---|---|
+| `getApprovals` | `GET /v1/groups/:groupId/approvals` | No | — | `{ items, nextCursor, hasMore }` paginated |
+| `getApproval` | `GET /v1/groups/:groupId/approvals/:approvalId` | No | — | `ApprovalRequestDto` |
+| `createApproval` | `POST /v1/groups/:groupId/approvals` | **Yes** | `kind, amountPaisa, title, payee, description?` | `201 ApprovalRequestDto` |
+| `vote` | `POST /v1/groups/:groupId/approvals/:approvalId/votes` | **Yes** | `vote: 'approve'|'reject'` | `ApprovalRequestDto` |
+| `cancelApproval` | `POST /v1/groups/:groupId/approvals/:approvalId/cancel` | **Yes** | `{}` (empty object) | `ApprovalRequestDto` |
+| `executeApproval` | `POST /v1/groups/:groupId/approvals/:approvalId/execute` | **Yes** | `method?: 'cash'|'bankTransfer'|'esewa'|'khalti'` | `ApprovalRequestDto` |
+
+> **Vote route note**: The API has two aliases (`/votes` and `/vote`). The integration tests canonically use `/votes`. Flutter always sends to `/votes`.
+
+### Entity Mapping
+
+- `kind`: `'withdrawal'` → `ActivityKind.withdrawal`, `'expense'` → `ActivityKind.expense`. Unknown kind → `invalid_response`.
+- `status`: `open/approved/rejected/cancelled/expired/executed` → `ApprovalStatus.*`. Unknown status → `invalid_response`.
+- `amountPaisa`: must be `int`; `double` or `String` → `invalid_response`.
+- `createdAt`, `expiresAt`, `closedAt`: parsed as UTC instants via `parseUtcInstant()`.
+- `executedTransactionId`: opaque `String?`; passed through untouched.
+- `myVote`: `'approve'` → `ApprovalVoteChoice.approve`, `'reject'` → `ApprovalVoteChoice.reject`, `null` → `null`. Unknown string → `invalid_response`.
+- `votes[].vote` (vote records in `_mapVoteRecord`): uses field `'choice'` (not `'vote'`). Unknown choice → `invalid_response`.
+
+### Pagination
+
+`getApprovals` follows cursor pagination identical to `getTransactions`:
+- Page size: 50 items per request.
+- Hard cap: 20 pages (1,000 items max).
+
+### Idempotency Keys
+
+The 4 write operations (`createApproval`, `vote`, `cancelApproval`, `executeApproval`) accept an optional `String? idempotencyKey` parameter.  
+Screens use `IdempotencySlot` (single key) or `IdempotencySlotMap` (key per approval × action) to generate, retain, or clear keys:
+- Retained on unknown outcome: `network_error`, `invalid_response`, `unknown_error`, or HTTP status ≥ 500.
+- Cleared on success, any definitive 4xx, or `idempotency_conflict`.
+
+Invitation creation (`InvitationsScreen`) also uses this pattern (fix landed in Step 1 of 5.8e).
+
+### Error Code Mapping (Approvals-specific)
+
+These codes are mapped **inside `ApiApprovalsRepository._mapException()`**, not by `ApiErrorMapper`:
+
+| API Code | HTTP | Mapped to |
+|---|---|---|
+| `invalid_approval_input` | 400 | `ApprovalException(invalidInput)` |
+| `insufficient_balance` | 400/409 | `ApprovalException(insufficientBalance)` |
+| `not_enough_members` | 400 | `ApprovalException(notEnoughMembers)` |
+| `approval_not_found` | 404 | `ApprovalException(notFound)` |
+| `approval_not_open` | 409 | `ApprovalException(notOpen)` |
+| `approval_not_approved` | 409 | `ApprovalException(notApproved)` |
+| `already_voted` | 409 | `ApprovalException(alreadyVoted)` |
+| `not_eligible_to_vote` | 403 | `ApprovalException(notEligible)` |
+| `cannot_vote_on_own_request` | 403 | `ApprovalException(ownRequest)` |
+| `cannot_execute_own_request` | 403 | `ApprovalException(ownRequest)` |
+| `approval_already_executed` | 409 | `ApprovalException(alreadyExecuted)` |
+| `forbidden` | 403 | `PermissionDeniedException()` |
+| `group_not_found` | 404 | `GroupAccessException()` |
+| _(any other)_ | any | Falls through to `ApiErrorMapper.map(e)` → `ApiException` |
+
+> **`getApproval` special case**: HTTP 404 with code `approval_not_found` returns `null` (not an exception). HTTP 404 with code `group_not_found` throws `GroupAccessException`.
+
+### UNMAPPED List (per repository, 5.8e additions)
+
+**Local codes** (generated by Flutter client, never sent by server):
+
+| Code | Source | Description |
+|---|---|---|
+| `network_error` | `ApiClient` | No connection / timeout |
+| `invalid_response` | `ApiClient` / repository DTOs | Non-JSON body, type mismatch, unknown enum |
+| `unknown_error` | `ApiClient` | Unexpected exception during request |
+
+**Server codes — mapped in `ApiApprovalsRepository`** (listed above).
+
+**Server codes — not yet produced by approvals endpoints but covered by `ApiErrorMapper`**:
+- `idempotency_conflict` → `ApiException` with fixed text (from `ApiErrorMapper`).
+- `idempotency_key_required`, `invalid_idempotency_key`, `too_many_attempts`, `invalid_cursor`, `invalid_request` → `ApiException` with fixed messages.
+
+### Known Limits
+
+| Limit | Description |
+|---|---|
+| Approvals list hard cap | `GET /v1/groups/:groupId/approvals` is paged (50 items/page, max 20 pages = **1,000 items**). Only the latest 1,000 open/closed approvals are shown. |
+
+### Contract-vs-Code Mismatches Found in 5.8e
+
+| Item | Contract says | Code/tests show | Flutter behaviour |
+|---|---|---|---|
+| Vote body field | Docs unclear | Schema `approvals.ts` accepts `{ vote: 'approve'|'reject' }` | Sends `{ "vote": "approve"|"reject" }` |
+| Vote route alias | Contract mentions `/vote` | Integration tests use `/votes` | Flutter uses `/votes` |
+| `createApproval` response code | 200 in some contract tables | Integration tests assert 201 | Flutter accepts both 2xx (via `ApiClient.post`) |
