@@ -1,0 +1,33 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [main, phase-5-api-foundation]
+  pull_request:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Guard secrets and money types
+        run: |
+          if git ls-files | grep -i google-services; then
+            echo "google-services.json must not be tracked"; exit 1
+          fi
+          if git grep -n "double" -- lib/shared/models/money.dart "lib/features/*/domain" "lib/features/*/data" lib/core/mock lib/core/error lib/core/api; then
+            echo "double found in money or data code"; exit 1
+          fi
