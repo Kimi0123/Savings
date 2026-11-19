@@ -13,8 +13,7 @@ import '../../helpers/test_app.dart';
 
 class _RecordingInvitationsRepo implements InvitationsRepository {
   final List<String?> recordedKeys = [];
-  bool failNext = false;
-  bool failWithForbidden = false;
+  Object? failWith;
 
   @override
   Future<Invitation> createInvitation({
@@ -22,13 +21,10 @@ class _RecordingInvitationsRepo implements InvitationsRepository {
     String? idempotencyKey,
   }) async {
     recordedKeys.add(idempotencyKey);
-    if (failNext) {
-      failNext = false;
-      throw const ApiException(code: 'network_error', message: 'Network error');
-    }
-    if (failWithForbidden) {
-      failWithForbidden = false;
-      throw const ApiException(code: 'forbidden', message: 'Forbidden');
+    if (failWith != null) {
+      final error = failWith!;
+      failWith = null;
+      throw error;
     }
     return Invitation(
       id: 'inv-1',
@@ -58,10 +54,11 @@ class _RecordingInvitationsRepo implements InvitationsRepository {
 }
 
 void main() {
-  group('InvitationsScreen createInvitation Idempotency', () {
-    testWidgets('reuses same key on retry after network_error', (tester) async {
-      final repo = _RecordingInvitationsRepo();
-
+  group('InvitationsScreen createInvitation Idempotency Keep/Clear Matrix', () {
+    Future<void> pumpInvitations(
+      WidgetTester tester,
+      _RecordingInvitationsRepo repo,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -75,18 +72,20 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+    }
 
-      // 1. First tap fails with network error
-      repo.failNext = true;
+    testWidgets('network_error keeps key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      repo.failWith = const ApiException(
+        code: 'network_error',
+        message: 'Network error',
+      );
       await tester.tap(find.text('Create invitation'));
       await tester.pumpAndSettle();
 
-      expect(repo.recordedKeys.length, 1);
-      final firstKey = repo.recordedKeys[0];
-      expect(firstKey, isNotNull);
-      expect(firstKey!.length, greaterThanOrEqualTo(8));
-
-      // 2. Retry tap reuses the exact same key
+      final firstKey = repo.recordedKeys.single!;
       await tester.tap(find.text('Create invitation'));
       await tester.pumpAndSettle();
 
@@ -94,77 +93,160 @@ void main() {
       expect(repo.recordedKeys[1], equals(firstKey));
     });
 
-    testWidgets(
-      'generates fresh key on each new tap when previous tap succeeded',
-      (tester) async {
-        final repo = _RecordingInvitationsRepo();
+    testWidgets('502 Bad Gateway keeps key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ...testAuthOverrides(),
-              invitationsRepositoryProvider.overrideWithValue(repo),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.light,
-              home: const InvitationsScreen(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+      repo.failWith = const ApiException(
+        code: 'bad_gateway',
+        message: 'Bad gateway',
+        httpStatus: 502,
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-        // Tap 1 (succeeds)
-        await tester.tap(find.text('Create invitation'));
-        await tester.pumpAndSettle();
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-        expect(repo.recordedKeys.length, 1);
-        final firstKey = repo.recordedKeys[0];
-        expect(firstKey, isNotNull);
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], equals(firstKey));
+    });
 
-        // Tap 2 (succeeds, fresh key)
-        await tester.tap(find.text('Create invitation'));
-        await tester.pumpAndSettle();
+    testWidgets('504 Gateway Timeout keeps key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
 
-        expect(repo.recordedKeys.length, 2);
-        expect(repo.recordedKeys[1], isNot(equals(firstKey)));
-      },
-    );
+      repo.failWith = const ApiException(
+        code: 'gateway_timeout',
+        message: 'Gateway timeout',
+        httpStatus: 504,
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-    testWidgets(
-      'generates fresh key if previous failure was not network_error',
-      (tester) async {
-        final repo = _RecordingInvitationsRepo();
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              ...testAuthOverrides(),
-              invitationsRepositoryProvider.overrideWithValue(repo),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.light,
-              home: const InvitationsScreen(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], equals(firstKey));
+    });
 
-        // Tap 1 fails with forbidden (non-network error)
-        repo.failWithForbidden = true;
-        await tester.tap(find.text('Create invitation'));
-        await tester.pumpAndSettle();
+    testWidgets('invalid_response keeps key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
 
-        expect(repo.recordedKeys.length, 1);
-        final firstKey = repo.recordedKeys[0];
-        expect(firstKey, isNotNull);
+      repo.failWith = const ApiException(
+        code: 'invalid_response',
+        message: 'Malformed response',
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-        // Tap 2 generates a fresh key
-        await tester.tap(find.text('Create invitation'));
-        await tester.pumpAndSettle();
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
 
-        expect(repo.recordedKeys.length, 2);
-        expect(repo.recordedKeys[1], isNot(equals(firstKey)));
-      },
-    );
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], equals(firstKey));
+    });
+
+    testWidgets('unknown_error keeps key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      repo.failWith = const ApiException(
+        code: 'unknown_error',
+        message: 'Unknown client error',
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], equals(firstKey));
+    });
+
+    testWidgets('400 invalid_request clears key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      repo.failWith = const ApiException(
+        code: 'invalid_request',
+        message: 'Invalid request',
+        httpStatus: 400,
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], isNot(equals(firstKey)));
+    });
+
+    testWidgets('403 forbidden clears key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      repo.failWith = const ApiException(
+        code: 'forbidden',
+        message: 'Forbidden',
+        httpStatus: 403,
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], isNot(equals(firstKey)));
+    });
+
+    testWidgets('409 conflict clears key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      repo.failWith = const ApiException(
+        code: 'conflict',
+        message: 'Conflict',
+        httpStatus: 409,
+      );
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      final firstKey = repo.recordedKeys.single!;
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], isNot(equals(firstKey)));
+    });
+
+    testWidgets('success clears key', (tester) async {
+      final repo = _RecordingInvitationsRepo();
+      await pumpInvitations(tester, repo);
+
+      // Tap 1 (succeeds)
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      final firstKey = repo.recordedKeys.single!;
+
+      // Tap 2 (succeeds, fresh key generated)
+      await tester.tap(find.text('Create invitation'));
+      await tester.pumpAndSettle();
+
+      expect(repo.recordedKeys.length, 2);
+      expect(repo.recordedKeys[1], isNot(equals(firstKey)));
+    });
   });
 }

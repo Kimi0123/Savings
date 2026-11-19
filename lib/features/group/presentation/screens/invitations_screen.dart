@@ -20,25 +20,20 @@ class InvitationsScreen extends ConsumerStatefulWidget {
 }
 
 class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
-  String? _createInvitationKey;
-  bool _lastFailedNetwork = false;
+  final _idempotencySlot = IdempotencySlot();
 
   Future<void> _handleCreateInvitation() async {
-    if (!_lastFailedNetwork || _createInvitationKey == null) {
-      _createInvitationKey = generateIdempotencyKey();
-    }
+    final key = _idempotencySlot.getOrCreateKey('create_invitation');
     try {
       await ref
           .read(invitationActionsControllerProvider.notifier)
-          .create(idempotencyKey: _createInvitationKey);
-      _createInvitationKey = null;
-      _lastFailedNetwork = false;
+          .create(idempotencyKey: key);
+      _idempotencySlot.reset();
     } on ApiException catch (e) {
-      if (e.code == 'network_error') {
-        _lastFailedNetwork = true;
+      if (isUnknownOutcome(e)) {
+        _idempotencySlot.onUnknownOutcome();
       } else {
-        _createInvitationKey = null;
-        _lastFailedNetwork = false;
+        _idempotencySlot.reset();
       }
       if (mounted) {
         ScaffoldMessenger.of(
@@ -46,8 +41,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
         ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
-      _createInvitationKey = null;
-      _lastFailedNetwork = false;
+      _idempotencySlot.reset();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
