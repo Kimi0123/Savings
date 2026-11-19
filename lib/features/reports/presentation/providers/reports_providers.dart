@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/idempotency_tracker.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -10,6 +11,8 @@ import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../group/presentation/providers/group_providers.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
+import '../../data/repositories/api_reconciliation_repository.dart';
+import '../../data/repositories/api_reports_repository.dart';
 import '../../data/repositories/mock_reports_repository.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../../domain/report_entities.dart';
@@ -19,7 +22,13 @@ import '../../data/repositories/mock_reconciliation_repository.dart';
 import '../../domain/reconciliation.dart';
 import '../../domain/repositories/reconciliation_repository.dart';
 
-final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+/// Direct provider for the API-backed [ReportsRepository].
+final apiReportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+  return ApiReportsRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [ReportsRepository].
+final mockReportsRepositoryProvider = Provider<ReportsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
   final authState = ref.watch(authControllerProvider);
   return MockReportsRepository(
@@ -31,6 +40,13 @@ final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
     },
     now: ref.watch(clockProvider),
   );
+});
+
+final reportsRepositoryProvider = Provider<ReportsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiReportsRepositoryProvider);
+  }
+  return ref.watch(mockReportsRepositoryProvider);
 });
 
 /// Calendar months supported by the group's reports.
@@ -97,19 +113,36 @@ final outflowReportProvider = FutureProvider.autoDispose
       );
     }, retry: noAutoRetry);
 
+/// Direct provider for the API-backed [ReconciliationRepository].
+final apiReconciliationRepositoryProvider = Provider<ReconciliationRepository>((
+  ref,
+) {
+  return ApiReconciliationRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [ReconciliationRepository].
+final mockReconciliationRepositoryProvider = Provider<ReconciliationRepository>(
+  (ref) {
+    final store = ref.watch(mockGroupStoreProvider);
+    final authState = ref.watch(authControllerProvider);
+    return MockReconciliationRepository(
+      store: store,
+      currentUser: () => switch (authState) {
+        Authenticated(:final user) => user,
+        _ => null,
+      },
+      now: ref.watch(clockProvider),
+    );
+  },
+);
+
 final reconciliationRepositoryProvider = Provider<ReconciliationRepository>((
   ref,
 ) {
-  final store = ref.watch(mockGroupStoreProvider);
-  final authState = ref.watch(authControllerProvider);
-  return MockReconciliationRepository(
-    store: store,
-    currentUser: () => switch (authState) {
-      Authenticated(:final user) => user,
-      _ => null,
-    },
-    now: ref.watch(clockProvider),
-  );
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiReconciliationRepositoryProvider);
+  }
+  return ref.watch(mockReconciliationRepositoryProvider);
 });
 
 final reconciliationsProvider =
