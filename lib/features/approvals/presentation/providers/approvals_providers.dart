@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_config.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/idempotency_key.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -11,14 +12,22 @@ import '../../../../shared/models/money.dart';
 import '../../../authentication/domain/entities/auth_state.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../members/presentation/providers/members_providers.dart';
 import '../../../notifications/presentation/providers/updates_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../transactions/presentation/providers/transactions_providers.dart';
+import '../../data/repositories/api_approvals_repository.dart';
 import '../../data/repositories/mock_approvals_repository.dart';
 import '../../domain/entities/approval_request.dart';
 import '../../domain/repositories/approvals_repository.dart';
 
-final approvalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
+/// Direct provider for the API-backed [ApprovalsRepository].
+final apiApprovalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
+  return ApiApprovalsRepository(client: ref.watch(apiClientProvider));
+});
+
+/// Direct provider for the mock [ApprovalsRepository].
+final mockApprovalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
   final store = ref.watch(mockGroupStoreProvider);
   final auth = ref.watch(authControllerProvider);
   return MockApprovalsRepository(
@@ -30,6 +39,14 @@ final approvalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
     },
     now: ref.watch(clockProvider),
   );
+});
+
+/// Provider exposing the active [ApprovalsRepository] instance.
+final approvalsRepositoryProvider = Provider<ApprovalsRepository>((ref) {
+  if (ref.watch(apiEnabledProvider)) {
+    return ref.watch(apiApprovalsRepositoryProvider);
+  }
+  return ref.watch(mockApprovalsRepositoryProvider);
 });
 
 final approvalsProvider = FutureProvider.autoDispose<List<ApprovalRequest>>((
@@ -52,6 +69,7 @@ void _invalidate(Ref ref, String? requestId) {
   if (requestId != null) ref.invalidate(approvalProvider(requestId));
   ref.invalidate(dashboardSummaryProvider);
   ref.invalidate(transactionsProvider);
+  ref.invalidate(membersProvider);
   ref.invalidate(updatesProvider);
   ref.invalidate(profileProvider);
 }
