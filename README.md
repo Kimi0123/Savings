@@ -5,7 +5,7 @@ A group savings recordkeeping application for shared travel funds.
 Broke Travelers is an immutable financial ledger and group transparency tool. It is NOT a bank, NOT a digital wallet, and NOT a payment processor. It does not hold funds, transmit money, or integrate with payment gateways. Real-world payments occur out-of-band; this app records and tracks verified balances.
 
 ## Status
-Phase 5.8b Complete: Firebase Auth wiring on Android — `FirebaseAuthGateway` implemented, shared `ApiClient` wired, Google Sign-In added to login screen, Firebase-init fallback screen added. Mock default remains 100% intact; all 1,200+ tests pass without Firebase setup. API mode activated via `--dart-define=API_BASE_URL=...`. See `docs/api-integration.md` for setup and run commands.
+Phase 5 Complete: All features (authentication, profile, groups, members, invitations, contributions, payments, transactions, approvals, reconciliations, reports, dashboard, and updates) are fully API-backed when `apiEnabledProvider` is true (`--dart-define=API_BASE_URL=...`). Default build remains 100% intact with in-memory mock repositories; all test suites pass without network or Firebase setup. See `docs/api-integration.md` for setup and run commands.
 
 ## Tech Stack
 - Flutter 3.44.0 / Dart 3.12.0

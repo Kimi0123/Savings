@@ -28,11 +28,11 @@ Without `--dart-define=API_BASE_URL`, the entire app and all tests run offline. 
 - The backend orders groups by `joinedAt ASC`.
 - Per contract section 1.2, the Flutter app uses `groups[0]` as the primary group until a full group switcher interface is introduced in Phase 6.
 
-### Known limitations
-Reports, reconciliations, updates, and dashboard still use mock repositories in API mode (Phase 6). Groups, members, invitations, authentication, user profile, contributions, payments, transactions, and approvals are fully API-backed when `apiEnabledProvider` is true.
+### Feature Status in API Mode
+All features across the application (authentication, user profile, groups, members, invitations, contributions, payments, transactions, approvals, reconciliations, reports, dashboard, and notifications/updates) are fully connected to the backend REST API when `apiEnabledProvider` is true.
 
 ### Idempotency Keys
-- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, `POST /v1/groups/:id/invitations`, `POST /v1/groups/:id/payments`, `POST /v1/groups/:id/payments/:id/verify`, `POST /v1/groups/:id/payments/:id/reject`, `POST /v1/groups/:id/transactions`, `POST /v1/groups/:id/transactions/:id/reverse`, `POST /v1/groups/:id/approvals`, `POST /v1/groups/:id/approvals/:id/votes`, `POST /v1/groups/:id/approvals/:id/cancel`, `POST /v1/groups/:id/approvals/:id/execute`) require an `Idempotency-Key` header.
+- Idempotent write endpoints (`POST /v1/groups`, `POST /v1/invitations/accept`, `POST /v1/groups/:id/invitations`, `POST /v1/groups/:id/payments`, `POST /v1/groups/:id/payments/:id/verify`, `POST /v1/groups/:id/payments/:id/reject`, `POST /v1/groups/:id/transactions`, `POST /v1/groups/:id/transactions/:id/reverse`, `POST /v1/groups/:id/approvals`, `POST /v1/groups/:id/approvals/:id/votes`, `POST /v1/groups/:id/approvals/:id/cancel`, `POST /v1/groups/:id/approvals/:id/execute`, `POST /v1/groups/:id/reconciliations`) require an `Idempotency-Key` header.
 - The app generates UUIDv4 keys via `generateIdempotencyKey()` in `lib/core/api/idempotency_key.dart`.
 - The same key must be retained across retries of the same user submission (reused on `network_error` retry, discarded on success or non-network error).
 
@@ -430,3 +430,136 @@ These codes are mapped **inside `ApiApprovalsRepository._mapException()`**, not 
 | Vote body field | Docs unclear | Schema `approvals.ts` accepts `{ vote: 'approve'|'reject' }` | Sends `{ "vote": "approve"|"reject" }` |
 | Vote route alias | Contract mentions `/vote` | Integration tests use `/votes` | Flutter uses `/votes` |
 | `createApproval` response code | 200 in some contract tables | Integration tests assert 201 | Flutter accepts both 2xx (via `ApiClient.post`) |
+
+---
+
+## 6. Reconciliation, Reports, Dashboard, and Updates (Phase 5.8f — Completed)
+
+Phase 5.8f implemented API-backed repositories for the final four data features: Bank Reconciliation, Financial Reports, Group Dashboard, and Member Updates / Notifications.
+
+### Implemented Repositories & Providers
+
+| Interface | API Implementation | Direct Provider | Switching Provider |
+|---|---|---|---|
+| `ReconciliationRepository` | `ApiReconciliationRepository` | `apiReconciliationRepositoryProvider` | `reconciliationRepositoryProvider` |
+| `ReportsRepository` | `ApiReportsRepository` | `apiReportsRepositoryProvider` | `reportsRepositoryProvider` |
+| `DashboardRepository` | `ApiDashboardRepository` | `apiDashboardRepositoryProvider` | `dashboardRepositoryProvider` |
+| `UpdatesRepository` | `ApiUpdatesRepository` | `apiUpdatesRepositoryProvider` | `updatesRepositoryProvider` |
+
+### Endpoint and Parameter Mapping
+
+| Method | Endpoint | Idempotency Key | Body / Query Params | Response Shape |
+|---|---|---|---|---|
+| `getReconciliations` | `GET /v1/groups/:groupId/reconciliations` | No | None | Bare JSON array `ReconciliationDto[]` |
+| `getRecordedBalance` | `GET /v1/groups/:groupId/reconciliations/recorded-balance` | No | `?date=YYYY-MM-DD` | `{ "date": string, "recordedBalancePaisa": int }` |
+| `recordReconciliation` | `POST /v1/groups/:groupId/reconciliations` | **Yes** | `{ "statementDate": "YYYY-MM-DD", "bankBalancePaisa": int, "note"?: string }` | `ReconciliationDto` (201 Created) |
+| `getMonthlyReport` | `GET /v1/groups/:groupId/reports/monthly` | No | `?month=YYYY-MM` | `MonthlyReportDto` |
+| `getMemberReport` | `GET /v1/groups/:groupId/reports/members` | No | `?month=YYYY-MM` | `MemberReportDto` |
+| `getAnnualReport` | `GET /v1/groups/:groupId/reports/annual` | No | `?year=YYYY` | `AnnualReportDto` |
+| `getOutflowReport` | `GET /v1/groups/:groupId/reports/expenses` or `/withdrawals` | No | `?year=YYYY` | `OutflowReportDto` |
+| `getDashboardSummary` | `GET /v1/groups/:groupId/dashboard` | No | None | `DashboardSummaryDto` |
+| `getUpdates` | `GET /v1/groups/:groupId/updates` | No | None | `{ "updates": UpdateItemDto[] }` envelope |
+| `markRead` | `POST /v1/groups/:groupId/updates/read` | No | `{ "ids": string[] }` (max 50 per chunk) | `{ "markedCount": int }` |
+| `markAllRead` | `POST /v1/groups/:groupId/updates/read-all` | No | `{}` | `{}` |
+
+### Date & Financial Serialization Rules
+
+1. **`statementDate` serialization**: Formatted via `serializeStatementDate(date)` as `YYYY-MM-DD` from date calendar components directly, independent of local host timezone. Server validates against Nepal wall-clock midnight.
+2. **`month` query parameter**: Formatted via `serializeMonth(month)` as `YYYY-MM`.
+3. **Instants**: Timestamps (`recordedAt`, `occurredAt`, `createdAt`) are parsed as UTC instants via `parseUtcInstant()`.
+4. **Money**: All amounts are strictly integer paisa (`Money.paisa()`). Any `double` or `string` in monetary fields triggers `invalid_response`.
+
+### Updates Target Mapping
+
+The API uses a discriminated union on `target.type`:
+- `payments` → `UpdateTarget.payments()`
+- `verifyPayments` → `UpdateTarget.verifyPayments()`
+- `approvalDetail` → `UpdateTarget.approvalDetail(approvalId)`
+- `reconciliation` → `UpdateTarget.reconciliation()`
+- `contributions` → `UpdateTarget.contributions()`
+- `none` or unknown → `UpdateTarget.none()`
+
+### Error Code Mapping
+
+#### Reconciliation
+- `invalid_statement_date` / `invalid_reconciliation_input` → `ReconciliationException(invalidInput)`
+- `reconciliation_already_recorded` → `ReconciliationException(alreadyRecorded)`
+- `forbidden` → `PermissionDeniedException()`
+- `group_not_found` → `GroupAccessException()`
+
+#### Reports
+- `report_range_invalid` → `ReportRangeException()`
+- `forbidden` → `PermissionDeniedException()`
+- `group_not_found` → `GroupAccessException()`
+
+#### Dashboard & Updates
+- `forbidden` → `PermissionDeniedException()`
+- `group_not_found` → `GroupAccessException()`
+- All others fall through to `ApiErrorMapper.map(e)`
+
+### Known Limits
+
+| Limit | Description |
+|---|---|
+| Member report | Read-only per-month snapshot. |
+| Updates batching | `POST /updates/read` allows at most 50 IDs per call. Flutter splits larger lists into 50-item batches automatically. |
+| Nepal wall clock | Statement dates and occurredAt instants align with Nepal Standard Time (UTC+05:45). |
+| Reports history window | Reports cannot query periods before the group's `createdAt` date. |
+
+### Contract-vs-Code Mismatches Found in 5.8f
+
+| Item | Contract says | Code/tests show | Flutter behaviour |
+|---|---|---|---|
+| Reconciliation list | Wrapped or bare | Bare array `ReconciliationDto[]` | Parsed via `_client.getList` |
+| Updates response | Bare array in some tables | Wrapped `{ "updates": [...] }` envelope | Parsed from `json['updates']` |
+| Outflow report routes | `/reports/outflows` in old docs | Split into `/reports/expenses` and `/reports/withdrawals` | Routed based on `kind.isOutflow` |
+
+---
+
+## 7. Comprehensive Manual Device Test Checklist
+
+Use this checklist when validating an end-to-end build on a physical Android device or emulator with `--dart-define=API_BASE_URL=https://<api-host>/v1`.
+
+### Pre-requisites
+- [ ] `android/app/google-services.json` present.
+- [ ] Backend API running and reachable from device network.
+- [ ] Run command:
+  ```bash
+  flutter run \
+    --dart-define=API_BASE_URL=https://<api-host>/v1 \
+    --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
+  ```
+
+### Authentication & Session
+- [ ] App launches into Login Screen without Firebase initialization error.
+- [ ] Email/password login with valid credentials navigates to Home Screen.
+- [ ] "Continue with Google" opens Google Sign-In sheet; completing sign-in navigates to Home.
+- [ ] Dismissing Google Sign-In sheet returns silently without error toasts or banners.
+
+### Dashboard & Navigation
+- [ ] Dashboard displays live group verified balance, monthly target, and period status.
+- [ ] Recent activity lists recent verified transactions and pending submissions.
+- [ ] Upcoming deadlines show current and next period contribution deadlines.
+- [ ] Bottom navigation badge reflects unread update count.
+
+### Contributions & Payments
+- [ ] Navigate to Contributions screen; current period shows status (due date, expected amount).
+- [ ] Submit payment with method and reference; record appears in pending status.
+- [ ] Double-tap submit; verify only one payment request is sent (idempotency key protection).
+
+### Verification & Reconciliation (Treasurer / Owner)
+- [ ] Log in as Treasurer; pending payment appears in review list.
+- [ ] Verify payment; verified balance increases on Dashboard and ledger.
+- [ ] Navigate to Reconciliation screen; enter bank balance and date.
+- [ ] Submit reconciliation; difference matches expected calculation and appears in history.
+
+### Reports
+- [ ] Open Reports screen; monthly report displays breakdown (contributions, expenses, net).
+- [ ] Toggle to Member report; verify per-member contribution statuses.
+- [ ] Switch to Annual report; view month-by-month and year-to-date totals.
+- [ ] Inspect Expense and Withdrawal outflow reports.
+
+### Notifications / Updates
+- [ ] Tap bell / Updates tab; verify updates list loads.
+- [ ] Tap an update item; badge count decrements and item marks as read.
+- [ ] Tap "Mark all as read"; all items mark as read and badge disappears.
