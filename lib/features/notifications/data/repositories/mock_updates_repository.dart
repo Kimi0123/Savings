@@ -435,4 +435,17 @@ class MockUpdatesRepository implements UpdatesRepository {
     }
     return items;
   }
+
+  @override
+  Future<void> markRead({
+    required String groupId,
+    required List<String> ids,
+  }) async {
+    // In-memory mock: no-op, read state is tracked by ReadUpdateIdsNotifier.
+  }
+
+  @override
+  Future<void> markAllRead({required String groupId}) async {
+    // In-memory mock: no-op, read state is tracked by ReadUpdateIdsNotifier.
+  }
 }

@@ -349,11 +349,13 @@ class _FlakyReconciliationRepository implements ReconciliationRepository {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) => delegate.recordReconciliation(
     groupId: groupId,
     statementDate: statementDate,
     bankBalance: bankBalance,
     note: note,
+    idempotencyKey: idempotencyKey,
   );
 }
 
@@ -1025,6 +1027,7 @@ class _CountingReconciliationRepository implements ReconciliationRepository {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) async {
     onRecord();
     return delegate.recordReconciliation(
@@ -1032,6 +1035,7 @@ class _CountingReconciliationRepository implements ReconciliationRepository {
       statementDate: statementDate,
       bankBalance: bankBalance,
       note: note,
+      idempotencyKey: idempotencyKey,
     );
   }
 }
@@ -1065,6 +1069,7 @@ class _ThrowingReconciliationRepository implements ReconciliationRepository {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) async {
     switch (code) {
       case _ThrowingCode.invalidInput:

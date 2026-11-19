@@ -66,3 +66,22 @@ String serializeOccurredAt(DateTime localDate) {
     localDate.day,
   ).subtract(const Duration(hours: 5, minutes: 45)).toIso8601String();
 }
+
+/// Serializes a calendar date into the `YYYY-MM-DD` string required by
+/// reconciliation endpoints.
+///
+/// Uses the date's calendar components directly without timezone conversions,
+/// so "today" on the host device is never shifted across midnight.
+String serializeStatementDate(DateTime date) {
+  final y = date.year.toString().padLeft(4, '0');
+  final m = date.month.toString().padLeft(2, '0');
+  final d = date.day.toString().padLeft(2, '0');
+  return '$y-$m-$d';
+}
+
+/// Serializes a calendar month into the `YYYY-MM` string required by report endpoints.
+String serializeMonth(DateTime month) {
+  final y = month.year.toString().padLeft(4, '0');
+  final m = month.month.toString().padLeft(2, '0');
+  return '$y-$m';
+}

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/error/group_access_exception.dart';
 import '../../../../core/error/permission_denied_exception.dart';
 import '../../../../core/providers/clock_provider.dart';
@@ -325,6 +326,8 @@ class _ReconciliationFormState extends ConsumerState<_ReconciliationForm> {
       setState(
         () => _error = "You can't record reconciliations for this group.",
       );
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
     } catch (_) {
       setState(
         () => _error = "We couldn't save the reconciliation. Please try again.",

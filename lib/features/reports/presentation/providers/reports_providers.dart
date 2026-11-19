@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/idempotency_tracker.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/providers/mock_group_store_provider.dart';
 import '../../../../core/providers/retry_policy.dart';
@@ -126,6 +128,8 @@ final recordedBalanceProvider = FutureProvider.autoDispose
     }, retry: noAutoRetry);
 
 class RecordReconciliationController extends Notifier<bool> {
+  final _slot = IdempotencySlot();
+
   @override
   bool build() => false;
 
@@ -133,9 +137,13 @@ class RecordReconciliationController extends Notifier<bool> {
     required DateTime statementDate,
     required Money bankBalance,
     String? note,
+    String? idempotencyKey,
   }) async {
     if (state) return;
     state = true;
+    final fingerprint =
+        '${statementDate.year}-${statementDate.month}-${statementDate.day}|${bankBalance.paisa}|${note?.trim() ?? ''}';
+    final key = idempotencyKey ?? _slot.getOrCreateKey(fingerprint);
     try {
       await ref
           .read(reconciliationRepositoryProvider)
@@ -144,13 +152,25 @@ class RecordReconciliationController extends Notifier<bool> {
             statementDate: statementDate,
             bankBalance: bankBalance,
             note: note,
+            idempotencyKey: key,
           );
+      _slot.reset();
       if (ref.mounted) {
         ref.invalidate(reconciliationsProvider);
         ref.invalidate(recordedBalanceProvider);
         ref.invalidate(dashboardSummaryProvider);
         ref.invalidate(updatesProvider);
       }
+    } on ApiException catch (e) {
+      if (isUnknownOutcome(e)) {
+        _slot.onUnknownOutcome();
+      } else {
+        _slot.reset();
+      }
+      rethrow;
+    } catch (_) {
+      _slot.reset();
+      rethrow;
     } finally {
       if (ref.mounted) state = false;
     }

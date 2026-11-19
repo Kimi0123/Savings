@@ -47,13 +47,35 @@ class ReadUpdateIdsNotifier extends Notifier<Set<String>> {
   }
 
   /// Marks a single update item as read.
-  void markRead(String id) {
+  void markRead(String id, {String? groupId}) {
     state = {...state, id};
+    final gid = groupId ?? _safeGroupId();
+    if (gid != null) {
+      ref
+          .read(updatesRepositoryProvider)
+          .markRead(groupId: gid, ids: [id])
+          .catchError((_) {});
+    }
   }
 
   /// Marks all supplied update IDs as read.
-  void markAllRead(Iterable<String> ids) {
+  void markAllRead(Iterable<String> ids, {String? groupId}) {
     state = {...state, ...ids};
+    final gid = groupId ?? _safeGroupId();
+    if (gid != null) {
+      ref
+          .read(updatesRepositoryProvider)
+          .markAllRead(groupId: gid)
+          .catchError((_) {});
+    }
+  }
+
+  String? _safeGroupId() {
+    try {
+      return requireGroupId(ref);
+    } catch (_) {
+      return null;
+    }
   }
 }
 

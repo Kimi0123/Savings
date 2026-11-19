@@ -284,4 +284,13 @@ class _ThrowingUpdatesRepository implements UpdatesRepository {
   Future<List<UpdateItem>> getUpdates({required String groupId}) async {
     throw Exception('Failed to load updates');
   }
+
+  @override
+  Future<void> markRead({
+    required String groupId,
+    required List<String> ids,
+  }) async {}
+
+  @override
+  Future<void> markAllRead({required String groupId}) async {}
 }
