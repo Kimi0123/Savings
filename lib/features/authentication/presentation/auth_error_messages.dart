@@ -22,5 +22,7 @@ String? authErrorMessage(AuthErrorCode code) {
       return 'Please verify your email address before joining or creating a group.';
     case AuthErrorCode.cancelled:
       return null;
+    case AuthErrorCode.tooManyRequests:
+      return 'Too many attempts. Please wait a few minutes and try again.';
   }
 }

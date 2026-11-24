@@ -27,6 +27,9 @@ enum AuthErrorCode {
 
   /// The user cancelled the authentication operation (e.g. dismissed Google sign-in).
   cancelled,
+
+  /// The operation was blocked or throttled due to too many attempts.
+  tooManyRequests,
 }
 
 /// Domain exception thrown on authentication failures.

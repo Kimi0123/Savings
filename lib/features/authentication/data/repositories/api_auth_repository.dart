@@ -133,6 +133,54 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> resendVerificationEmail() async {
+    try {
+      await _gateway.sendEmailVerification();
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+  }
+
+  @override
+  Future<AuthUser> completeEmailVerification() async {
+    final GatewayIdentity? initialIdentity;
+    try {
+      initialIdentity = await _gateway.currentIdentity();
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+    if (initialIdentity == null) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+
+    final bool isVerified;
+    try {
+      isVerified = await _gateway.reloadAndRefreshVerification();
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+
+    if (!isVerified) {
+      throw const AuthException(AuthErrorCode.emailNotVerified);
+    }
+
+    final GatewayIdentity? refreshedIdentity;
+    try {
+      refreshedIdentity = await _gateway.currentIdentity();
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+
+    return _postSession(
+      refreshedIdentity?.displayName ?? initialIdentity.displayName ?? '',
+    );
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await _gateway.signOut();

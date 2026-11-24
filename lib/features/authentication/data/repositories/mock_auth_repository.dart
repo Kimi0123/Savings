@@ -158,6 +158,25 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> resendVerificationEmail() async {
+    await _simulateLatency();
+    // No-op in mock repository
+  }
+
+  @override
+  Future<AuthUser> completeEmailVerification() async {
+    await _simulateLatency();
+    const demoUser = AuthUser(
+      id: MockAuthData.demoUserId,
+      name: MockAuthData.demoUserName,
+      email: MockAuthData.demoUserEmail,
+      groupId: MockAuthData.demoUserGroupId,
+    );
+    _currentUser = demoUser;
+    return _withMembership(demoUser);
+  }
+
+  @override
   Future<void> signOut() async {
     await _simulateLatency();
     _currentUser = null;

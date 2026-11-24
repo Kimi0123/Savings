@@ -22,6 +22,8 @@ AuthErrorCode mapFirebaseAuthExceptionCode(String code) {
       return AuthErrorCode.weakPassword;
     case 'network-request-failed':
       return AuthErrorCode.network;
+    case 'too-many-requests':
+      return AuthErrorCode.tooManyRequests;
     default:
       return AuthErrorCode.unknown;
   }
@@ -67,6 +69,7 @@ class FirebaseAuthGateway implements AuthGateway {
         uid: user.uid,
         displayName: user.displayName,
         email: user.email,
+        emailVerified: user.emailVerified,
       );
     } catch (_) {
       return null;
@@ -135,6 +138,42 @@ class FirebaseAuthGateway implements AuthGateway {
       await _auth.sendPasswordResetEmail(email: email);
     } catch (_) {
       // Swallowed to prevent account enumeration
+    }
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) {
+        throw const AuthException(AuthErrorCode.unknown);
+      }
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(mapFirebaseAuthExceptionCode(e.code));
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+  }
+
+  @override
+  Future<bool> reloadAndRefreshVerification() async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) {
+        throw const AuthException(AuthErrorCode.unknown);
+      }
+      await user.reload();
+      await user.getIdToken(true);
+      return user.emailVerified;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(mapFirebaseAuthExceptionCode(e.code));
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
     }
   }
 

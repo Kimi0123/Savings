@@ -13,7 +13,7 @@ void main() {
       'email-already-in-use': AuthErrorCode.emailAlreadyInUse,
       'weak-password': AuthErrorCode.weakPassword,
       'network-request-failed': AuthErrorCode.network,
-      'too-many-requests': AuthErrorCode.unknown,
+      'too-many-requests': AuthErrorCode.tooManyRequests,
       'operation-not-allowed': AuthErrorCode.unknown,
       'unknown-error': AuthErrorCode.unknown,
       '': AuthErrorCode.unknown,

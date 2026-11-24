@@ -69,6 +69,31 @@ class _StubGateway implements AuthGateway {
   @override
   Future<void> sendPasswordReset({required String email}) async {}
 
+  bool sendEmailVerificationCalled = false;
+  AuthException? sendEmailVerificationError;
+
+  @override
+  Future<void> sendEmailVerification() async {
+    if (sendEmailVerificationError != null) {
+      throw sendEmailVerificationError!;
+    }
+    sendEmailVerificationCalled = true;
+  }
+
+  bool reloadAndRefreshVerificationResult = true;
+  AuthException? reloadAndRefreshVerificationError;
+
+  @override
+  Future<bool> reloadAndRefreshVerification() async {
+    if (_identity == null) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+    if (reloadAndRefreshVerificationError != null) {
+      throw reloadAndRefreshVerificationError!;
+    }
+    return reloadAndRefreshVerificationResult;
+  }
+
   @override
   Future<void> signInWithGoogle() async {
     _identity = const GatewayIdentity(
