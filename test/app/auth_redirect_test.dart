@@ -19,6 +19,7 @@ void main() {
       RouteNames.homePath,
       '/members/m1',
       '/activity/e14',
+      RouteNames.verifyEmailPath,
     ];
 
     group('AuthInitializing state', () {
@@ -34,6 +35,7 @@ void main() {
         RouteNames.homePath: RouteNames.splashPath,
         '/members/m1': RouteNames.splashPath,
         '/activity/e14': RouteNames.splashPath,
+        RouteNames.verifyEmailPath: RouteNames.splashPath,
       };
 
       for (final loc in locations) {
@@ -60,6 +62,7 @@ void main() {
         RouteNames.homePath: RouteNames.welcomePath,
         '/members/m1': RouteNames.welcomePath,
         '/activity/e14': RouteNames.welcomePath,
+        RouteNames.verifyEmailPath: null,
       };
 
       for (final loc in locations) {
@@ -86,6 +89,7 @@ void main() {
         RouteNames.homePath: RouteNames.groupSetupPath,
         '/members/m1': RouteNames.groupSetupPath,
         '/activity/e14': RouteNames.groupSetupPath,
+        RouteNames.verifyEmailPath: RouteNames.groupSetupPath,
       };
 
       for (final loc in locations) {
@@ -112,6 +116,7 @@ void main() {
         RouteNames.homePath: null,
         '/members/m1': null,
         '/activity/e14': null,
+        RouteNames.verifyEmailPath: RouteNames.homePath,
       };
 
       for (final loc in locations) {

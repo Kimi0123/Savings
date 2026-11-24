@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -83,6 +84,45 @@ class _FakeSlowRegisterAuthRepository implements AuthRepository {
       email: 'reg@example.com',
       groupId: null,
     );
+  }
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> resendVerificationEmail() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> completeEmailVerification() async =>
+      throw UnimplementedError();
+
+  @override
+  Future<AuthUser> signInWithGoogle() async => throw UnimplementedError();
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class _FakeEmailNotVerifiedRegisterAuthRepository implements AuthRepository {
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> refreshCurrentUser() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    throw const AuthException(AuthErrorCode.emailNotVerified);
   }
 
   @override
@@ -398,6 +438,68 @@ void main() {
           ),
         );
         expect(confirmEditable.focusNode.hasFocus, isTrue);
+      },
+    );
+
+    testWidgets(
+      'emailNotVerified on register navigates to verify-email route',
+      (WidgetTester tester) async {
+        final router = GoRouter(
+          initialLocation: '/register',
+          routes: [
+            GoRoute(
+              path: '/register',
+              builder: (context, state) => const RegisterScreen(),
+            ),
+            GoRoute(
+              path: '/verify-email',
+              builder: (context, state) =>
+                  const Scaffold(body: Text('Verify Email Target Screen')),
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authRepositoryProvider.overrideWithValue(
+                _FakeEmailNotVerifiedRegisterAuthRepository(),
+              ),
+            ],
+            child: MaterialApp.router(
+              theme: AppTheme.light,
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Full name'),
+          'New User',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'unverified@example.com',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'),
+          'ValidPassword1',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Confirm password'),
+          'ValidPassword1',
+        );
+
+        final createButton = find.widgetWithText(
+          FilledButton,
+          'Create account',
+        );
+        await tester.ensureVisible(createButton);
+        await tester.tap(createButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Verify Email Target Screen'), findsOneWidget);
+        expect(find.byType(RegisterScreen), findsNothing);
       },
     );
 

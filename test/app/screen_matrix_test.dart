@@ -11,7 +11,9 @@ import 'package:broke_travelers/core/mock/mock_ledger_data.dart';
 import 'package:broke_travelers/core/providers/mock_group_store_provider.dart';
 import 'package:broke_travelers/core/providers/clock_provider.dart';
 import 'package:broke_travelers/core/providers/theme_mode_provider.dart';
+import 'package:broke_travelers/features/authentication/data/auth_gateway.dart';
 import 'package:broke_travelers/features/authentication/data/repositories/mock_auth_repository.dart';
+import 'package:broke_travelers/features/authentication/presentation/providers/auth_providers.dart';
 import 'package:broke_travelers/features/contributions/data/repositories/mock_contributions_repository.dart';
 import 'package:broke_travelers/features/contributions/presentation/providers/contributions_providers.dart';
 import 'package:broke_travelers/features/dashboard/data/repositories/mock_dashboard_repository.dart';
@@ -44,6 +46,49 @@ import 'package:broke_travelers/features/authentication/domain/entities/auth_use
 
 import '../helpers/test_app.dart';
 
+class _MatrixAuthGateway implements AuthGateway {
+  const _MatrixAuthGateway();
+
+  @override
+  Future<GatewayIdentity?> currentIdentity() async => const GatewayIdentity(
+    uid: 'matrix-user',
+    email: 'matrix@example.com',
+    displayName: 'Matrix User',
+    emailVerified: false,
+  );
+
+  @override
+  Future<String?> currentIdToken({bool forceRefresh = false}) async => null;
+
+  @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<bool> reloadAndRefreshVerification() async => false;
+
+  @override
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> registerWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> signInWithGoogle() async {}
+
+  @override
+  Future<void> signOut() async {}
+}
+
 /// Notifier allowing deterministic theme mode injection in tests.
 class _FixedThemeModeNotifier extends ThemeModeNotifier {
   final ThemeMode fixedMode;
@@ -70,6 +115,7 @@ Widget _buildTestApp({
   return ProviderScope(
     overrides: [
       ...testAuthOverrides(fixedState: authState),
+      authGatewayProvider.overrideWithValue(const _MatrixAuthGateway()),
       mockGroupStoreProvider.overrideWithValue(resolvedStore),
       themeModeProvider.overrideWith(() => _FixedThemeModeNotifier(themeMode)),
       routerProvider.overrideWithValue(
@@ -519,6 +565,12 @@ void main() {
       route: RouteNames.reconciliationPath,
       title: 'Bank reconciliation',
       auth: const AuthState.authenticated(kDefaultTestAuthUser),
+    ),
+    (
+      name: 'Verify email',
+      route: RouteNames.verifyEmailPath,
+      title: 'Verify email',
+      auth: const AuthState.unauthenticated(),
     ),
   ];
 

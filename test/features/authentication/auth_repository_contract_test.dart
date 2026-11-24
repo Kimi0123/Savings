@@ -200,6 +200,11 @@ void authRepositoryContract(String label, AuthRepository Function() makeRepo) {
         completes,
       );
     });
+
+    test('resendVerificationEmail completes normally', () async {
+      final repo = makeRepo();
+      await expectLater(repo.resendVerificationEmail(), completes);
+    });
   });
 }
 
@@ -237,6 +242,13 @@ void main() {
     test('signInWithGoogle returns demo user', () async {
       final repo = MockAuthRepository(latency: Duration.zero);
       final user = await repo.signInWithGoogle();
+      expect(user.id, MockAuthData.demoUserId);
+      expect(user.email, MockAuthData.demoUserEmail);
+    });
+
+    test('completeEmailVerification returns demo user', () async {
+      final repo = MockAuthRepository(latency: Duration.zero);
+      final user = await repo.completeEmailVerification();
       expect(user.id, MockAuthData.demoUserId);
       expect(user.email, MockAuthData.demoUserEmail);
     });
@@ -425,6 +437,225 @@ void main() {
         expect(e.toString(), isNot(contains(secretEmail)));
       }
     });
+
+    group('resendVerificationEmail', () {
+      test('delegates to gateway.sendEmailVerification', () async {
+        final gateway = _StubGateway(
+          identity: const GatewayIdentity(uid: 'u-1', email: 'a@b.com'),
+        );
+        final repo = _makeApiRepo(gateway: gateway);
+
+        await repo.resendVerificationEmail();
+        expect(gateway.sendEmailVerificationCalled, isTrue);
+      });
+
+      test('surfaces tooManyRequests AuthException from gateway', () async {
+        final gateway =
+            _StubGateway(
+                identity: const GatewayIdentity(uid: 'u-1', email: 'a@b.com'),
+              )
+              ..sendEmailVerificationError = const AuthException(
+                AuthErrorCode.tooManyRequests,
+              );
+        final repo = _makeApiRepo(gateway: gateway);
+
+        expect(
+          repo.resendVerificationEmail(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.tooManyRequests,
+            ),
+          ),
+        );
+      });
+
+      test('surfaces network AuthException from gateway', () async {
+        final gateway =
+            _StubGateway(
+                identity: const GatewayIdentity(uid: 'u-1', email: 'a@b.com'),
+              )
+              ..sendEmailVerificationError = const AuthException(
+                AuthErrorCode.network,
+              );
+        final repo = _makeApiRepo(gateway: gateway);
+
+        expect(
+          repo.resendVerificationEmail(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.network,
+            ),
+          ),
+        );
+      });
+    });
+
+    group('completeEmailVerification', () {
+      test(
+        'verified: returns AuthUser when verification succeeds and session posts',
+        () async {
+          final gateway = _StubGateway(
+            identity: const GatewayIdentity(
+              uid: 'uid-verified',
+              displayName: 'Verified User',
+              email: 'verified@example.com',
+              emailVerified: true,
+            ),
+            token: 'fresh-token',
+          )..reloadAndRefreshVerificationResult = true;
+
+          final repo = _makeApiRepo(
+            gateway: gateway,
+            mockHandler: (_) => _sessionResponse(
+              userId: 'user-verified',
+              name: 'Verified User',
+              email: 'verified@example.com',
+            ),
+          );
+
+          final user = await repo.completeEmailVerification();
+          expect(user.id, equals('user-verified'));
+          expect(user.name, equals('Verified User'));
+          expect(user.email, equals('verified@example.com'));
+        },
+      );
+
+      test('not verified: throws AuthException(emailNotVerified)', () async {
+        final gateway = _StubGateway(
+          identity: const GatewayIdentity(
+            uid: 'uid-unverified',
+            displayName: 'Unverified User',
+            email: 'unverified@example.com',
+            emailVerified: false,
+          ),
+        )..reloadAndRefreshVerificationResult = false;
+
+        final repo = _makeApiRepo(gateway: gateway);
+
+        expect(
+          repo.completeEmailVerification(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.emailNotVerified,
+            ),
+          ),
+        );
+      });
+
+      test('no user: throws AuthException(unknown)', () async {
+        final gateway = _StubGateway(identity: null);
+        final repo = _makeApiRepo(gateway: gateway);
+
+        expect(
+          repo.completeEmailVerification(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.unknown,
+            ),
+          ),
+        );
+      });
+
+      test('network_error: throws AuthException(network)', () async {
+        final gateway = _StubGateway(
+          identity: const GatewayIdentity(
+            uid: 'uid-1',
+            displayName: 'Name',
+            email: 'a@b.com',
+            emailVerified: true,
+          ),
+          token: 'token',
+        )..reloadAndRefreshVerificationResult = true;
+
+        final repo = _makeApiRepo(
+          gateway: gateway,
+          mockHandler: (_) => _errorResponse('network_error', status: 503),
+        );
+
+        expect(
+          repo.completeEmailVerification(),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              AuthErrorCode.network,
+            ),
+          ),
+        );
+      });
+
+      test(
+        '401 unauthenticated: signs out and throws AuthException(invalidCredentials)',
+        () async {
+          final gateway = _StubGateway(
+            identity: const GatewayIdentity(
+              uid: 'uid-1',
+              displayName: 'Name',
+              email: 'a@b.com',
+              emailVerified: true,
+            ),
+            token: 'token',
+          )..reloadAndRefreshVerificationResult = true;
+
+          final repo = _makeApiRepo(
+            gateway: gateway,
+            mockHandler: (_) => _errorResponse('unauthenticated', status: 401),
+          );
+
+          await expectLater(
+            repo.completeEmailVerification(),
+            throwsA(
+              isA<AuthException>().having(
+                (e) => e.code,
+                'code',
+                AuthErrorCode.invalidCredentials,
+              ),
+            ),
+          );
+          expect(gateway.signOutCalled, isTrue);
+        },
+      );
+
+      test(
+        '403 email_not_verified again: throws AuthException(emailNotVerified)',
+        () async {
+          final gateway = _StubGateway(
+            identity: const GatewayIdentity(
+              uid: 'uid-1',
+              displayName: 'Name',
+              email: 'a@b.com',
+              emailVerified: true,
+            ),
+            token: 'token',
+          )..reloadAndRefreshVerificationResult = true;
+
+          final repo = _makeApiRepo(
+            gateway: gateway,
+            mockHandler: (_) =>
+                _errorResponse('email_not_verified', status: 403),
+          );
+
+          expect(
+            repo.completeEmailVerification(),
+            throwsA(
+              isA<AuthException>().having(
+                (e) => e.code,
+                'code',
+                AuthErrorCode.emailNotVerified,
+              ),
+            ),
+          );
+        },
+      );
+    });
   });
 
   group('UnimplementedAuthGateway', () {
@@ -511,6 +742,32 @@ void main() {
     test('signOut throws AuthException(unknown)', () {
       expect(
         gateway.signOut(),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.code,
+            'code',
+            AuthErrorCode.unknown,
+          ),
+        ),
+      );
+    });
+
+    test('sendEmailVerification throws AuthException(unknown)', () {
+      expect(
+        gateway.sendEmailVerification(),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.code,
+            'code',
+            AuthErrorCode.unknown,
+          ),
+        ),
+      );
+    });
+
+    test('reloadAndRefreshVerification throws AuthException(unknown)', () {
+      expect(
+        gateway.reloadAndRefreshVerification(),
         throwsA(
           isA<AuthException>().having(
             (e) => e.code,
