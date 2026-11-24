@@ -96,6 +96,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       // Route guard automatically redirects to /group-setup for new users without group.
     } on AuthException catch (e) {
       if (mounted) {
+        if (e.code == AuthErrorCode.emailNotVerified) {
+          context.go(RouteNames.verifyEmailPath);
+          return;
+        }
         setState(() {
           _errorMessage =
               authErrorMessage(e.code) ??

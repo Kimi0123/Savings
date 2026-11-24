@@ -9,6 +9,7 @@ import '../../features/authentication/presentation/screens/forgot_password_scree
 import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/splash_screen.dart';
+import '../../features/authentication/presentation/screens/verify_email_screen.dart';
 import '../../features/authentication/presentation/screens/welcome_screen.dart';
 import '../../features/contributions/presentation/screens/contribution_period_screen.dart';
 import '../../features/contributions/presentation/screens/contributions_screen.dart';
@@ -101,6 +102,11 @@ GoRouter createRouter({
         name: RouteNames.forgotPassword,
         path: RouteNames.forgotPasswordPath,
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        name: RouteNames.verifyEmail,
+        path: RouteNames.verifyEmailPath,
+        builder: (context, state) => const VerifyEmailScreen(),
       ),
       GoRoute(
         name: RouteNames.groupSetup,
