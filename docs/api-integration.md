@@ -563,3 +563,55 @@ Use this checklist when validating an end-to-end build on a physical Android dev
 - [ ] Tap bell / Updates tab; verify updates list loads.
 - [ ] Tap an update item; badge count decrements and item marks as read.
 - [ ] Tap "Mark all as read"; all items mark as read and badge disappears.
+
+---
+
+## 8. Email Verification Flow & Rollout (Phase 6.0 — Completed)
+
+When `REQUIRE_VERIFIED_EMAIL=true` is set on the server, `POST /v1/session` returns `403 email_not_verified` if the Firebase ID token claim `email_verified` is `false`.
+
+### Client Flow
+
+1. User registers or signs in via email/password or Google Sign-In.
+2. Firebase returns an ID token with claim `email_verified: false`.
+3. Flutter calls `POST /v1/session`; server rejects with `403 email_not_verified`.
+4. Flutter maps the 403 to `AuthException(AuthErrorCode.emailNotVerified)`.
+5. Login and Register screens catch `emailNotVerified` and navigate to `/verify-email` (`VerifyEmailScreen`) instead of displaying an error banner.
+6. The user receives Firebase's verification email and opens the link in their email client.
+7. The user returns to the app and taps **"I've verified my email"**.
+8. App invokes `AuthGateway.reloadAndRefreshVerification()`:
+   - `user.reload()` — reloads the user's account data from Firebase.
+   - `user.getIdToken(true)` — force-refreshes the ID token so the new `email_verified: true` claim is embedded in the token.
+9. If `emailVerified` is `true`, the app calls `POST /v1/session` with the refreshed token, successfully establishing a server session.
+10. `AuthController` transitions state to `Authenticated`, and the router guard navigates to `/home` (or `/group-setup` if no group).
+
+> **Why the ID token must be force-refreshed:**
+> The `email_verified` claim is embedded inside the cryptographically signed Firebase ID token. Firebase clients cache ID tokens for up to one hour. Without `forceRefresh: true` (`getIdToken(true)`), the cached token containing `email_verified: false` would continue to be transmitted to the server, and `POST /v1/session` would repeatedly fail with 403.
+
+### Resend Cooldown
+
+The UI enforces a 60-second cooldown timer between resend verification requests to prevent email spam and rate limiting. The timer runs via `Timer.periodic`, is cleanly canceled on screen disposal, and disables the "Resend email" button while active.
+
+### Rollout Order
+
+> [!IMPORTANT]
+> **Ship the new APK first!** Old application builds lack the `/verify-email` route and do not force-refresh the ID token upon verification. If `REQUIRE_VERIFIED_EMAIL=true` is enabled before users have the new APK, users whose emails are unverified will be trapped on the login screen.
+
+1. Build and distribute the release APK containing the Phase 6.0 email verification screen.
+2. Set `REQUIRE_VERIFIED_EMAIL=true` in `render.yaml` (or Render environment settings).
+3. Commit, push server configuration, and trigger a Manual Deploy on Render.
+
+### Users Registered Before the Flag Was Enabled
+
+Users who registered before `REQUIRE_VERIFIED_EMAIL=true` was activated and already hold a valid session cookie will continue to access the app uninterrupted. When their session cookie expires and they next attempt to sign in:
+- `POST /v1/session` will return `403 email_not_verified`.
+- The app will seamlessly redirect them to `/verify-email`.
+- They can tap **"Resend email"**, click the link in their inbox, and tap **"I've verified my email"** to pass through.
+
+### Email Verification Manual Device Checklist
+
+- [ ] **1. Unverified attempt error:** Register a new account; receive verification email in inbox; tap **"I've verified my email"** *before* clicking the verification link; verify error banner displays: *"Please verify your email address before joining or creating a group."*
+- [ ] **2. Successful verification:** Click the verification link in the email client; return to the app; tap **"I've verified my email"**; verify app force-refreshes token, establishes session, and transitions to Home or Group Setup.
+- [ ] **3. Resend cooldown:** Tap **"Resend email"**; verify info banner appears (*"Verification email sent. Please check your inbox."*); verify button label changes to *"Resend email in 60s"* counting down, and button is disabled during countdown.
+- [ ] **4. Switch account:** On verify email screen, tap **"Use a different account"**; verify user is signed out of Firebase and navigated back to the Login screen.
+- [ ] **5. App restart retention:** While on the verify email screen, kill the app process; re-open app and sign in with the unverified account; verify app immediately routes back to `/verify-email`.
