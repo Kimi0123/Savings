@@ -22,7 +22,8 @@ String? resolveAuthRedirect({
       RouteNames.welcomePath ||
       RouteNames.loginPath ||
       RouteNames.registerPath ||
-      RouteNames.forgotPasswordPath => null,
+      RouteNames.forgotPasswordPath ||
+      RouteNames.verifyEmailPath => null,
       _ => RouteNames.welcomePath,
     },
     Authenticated(:final user) =>
@@ -32,6 +33,7 @@ String? resolveAuthRedirect({
                     path == RouteNames.loginPath ||
                     path == RouteNames.registerPath ||
                     path == RouteNames.forgotPasswordPath ||
+                    path == RouteNames.verifyEmailPath ||
                     path.startsWith(RouteNames.groupSetupPath)
                 ? RouteNames.homePath
                 : null)

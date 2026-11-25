@@ -48,6 +48,16 @@ abstract interface class AuthGateway implements IdTokenProvider {
   /// (no enumeration).
   Future<void> sendPasswordReset({required String email});
 
+  /// Sends a verification email to the current Firebase user.
+  ///
+  /// Throws [AuthException] on failure.
+  Future<void> sendEmailVerification();
+
+  /// Reloads the Firebase user and force-refreshes the ID token.
+  ///
+  /// Returns `true` if the email is verified, `false` otherwise.
+  Future<bool> reloadAndRefreshVerification();
+
   /// Authenticates with Firebase via Google Sign-In.
   ///
   /// Throws [AuthException] on cancellation, configuration error, or transport failure.
@@ -68,6 +78,14 @@ class GatewayIdentity {
   /// Email address.
   final String? email;
 
+  /// Whether the account's email address has been verified.
+  final bool emailVerified;
+
   /// Creates a [GatewayIdentity].
-  const GatewayIdentity({required this.uid, this.displayName, this.email});
+  const GatewayIdentity({
+    required this.uid,
+    this.displayName,
+    this.email,
+    this.emailVerified = false,
+  });
 }

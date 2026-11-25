@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -41,8 +42,56 @@ class _FakeFailingAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset({required String email}) async {}
 
   @override
+  Future<void> resendVerificationEmail() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> completeEmailVerification() async =>
+      throw UnimplementedError();
+
+  @override
   Future<AuthUser> signInWithGoogle() async {
     throw const AuthException(AuthErrorCode.invalidCredentials);
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class _FakeEmailNotVerifiedAuthRepository implements AuthRepository {
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> refreshCurrentUser() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    throw const AuthException(AuthErrorCode.emailNotVerified);
+  }
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async => throw UnimplementedError();
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> resendVerificationEmail() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> completeEmailVerification() async =>
+      throw UnimplementedError();
+
+  @override
+  Future<AuthUser> signInWithGoogle() async {
+    throw const AuthException(AuthErrorCode.emailNotVerified);
   }
 
   @override
@@ -83,6 +132,13 @@ class _FakeSlowAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> resendVerificationEmail() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> completeEmailVerification() async =>
+      throw UnimplementedError();
 
   @override
   Future<AuthUser> signInWithGoogle() async {
@@ -349,6 +405,56 @@ void main() {
         expect(passwordEditable.focusNode.hasFocus, isTrue);
       },
     );
+
+    testWidgets('emailNotVerified on signIn navigates to verify-email route', (
+      WidgetTester tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/login',
+        routes: [
+          GoRoute(
+            path: '/login',
+            builder: (context, state) => const LoginScreen(),
+          ),
+          GoRoute(
+            path: '/verify-email',
+            builder: (context, state) =>
+                const Scaffold(body: Text('Verify Email Target Screen')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(
+              _FakeEmailNotVerifiedAuthRepository(),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'unverified@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'ValidPass123',
+      );
+
+      final signInButton = find.widgetWithText(FilledButton, 'Sign in');
+      await tester.ensureVisible(signInButton);
+      await tester.tap(signInButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verify Email Target Screen'), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+    });
 
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
       final themeName = themeMode == ThemeMode.light ? 'Light' : 'Dark';

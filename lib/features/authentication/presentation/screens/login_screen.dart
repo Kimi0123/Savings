@@ -90,6 +90,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on AuthException catch (e) {
       if (mounted) {
         _passwordController.clear();
+        if (e.code == AuthErrorCode.emailNotVerified) {
+          context.go(RouteNames.verifyEmailPath);
+          return;
+        }
         final message =
             authErrorMessage(e.code) ??
             'Something went wrong. Please try again.';
@@ -110,6 +114,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authControllerProvider.notifier).signInWithGoogle();
     } on AuthException catch (e) {
       if (mounted) {
+        if (e.code == AuthErrorCode.emailNotVerified) {
+          context.go(RouteNames.verifyEmailPath);
+          return;
+        }
         final message = authErrorMessage(e.code);
         if (message != null) {
           setState(() => _errorMessage = message);

@@ -15,6 +15,9 @@ abstract final class RouteNames {
   static const String forgotPassword = 'forgot-password';
   static const String forgotPasswordPath = '/forgot-password';
 
+  static const String verifyEmail = 'verify-email';
+  static const String verifyEmailPath = '/verify-email';
+
   static const String groupSetup = 'group-setup';
   static const String groupSetupPath = '/group-setup';
   static const String createGroup = 'create-group';

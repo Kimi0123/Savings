@@ -41,6 +41,13 @@ class _FakeSlowForgotAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> resendVerificationEmail() async => throw UnimplementedError();
+
+  @override
+  Future<AuthUser> completeEmailVerification() async =>
+      throw UnimplementedError();
+
+  @override
   Future<AuthUser> signInWithGoogle() async => throw UnimplementedError();
 
   @override

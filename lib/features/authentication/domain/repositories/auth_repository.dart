@@ -31,6 +31,17 @@ abstract interface class AuthRepository {
   /// Completes normally regardless of account existence to prevent enumeration.
   Future<void> sendPasswordReset({required String email});
 
+  /// Requests a fresh verification email for the current unverified user.
+  ///
+  /// Throws [AuthException] on rate-limiting or delivery failure.
+  Future<void> resendVerificationEmail();
+
+  /// Reloads verification status, force-refreshes the identity token, and
+  /// establishes the application session if verified.
+  ///
+  /// Throws [AuthException] with [AuthErrorCode.emailNotVerified] if still unverified.
+  Future<AuthUser> completeEmailVerification();
+
   /// Authenticates using Google Sign-In.
   ///
   /// Throws [AuthException] on cancellation, configuration error, or transport failure.

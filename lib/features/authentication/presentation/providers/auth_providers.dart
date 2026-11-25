@@ -145,6 +145,33 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Requests a fresh verification email.
+  Future<void> resendVerificationEmail() async {
+    final repository = ref.read(authRepositoryProvider);
+    try {
+      await repository.resendVerificationEmail();
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+  }
+
+  /// Reloads verification status and finalizes authentication.
+  ///
+  /// On success, transitions state to [Authenticated].
+  Future<void> completeEmailVerification() async {
+    final repository = ref.read(authRepositoryProvider);
+    try {
+      final user = await repository.completeEmailVerification();
+      state = Authenticated(user);
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException(AuthErrorCode.unknown);
+    }
+  }
+
   /// Terminates the current session.
   Future<void> signOut() async {
     final repository = ref.read(authRepositoryProvider);
